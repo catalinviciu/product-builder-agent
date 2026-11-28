@@ -328,7 +328,13 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
           </div>
 
           {/* Sparkline */}
-          <Sparkline dataSeries={metric.dataSeries} color={SPARKLINE_COLORS[trend.direction]} height={40} />
+          <Sparkline
+            dataSeries={metric.dataSeries}
+            color={SPARKLINE_COLORS[trend.direction]}
+            height={40}
+            formatValue={fmt}
+            formatLabel={(d) => formatPeriodTrigger(d, metric.frequency)}
+          />
         </>
       )}
 
