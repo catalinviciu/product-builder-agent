@@ -30,17 +30,17 @@ your-workspace/
 
 ---
 
-## Step 1: Build the MCP server
-
-The MCP server is the local bridge between GitHub Copilot and Product Agent. Build it once:
+## Step 1: Start the app
 
 ```bash
-cd mcp-server
-npm ci
-npm run build
+cd Product-Agent-app
+npm install
+npm run dev
 ```
 
-> **Note:** You only need to do this once. Rebuild after any changes to `mcp-server/src/`.
+This also builds the MCP server, the local bridge between GitHub Copilot and Product Agent. Later starts rebuild it only when something changed.
+
+The MCP server talks to the app over HTTP, so the app must be running whenever you use Copilot's product-aware features.
 
 ---
 
@@ -67,18 +67,7 @@ VS Code 1.99+ auto-discovers this file and registers the MCP server for Copilot.
 
 ---
 
-## Step 3: Start the app
-
-```bash
-cd Product-Agent-app
-npm run dev
-```
-
-The MCP server talks to the app over HTTP, so the app must be running whenever you use Copilot's product-aware features.
-
----
-
-## Step 4: Enable MCP in Copilot
+## Step 3: Enable MCP in Copilot
 
 1. Open Copilot Chat in VS Code (`Ctrl+Alt+I` / `Cmd+Option+I`)
 2. Switch to **Agent mode** using the mode selector at the top of the chat panel
@@ -88,7 +77,7 @@ If `product-agent` doesn't appear, restart VS Code after completing Steps 1–3.
 
 ---
 
-## Step 5: Create your Copilot instructions file
+## Step 4: Create your Copilot instructions file
 
 Copilot reads workspace context from `.github/copilot-instructions.md`. Open Copilot Chat in Agent mode in the workspace root (the parent folder containing both `Product-Agent-app/` and your codebase), then paste this prompt:
 
@@ -128,7 +117,7 @@ Create the file `.github/copilot-instructions.md` at the workspace root. It shou
    The user story map for this codebase lives at:
    - **Source of truth:** `<YOUR_CODEBASE>/story-map.json`
    - **Generated view:** `<YOUR_CODEBASE>/STORY_MAP.md`
-   - **Regenerate:** Run the generate script after editing the JSON (see Step 6 below)
+   - **Regenerate:** Run the generate script after editing the JSON (see Step 5 below)
 
    ### Commands
 
@@ -148,7 +137,7 @@ Review the generated file and adjust as needed.
 
 ---
 
-## Step 6: Bootstrap Your Story Map
+## Step 5: Bootstrap Your Story Map
 
 > **No codebase yet?** If your `<YOUR_CODEBASE>/` folder is empty or doesn't exist yet, **skip this step entirely**. Come back once you have code to map. Complete Steps 5 and 7 for now.
 
@@ -186,7 +175,7 @@ Start by reading the codebase and the skill file, then draft the story map. Ask 
 
 ---
 
-## Step 7: Set Your Code Path in Product Agent
+## Step 6: Set Your Code Path in Product Agent
 
 Once Product Agent is running (`npm run dev`):
 
@@ -216,9 +205,9 @@ Once setup is complete, the daily workflow is:
 | Issue | Fix |
 |:------|:----|
 | Product Agent shows no data | Run `npm run dev` in `Product-Agent-app/` and refresh the browser |
-| `product-agent` not in Copilot tools list | Make sure the MCP server is built (`cd mcp-server && npm run build`), then restart VS Code |
+| `product-agent` not in Copilot tools list | Run `npm run build` in `Product-Agent-app/` and check for MCP server errors, then restart VS Code |
 | MCP tools fail at runtime | The app must be running — start it with `npm run dev` in `Product-Agent-app/` |
 | Story map generator fails | Make sure `tsx` is available (`npx tsx`) and the script paths are correct |
-| Copilot doesn't know about Product Agent | Verify `.github/copilot-instructions.md` exists and contains the Product Agent section from Step 5 |
+| Copilot doesn't know about Product Agent | Verify `.github/copilot-instructions.md` exists and contains the Product Agent section from Step 4 |
 | Copy Anchor gives simple text instead of rich prompt | Only **Solution** level entities generate the full planning prompt — other levels copy a simple context anchor |
 | MCP only works in Agent mode | GitHub Copilot MCP integration requires Agent mode — switch from Ask or Edit mode |

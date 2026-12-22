@@ -85,17 +85,11 @@ You should see output like:
 - Local: http://localhost:3000
 ```
 
-### Step 3: Build the MCP server
+This also builds the MCP server, the bridge between your AI agent and the app. The first start takes a little longer because of it. Later starts rebuild it only when something changed.
 
-```bash
-cd mcp-server
-npm ci
-npm run build
-```
+> **Note:** You don't need to start the MCP server yourself. Claude Code will start the MCP server automatically when you run it in this folder. If you're using VS Code / GitHub Copilot, the server starts automatically when you open Copilot Chat in Agent mode.
 
-> **Note:** You only need to do this once. Claude Code will start the MCP server automatically when you run it in this folder. If you're using VS Code / GitHub Copilot, the server starts automatically when you open Copilot Chat in Agent mode.
-
-### Step 4: Open in your browser
+### Step 3: Open in your browser
 
 Go to [http://localhost:3000](http://localhost:3000)
 
@@ -107,16 +101,12 @@ Run these from the `Product-Agent-app/` folder:
 
 | Command | What it does |
 |---------|-------------|
-| `npm run dev` | Start the dev server (auto-reloads on code changes) |
-| `npm run build` | Create a production build (use to verify everything compiles) |
+| `npm run dev` | Build the MCP server if it changed, then start the dev server (auto-reloads on code changes) |
+| `npm run build` | Build the MCP server if it changed, then create a production build (use to verify everything compiles) |
 | `npm start` | Serve the production build (run `npm run build` first) |
 | `npm run lint` | Run the linter to check for code issues |
 
-Run these from the `mcp-server/` folder:
-
-| Command | What it does |
-|---------|-------------|
-| `npm ci && npm run build` | Build the MCP server (run once, or after `src/` changes) |
+Changed only the MCP server? Run `npm run build` here too, then restart your AI agent so it loads the new version.
 
 ## How It Works
 

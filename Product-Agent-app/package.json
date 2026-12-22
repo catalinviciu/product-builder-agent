@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node ../mcp-server/scripts/ensure-built.mjs --optional && next dev",
+    "build": "node ../mcp-server/scripts/ensure-built.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "generate:story-map": "npx tsx scripts/generate-story-map.ts"

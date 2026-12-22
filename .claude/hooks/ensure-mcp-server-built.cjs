@@ -1,6 +1,6 @@
 // ensure-mcp-server-built.cjs
 //
-// Build mcp-server/dist if it's missing. Runs as a Claude Code hook on:
+// Build the MCP server if it's missing or out of date. Runs as a Claude Code hook on:
 //   - WorktreeCreate: hook input JSON carries the new worktree path
 //   - SessionStart:   hook input has no worktree path; fall back to cwd
 //
@@ -9,7 +9,8 @@
 // built server. Without dist, the pa_* tools never register and skills
 // that depend on the Product Agent MCP server break silently.
 //
-// Idempotent: no-op when mcp-server/dist already exists.
+// The build itself lives in mcp-server/scripts/ensure-built.mjs, shared with
+// the app's `npm run dev` and `npm run build`. No-op when already up to date.
 
 const fs = require("fs");
 const path = require("path");
@@ -38,10 +39,6 @@ function pickPath(payload) {
   return candidates.find((p) => typeof p === "string" && p.length > 0) || "";
 }
 
-// npm on Windows is npm.cmd; on POSIX it's npm. execFile (no shell) needs
-// the exact filename so commands resolve correctly without shell help.
-const NPM = process.platform === "win32" ? "npm.cmd" : "npm";
-
 (async () => {
   const raw = await readStdin();
   let payload = {};
@@ -55,17 +52,15 @@ const NPM = process.platform === "win32" ? "npm.cmd" : "npm";
 
   const target = pickPath(payload) || process.cwd();
 
-  const mcpServerDir = path.join(target, "mcp-server");
-  const distDir = path.join(mcpServerDir, "dist");
+  const script = path.join(target, "mcp-server", "scripts", "ensure-built.mjs");
 
   // Skip if this doesn't look like the product-agent repo
-  if (!fs.existsSync(mcpServerDir)) return;
+  if (!fs.existsSync(script)) return;
 
-  // Already built — nothing to do
-  if (fs.existsSync(distDir)) return;
-
-  process.stdout.write(`Building product-agent MCP server in ${mcpServerDir} ...\n`);
-  execFileSync(NPM, ["ci"], { cwd: mcpServerDir, stdio: "inherit" });
-  execFileSync(NPM, ["run", "build"], { cwd: mcpServerDir, stdio: "inherit" });
-  process.stdout.write("MCP server build complete.\n");
+  try {
+    execFileSync(process.execPath, [script], { stdio: "inherit" });
+  } catch {
+    // The script has already printed what went wrong
+    process.exitCode = 1;
+  }
 })();

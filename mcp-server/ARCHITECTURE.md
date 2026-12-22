@@ -239,7 +239,7 @@ The server writes to **stderr only** (stdout is reserved for the MCP protocol ov
 ### Debugging a failing tool call
 
 1. Confirm the Next.js dev server is up: `curl http://localhost:3000/api/store/mtime` should return 200.
-2. Re-run `npm run build` in `mcp-server/` — stale `dist/` is the most common silent failure.
+2. Re-run `npm run build` in `Product-Agent-app/`, which also rebuilds the MCP server when it changed — stale `dist/` is the most common silent failure.
 3. Invoke the underlying API endpoint with `curl` to isolate "is it the API or the MCP layer?":
    ```
    curl http://localhost:3000/api/store/entity/<id>
