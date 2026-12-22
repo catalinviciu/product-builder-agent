@@ -7,8 +7,7 @@ This guide helps you set up Claude Code to work with Product Agent alongside you
 ## Prerequisites
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and working
-- Product Agent running locally (`cd Product-Agent-app && npm install && npm run dev`)
-- MCP server built (`cd mcp-server && npm ci && npm run build`)
+- Product Agent running locally (`cd Product-Agent-app && npm install && npm run dev`). This also builds the MCP server
 - Your codebase folder sitting alongside `Product-Agent-app/` in the same parent directory
 
 ## Folder Structure
@@ -159,7 +158,7 @@ Once setup is complete, the daily workflow is:
 | Story map generator fails | Make sure `tsx` is available (`npx tsx`) and the script paths are correct |
 | Claude Code doesn't know about Product Agent | Verify your `CLAUDE.md` includes the Product Agent section from Step 1 |
 | Copy Anchor gives simple text instead of rich prompt | Only **Solution** level entities generate the full planning prompt — other levels copy a simple context anchor |
-| MCP tools not available in Claude Code | Run `cd mcp-server && npm run build`, then restart Claude Code |
+| MCP tools not available in Claude Code | Run `npm run build` in `Product-Agent-app/` and check for MCP server errors, then restart Claude Code |
 
 ---
 

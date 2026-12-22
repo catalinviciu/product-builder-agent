@@ -56,3 +56,37 @@ jobs:
         # If this fails after a schemas.ts change: update Zod schemas in
         # mcp-server/src/tools/schemas.ts to match. Never relax the
         # compile-time Exact<> assertions to make this pass.
+
+  mcp-auto-build-windows:
+    runs-on: windows-latest
+    # Teammates run the app on Windows, where starting npm from Node behaves
+    # differently. Checks that both routes build the MCP server on their own.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            Product-Agent-app/package-lock.json
+            mcp-server/package-lock.json
+
+      - name: Claude Code hook builds the MCP server
+        shell: bash
+        run: |
+          echo '{}' | node .claude/hooks/ensure-mcp-server-built.cjs
+          test -f mcp-server/dist/mcp-server/src/server.js
+          rm -rf mcp-server/dist mcp-server/node_modules
+
+      - name: Install app dependencies
+        working-directory: Product-Agent-app
+        run: npm ci
+
+      - name: App build builds the MCP server
+        shell: bash
+        working-directory: Product-Agent-app
+        run: |
+          npm run build
+          test -f ../mcp-server/dist/mcp-server/src/server.js
