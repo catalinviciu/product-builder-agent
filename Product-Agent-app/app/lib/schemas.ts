@@ -428,6 +428,30 @@ export interface Story {
   doneAt?: string;                         // ISO timestamp; set when done flips true
 }
 
+/** What happens in a step that has no stories. Unset on steps that exist through their stories. */
+export type StoryStepStatus = "in_product" | "manual" | "other_app";
+
+export interface StoryMapStep {
+  id: string;                              // "step-1", "step-2", ...
+  name: string;                            // matches Story.task
+  persona?: string;                        // whose map a step without stories shows on; every map when absent
+  status?: StoryStepStatus;
+  description?: string;                    // only for "manual" and "other_app"
+}
+
+export interface StoryMapActivity {
+  id: string;                              // "activity-1", "activity-2", ...
+  name: string;                            // matches Story.activity
+  description?: string;                    // only while every step happens outside the product
+  steps: StoryMapStep[];
+}
+
+export const STORY_STEP_STATUS_META: Record<StoryStepStatus, { label: string; short: string }> = {
+  in_product: { label: "In product today", short: "In product" },
+  manual:     { label: "Manual work",      short: "Manual" },
+  other_app:  { label: "In another app",   short: "Other app" },
+};
+
 // ── Unified entity ────────────────────────────────────────────────────────
 
 export interface Entity {
@@ -449,6 +473,12 @@ export interface Entity {
   /** The metric this outcome extends. Only meaningful on business_outcome / product_outcome. */
   metricId?: string;
   stories?: Story[];                       // only meaningful when level === "solution"
+  /**
+   * Saved order of the story map's activities and steps, including steps that
+   * have no stories. Read it through resolveBackbone(), which adds the steps
+   * that only exist through a story.
+   */
+  backbone?: StoryMapActivity[];           // only meaningful when level === "solution"
 }
 
 export type EntityStore = Record<string, Entity>;

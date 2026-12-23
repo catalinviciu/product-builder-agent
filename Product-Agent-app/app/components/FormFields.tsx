@@ -26,6 +26,7 @@ export function FieldDropdown({ value, onChange, options }: {
   return (
     <div ref={ref} className="relative flex-1">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
         className="cursor-pointer w-full bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:border-border-focus transition-colors flex items-center justify-between gap-1"
       >
@@ -37,6 +38,7 @@ export function FieldDropdown({ value, onChange, options }: {
           {Object.entries(options).map(([key, label]) => (
             <button
               key={key}
+              type="button"
               onClick={() => { onChange(key); setOpen(false); }}
               className={cn(
                 "cursor-pointer flex items-center w-full px-3 py-2 text-left text-xs transition-colors hover:bg-surface-hover",

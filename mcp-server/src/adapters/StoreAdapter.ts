@@ -5,6 +5,9 @@ import type {
   ProductLine,
   ProductLineSettings,
   Story,
+  StoryMap,
+  StoryMapActivity,
+  StoryMapStep,
   CreateEntityInput,
   EntityContext,
   EntityNode,
@@ -65,6 +68,36 @@ export interface StoreAdapter {
   moveBlock(entityId: string, blockId: string, toIndex: number): Promise<Entity>;
   updateStory(entityId: string, storyId: string, patch: Partial<Story>): Promise<Entity>;
   deleteStory(entityId: string, storyId: string): Promise<void>;
+
+  // ── Story map steps and activities ──────────────────────────────────
+  getStoryMap(entityId: string): Promise<StoryMap>;
+  addStep(entityId: string, input: AddStepInput): Promise<StoryMapStep>;
+  updateStep(entityId: string, stepId: string, patch: UpdateStepPatch): Promise<StoryMapStep>;
+  moveStep(entityId: string, stepId: string, toIndex: number): Promise<{ activities: StoryMapActivity[] }>;
+  deleteStep(entityId: string, stepId: string): Promise<{ deleted: string }>;
+  updateActivity(entityId: string, activityId: string, patch: UpdateActivityPatch): Promise<StoryMapActivity>;
+  moveActivity(entityId: string, activityId: string, toIndex: number): Promise<{ activities: StoryMapActivity[] }>;
+}
+
+export interface AddStepInput {
+  activity: string;
+  name: string;
+  status: NonNullable<StoryMapStep["status"]>;
+  description?: string;
+  persona?: string;
+  toIndex?: number;
+}
+
+export interface UpdateStepPatch {
+  name?: string;
+  activity?: string;
+  status?: StoryMapStep["status"];
+  description?: string;
+}
+
+export interface UpdateActivityPatch {
+  name?: string;
+  description?: string;
 }
 
 /** Input for creating a metric on a product line. */

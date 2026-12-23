@@ -12,6 +12,7 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
 import { createMetric } from "@/app/lib/metrics";
+import { resolveBackbone } from "@/app/lib/story-backbone";
 import {
   CHILD_LEVEL,
   metricTypeForLevel,
@@ -318,6 +319,14 @@ export function deleteEntity(store: Store, entityId: string): void {
     );
   }
 
+  // With no stories left, whatever the backbone still shows was added on its own.
+  const steps = resolveBackbone(entity).flatMap((a) => a.steps).length;
+  if (steps > 0) {
+    throw new EntityHasContentError(
+      `Cannot delete: entity has ${steps} story map ${steps === 1 ? "step" : "steps"}. Clear the steps first.`
+    );
+  }
+
   // The metric outlives the outcome; only the target the outcome set is cleared.
   if (entity.metricId) {
     const metric = (productLine.metrics ?? []).find((m) => m.id === entity.metricId);
@@ -351,6 +360,7 @@ const SAFE_ENTITY_FIELDS: ReadonlyArray<keyof Entity> = [
   "testType",
   "iceScore",
   "stories",
+  "backbone",
 ];
 
 export function patchEntity(entity: Entity, patch: Partial<Entity>): Entity {

@@ -89,6 +89,10 @@ export function startAnalyticsSubscribers(): void {
     trackEvent("StoryAddedManually", { solution_id: payload.solution_id, iteration: payload.iteration_kind });
   });
 
+  analyticsEmitter.on("story_step_added", (payload) => {
+    trackEvent("StoryStepAdded", payload);
+  });
+
   analyticsEmitter.on("story_map_ac_enriched", (props) => {
     trackEvent("StoryMapAcEnriched", props);
   });

@@ -7,7 +7,8 @@ import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { buildUserStorySlicerPrompt } from "@/app/lib/utils";
 import { analyticsEmitter } from "@/app/lib/analytics-events";
 import { showToast } from "@/components/ui/toast";
-import { listPersonasWithStories } from "@/app/lib/story-map-utils";
+import { listMapPersonas } from "@/app/lib/story-map-utils";
+import { resolveBackbone } from "@/app/lib/story-backbone";
 import { PattonMap } from "./PattonMap";
 import { PersonaStrip } from "./PersonaStrip";
 import { StoryMapToolbar } from "./StoryMapToolbar";
@@ -20,36 +21,16 @@ export function StoriesTab({ entity }: StoriesTabProps) {
   const productLine = useProductLine();
   const stories = entity.stories ?? [];
 
-  const personasWithStories = listPersonasWithStories(stories);
+  const mapPersonas = listMapPersonas(stories, entity.backbone);
   const [activePersona, setActivePersona] = useState<string | null>(
-    personasWithStories[0]?.name ?? null,
+    mapPersonas[0]?.name ?? null,
   );
 
   // Reset activePersona if the previously selected persona disappears from the list
   useEffect(() => {
-    if (activePersona === null || personasWithStories.some((p) => p.name === activePersona)) return;
-    setActivePersona(personasWithStories[0]?.name ?? null);
-  }, [personasWithStories, activePersona]);
-
-  if (stories.length > 0) {
-    return (
-      <div className="px-[var(--spacing-content-px)] py-[var(--spacing-content-py)] flex flex-col gap-3">
-        <StoryMapToolbar entityId={entity.id} stories={stories} />
-        {personasWithStories.length > 0 && (
-          <PersonaStrip
-            personas={personasWithStories}
-            activePersona={activePersona ?? personasWithStories[0].name}
-            onSelect={setActivePersona}
-          />
-        )}
-        <PattonMap
-          entityId={entity.id}
-          stories={stories}
-          activePersona={activePersona ?? undefined}
-        />
-      </div>
-    );
-  }
+    if (activePersona === null || mapPersonas.some((p) => p.name === activePersona)) return;
+    setActivePersona(mapPersonas[0]?.name ?? null);
+  }, [mapPersonas, activePersona]);
 
   async function handleCopy() {
     const text = buildUserStorySlicerPrompt(productLine, entity.id);
@@ -59,6 +40,27 @@ export function StoriesTab({ entity }: StoriesTabProps) {
       persona_count: (productLine.personas ?? []).length,
     });
     showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+  }
+
+  if (resolveBackbone(entity).length > 0) {
+    return (
+      <div className="px-[var(--spacing-content-px)] py-[var(--spacing-content-py)] flex flex-col gap-3">
+        <StoryMapToolbar entityId={entity.id} stories={stories} onSlice={handleCopy} />
+        {mapPersonas.length > 0 && (
+          <PersonaStrip
+            personas={mapPersonas}
+            activePersona={activePersona ?? mapPersonas[0].name}
+            onSelect={setActivePersona}
+          />
+        )}
+        <PattonMap
+          entityId={entity.id}
+          stories={stories}
+          backbone={entity.backbone}
+          activePersona={activePersona ?? undefined}
+        />
+      </div>
+    );
   }
 
   return (

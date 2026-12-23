@@ -178,6 +178,23 @@ export function buildStoryAnchor(
   return base + `\nStory: ${storyId} — "${storyTitle}"`;
 }
 
+export function buildStepAnchor(
+  store: EntityStore,
+  productLineName: string,
+  entityId: string,
+  stepId: string,
+  stepName: string,
+): string {
+  const base = buildEntityAnchor(
+    store,
+    productLineName,
+    entityId,
+    `Data: pa_get_story_map("${entityId}")`,
+  );
+  if (!base) return "";
+  return base + `\nStory map step: ${stepId} — "${stepName}"`;
+}
+
 // ── Block serialization for AI prompts ──────────────────────────────────
 
 export function serializeBlocksToText(blocks: Block[]): string {
