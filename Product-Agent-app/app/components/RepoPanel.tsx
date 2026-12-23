@@ -35,9 +35,11 @@ export function RepoPanel() {
   const busy = useAppStore((s) => s.repoBusy[s.currentProductLineId]);
   const note = useAppStore((s) => s.repoNotes[s.currentProductLineId]);
   const confirming = useAppStore((s) => s.pullConfirmId === s.currentProductLineId);
+  const starting = useAppStore((s) => (s.startConfirm?.id === s.currentProductLineId ? s.startConfirm : null));
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
   const cancelPull = useAppStore((s) => s.cancelPull);
+  const cancelStart = useAppStore((s) => s.cancelStart);
   const dismissRepoNote = useAppStore((s) => s.dismissRepoNote);
 
   if (!sharing || name === undefined) return null;
@@ -99,6 +101,14 @@ export function RepoPanel() {
         confirmLabel="Save a copy and pull"
         onConfirm={() => pullProductLine(id, true)}
         onCancel={cancelPull}
+      />
+      <ConfirmDialog
+        open={!!starting}
+        title="Push without approval?"
+        message={`${sharing.repoName} is empty, so there is no approved version to compare with yet. This push puts ${name} straight on the repo's default branch, without approval. Every push after it needs a ${requestName(sharing.host)}.`}
+        confirmLabel="Push without approval"
+        onConfirm={() => pushProductLine(id, true)}
+        onCancel={cancelStart}
       />
     </div>
   );

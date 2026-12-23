@@ -54,6 +54,7 @@
 |:-----|:------|:-----------|
 | **Open a shared product line** | Find the approved product lines in a repo from its link and open one in the app | `Product Line Selector` · `OpenSharedProductLineForm` |
 | **Push changes for approval** | Send a linked product line to its repo and open the page where the request is created | `RepoPanel` |
+|  | Confirm the first push to an empty repo, which goes straight to its default branch without approval | `RepoPanel` · `ConfirmDialog` |
 |  | Return to the request page from the app after a push | `RepoPanel` |
 | **Pull the approved version** | Replace the local copy of a linked product line with the latest approved version | `RepoPanel` |
 |  | Decide whether to replace own changes, with a copy of the old version saved first | `RepoPanel` · `ConfirmDialog` |

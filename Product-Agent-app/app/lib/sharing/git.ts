@@ -72,7 +72,11 @@ export function runGit(gitDir: string, args: string[], options: GitOptions = {})
       clearTimeout(timer);
       const errorText = Buffer.concat(stderr).toString("utf-8");
       if (code === 0) resolve({ stdout: Buffer.concat(stdout), stderr: errorText });
-      else reject(new SharingError(readableError(errorText) || `Git stopped with code ${code}.`));
+      else {
+        const error = new SharingError(readableError(errorText) || `Git stopped with code ${code}.`);
+        error.refused = errorText.includes("[remote rejected]");
+        reject(error);
+      }
     });
     // Git can exit before reading its input
     child.stdin?.on("error", () => {});

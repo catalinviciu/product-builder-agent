@@ -13,7 +13,7 @@ import type { RepoLink } from "./repo-url";
 const REPOS_DIR = path.join(process.cwd(), "data", "sharing", "repos");
 const APPROVED = "refs/pa/approved";
 export const SHARED_DIR = "product-agent";
-const EMPTY_REPO = "This repo has no files yet. Add a first file, such as a README, and try again.";
+const NO_DEFAULT_BRANCH = "This repo's default branch doesn't exist. Set one in the repo's settings and try again.";
 
 export const sharedPath = (productLineId: string) => `${SHARED_DIR}/${productLineId}.json`;
 
@@ -22,6 +22,8 @@ export interface RepoCopy {
   gitDir: string;
   /** The repo's default branch, where approved versions live. */
   branch: string;
+  /** True when nothing was ever pushed, so the default branch doesn't exist yet. */
+  empty: boolean;
   /** Environment for commands that talk to the repo. */
   env: Record<string, string>;
 }
@@ -32,6 +34,12 @@ export function withRepoLock<T>(link: RepoLink, fn: () => Promise<T>): Promise<T
 
 function repoDir(name: string): string {
   return path.join(REPOS_DIR, `${name}.git`);
+}
+
+async function probeRepo(): Promise<string> {
+  const probe = repoDir("_probe");
+  await withLock("repo-probe", () => initBare(probe));
+  return probe;
 }
 
 async function initBare(gitDir: string): Promise<void> {
@@ -53,22 +61,38 @@ async function remoteEnv(link: RepoLink, gitDir: string): Promise<Record<string,
   return configured ? {} : { GIT_SSH_COMMAND: "ssh -oBatchMode=yes" };
 }
 
-/** Proves the repo can be read and returns its default branch. */
-export async function readDefaultBranch(link: RepoLink): Promise<string> {
-  const probe = repoDir("_probe");
-  await withLock("repo-probe", () => initBare(probe));
+/** Proves the repo can be read and returns its default branch, or null when the repo is empty. */
+export async function readDefaultBranch(link: RepoLink): Promise<string | null> {
+  const probe = await probeRepo();
   const env = await remoteEnv(link, probe);
   const { stdout } = await runGit(probe, ["ls-remote", "--symref", "--", link.url, "HEAD"], { env });
   const output = stdout.toString("utf-8");
   const branch = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(output)?.[1];
-  if (!branch || !/^[0-9a-f]{40,}\tHEAD$/m.test(output)) throw new SharingError(EMPTY_REPO);
-  return branch;
+  if (branch && /^[0-9a-f]{40,}\tHEAD$/m.test(output)) return branch;
+
+  const all = await runGit(probe, ["ls-remote", "--", link.url], { env });
+  if (all.stdout.toString("utf-8").trim()) throw new SharingError(NO_DEFAULT_BRANCH);
+  return null;
+}
+
+/**
+ * Starts the hidden copy over for an empty repo. Only a clone tells which
+ * default branch the server expects. Servers that don't say get "main".
+ */
+async function cloneEmpty(link: RepoLink, gitDir: string): Promise<RepoCopy> {
+  const probe = await probeRepo();
+  await fs.rm(gitDir, { recursive: true, force: true });
+  const env = await remoteEnv(link, probe);
+  await runGit(probe, ["-c", "init.defaultBranch=main", "clone", "--bare", "--quiet", "--", link.url, gitDir], { env });
+  const { stdout } = await runGit(gitDir, ["symbolic-ref", "--short", "HEAD"]);
+  return { link, gitDir, branch: stdout.toString("utf-8").trim(), empty: true, env };
 }
 
 /** Brings the hidden copy up to date. Call inside withRepoLock. */
 export async function syncRepo(link: RepoLink): Promise<RepoCopy> {
   const branch = await readDefaultBranch(link);
   const gitDir = repoDir(createHash("sha256").update(link.url).digest("hex").slice(0, 32));
+  if (branch === null) return cloneEmpty(link, gitDir);
   try {
     await initBare(gitDir);
     await runGit(gitDir, ["config", "remote.origin.url", link.url]);
@@ -78,7 +102,7 @@ export async function syncRepo(link: RepoLink): Promise<RepoCopy> {
       ["fetch", "--no-tags", "--filter=blob:none", "--progress", "origin", `+refs/heads/${branch}:${APPROVED}`],
       { env }
     );
-    return { link, gitDir, branch, env };
+    return { link, gitDir, branch, empty: false, env };
   } catch (err) {
     // A stopped fetch can leave lock files that would fail every later one
     await fs.rm(gitDir, { recursive: true, force: true }).catch(() => {});
@@ -95,6 +119,7 @@ const text = async (copy: RepoCopy, args: string[], options?: GitOptions) =>
 
 /** Files in the approved product-agent folder, with their blob ids. */
 export async function listSharedFiles(copy: RepoCopy): Promise<{ name: string; blob: string }[]> {
+  if (copy.empty) return [];
   const { stdout } = await git(copy, ["ls-tree", "-z", APPROVED, "--", `${SHARED_DIR}/`]);
   return stdout
     .toString("utf-8")
@@ -112,6 +137,7 @@ export async function approvedBlob(copy: RepoCopy, productLineId: string): Promi
 
 /** Every version the file has had on the approved branch, newest first. */
 export async function approvedHistory(copy: RepoCopy, productLineId: string): Promise<string[]> {
+  if (copy.empty) return [];
   const { stdout } = await git(copy, [
     "log", "--raw", "--no-abbrev", "--no-renames", "--full-history", "--topo-order", "-m", "--format=",
     APPROVED, "--", sharedPath(productLineId),
@@ -132,15 +158,15 @@ export async function writeBlob(copy: RepoCopy, content: string): Promise<string
   return text(copy, ["hash-object", "-w", "--stdin"], { input: content });
 }
 
-/** A commit on top of the approved version that changes only this one file. No checkout. */
+/** A commit on top of the approved version that changes only this one file. In an empty repo it is the first commit. */
 export async function commitFile(copy: RepoCopy, file: string, blob: string, message: string): Promise<string> {
   const index = path.join(copy.gitDir, `pa-index-${randomUUID()}`);
   const env = { GIT_INDEX_FILE: index };
   try {
-    await git(copy, ["read-tree", APPROVED], { env });
+    if (!copy.empty) await git(copy, ["read-tree", APPROVED], { env });
     await git(copy, ["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`], { env });
     const tree = await text(copy, ["write-tree", "--missing-ok"], { env });
-    return await text(copy, ["commit-tree", tree, "-p", APPROVED, "-F", "-"], { input: message });
+    return await text(copy, ["commit-tree", tree, ...(copy.empty ? [] : ["-p", APPROVED]), "-F", "-"], { input: message });
   } finally {
     await fs.rm(index, { force: true }).catch(() => {});
   }

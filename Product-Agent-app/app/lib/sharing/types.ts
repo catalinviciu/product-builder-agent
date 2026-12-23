@@ -57,6 +57,10 @@ export interface LinkedProductLine {
 
 export type PushReply =
   | { outcome: "pushed"; sharing: SharingInfo; isFirstPush: boolean }
+  /** The repo was empty, so this version went straight to its default branch. */
+  | { outcome: "started"; branch: string; sharing: SharingInfo }
+  /** The repo is empty and nothing was sent. Starting it has to be confirmed first. */
+  | { outcome: "confirm-start"; branch: string; sharing: SharingInfo }
   | { outcome: "nothing-to-send"; sharing: SharingInfo }
   | { outcome: "pull-first"; sharing: SharingInfo };
 
@@ -65,7 +69,7 @@ export type PullReply =
   /** Nothing was replaced. Changes have to be confirmed first. */
   | { outcome: "confirm"; sharing: SharingInfo }
   | { outcome: "up-to-date"; hasOwnChanges: boolean; sharing: SharingInfo }
-  | { outcome: "not-approved-yet"; sharing: SharingInfo }
+  | { outcome: "not-approved-yet"; emptyRepo: boolean; sharing: SharingInfo }
   | { outcome: "removed"; sharing: SharingInfo };
 
 /** Every /api/sharing/* route answers with this shape. */

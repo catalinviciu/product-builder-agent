@@ -29,8 +29,8 @@ export const findInRepo = (repoUrl: string, signal?: AbortSignal) =>
 export const openFromRepo = (repoUrl: string, productLineId: string) =>
   post<LinkedProductLine>("open", { repoUrl, productLineId });
 
-export const pushToRepo = (productLineId: string) =>
-  post<PushReply>("push", { productLineId });
+export const pushToRepo = (productLineId: string, startRepo: boolean) =>
+  post<PushReply>("push", { productLineId, startRepo });
 
 export const pullFromRepo = (productLineId: string, replaceChanges: boolean) =>
   post<PullReply>("pull", { productLineId, replaceChanges });

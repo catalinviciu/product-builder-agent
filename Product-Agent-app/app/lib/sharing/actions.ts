@@ -144,21 +144,26 @@ async function linkOf(id: string): Promise<RepoLink> {
   return parseRepoUrl(linkedRecord(await readLinks(), id).repoUrl);
 }
 
-export async function push(productLineId: unknown): Promise<PushReply> {
+/** `startRepo` allows a push without approval, and only into a repo that is still empty. */
+export async function push(productLineId: unknown, startRepo: boolean): Promise<PushReply> {
   const id = String(productLineId);
-  return shareInFlight(`push:${id}`, async () => {
+  return shareInFlight(`push:${id}:${startRepo}`, async () => {
     const link = await linkOf(id);
-    return failingWith("The push failed.", () => withRepoLock(link, () => runPush(link, id)));
+    return failingWith("The push failed.", () => withRepoLock(link, () => runPush(link, id, startRepo)));
   });
 }
 
-async function runPush(link: RepoLink, id: string): Promise<PushReply> {
+async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<PushReply> {
   // Read once, so edits made while Git runs wait for the next push
   const pl = await withStoreRead((store) => productLineIn(store, id));
   const approved = await readApproved(link, id);
   const { copy, record } = approved;
   const hash = localHash(pl);
 
+  if (copy.empty) {
+    if (!startRepo) return { outcome: "confirm-start", branch: copy.branch, sharing: sharingInfo(record) };
+    return startEmptyRepo(copy, id, pl, hash);
+  }
   if (isNewer(approved)) return { outcome: "pull-first", sharing: sharingInfo(record) };
   if (approved.blob !== null && hash === record.base?.hash) {
     return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
@@ -176,6 +181,34 @@ async function runPush(link: RepoLink, id: string): Promise<PushReply> {
     r.sent.push({ blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}) });
   });
   return { outcome: "pushed", sharing: sharingInfo(updated), isFirstPush: approved.blob === null };
+}
+
+/** Puts the first version on the default branch. There is nothing to approve it against yet. */
+async function startEmptyRepo(copy: RepoCopy, id: string, pl: ProductLine, hash: string): Promise<PushReply> {
+  const { link, branch } = copy;
+  const blob = await writeBlob(copy, serializeSharedFile(pl));
+  const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
+  // Noted before the push, so a version that arrives while the answer gets lost is still known as our own
+  await updateRecord(id, (r) => {
+    r.seq += 1;
+    r.sent.push({ blob, hash, seq: r.seq, branch });
+  });
+  try {
+    // Git refuses this when the branch exists by now, so it never replaces anything
+    await pushBranch(copy, commit, branch);
+  } catch (err) {
+    const now = await readDefaultBranch(link).catch(() => null);
+    // Someone else was first: from here on it needs approval like any other push
+    if (now !== null) return runPush(link, id, false);
+    if (err instanceof SharingError && err.refused) {
+      throw new SharingError(
+        `This repo doesn't allow pushing straight to ${branch}. Add a first file to it in GitLab or GitHub, such as a README, then push again. Git said: ${err.message}`
+      );
+    }
+    throw err;
+  }
+  const updated = await updateRecord(id, (r) => advanceBase(r, [blob]));
+  return { outcome: "started", branch, sharing: sharingInfo(updated) };
 }
 
 function newBranchName(record: LinkRecord, id: string): string {
@@ -223,7 +256,9 @@ async function runPull(link: RepoLink, id: string, replaceChanges: boolean): Pro
   const { copy, record, blob } = approved;
   const sharing = sharingInfo(record);
 
-  if (blob === null) return { outcome: record.base ? "removed" : "not-approved-yet", sharing };
+  if (blob === null) {
+    return record.base ? { outcome: "removed", sharing } : { outcome: "not-approved-yet", emptyRepo: copy.empty, sharing };
+  }
   if (!isNewer(approved)) {
     const pl = await withStoreRead((store) => productLineIn(store, id));
     return { outcome: "up-to-date", hasOwnChanges: localHash(pl) !== record.base?.hash, sharing };

@@ -199,6 +199,13 @@
               ]
             },
             {
+              "action": "Confirm the first push to an empty repo, which goes straight to its default branch without approval",
+              "components": [
+                "RepoPanel",
+                "ConfirmDialog"
+              ]
+            },
+            {
               "action": "Return to the request page from the app after a push",
               "components": [
                 "RepoPanel"

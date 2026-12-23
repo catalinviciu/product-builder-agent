@@ -52,9 +52,12 @@ export interface AppStore {
   repoNotes: Record<string, RepoNote>;
   /** Product line whose Pull is waiting for the person to confirm. */
   pullConfirmId: string | null;
-  pushProductLine: (id: string) => Promise<void>;
+  /** Product line whose first Push would start an empty repo, waiting for the person to confirm. */
+  startConfirm: { id: string; branch: string } | null;
+  pushProductLine: (id: string, startRepo?: boolean) => Promise<void>;
   pullProductLine: (id: string, replaceChanges?: boolean) => Promise<void>;
   cancelPull: () => void;
+  cancelStart: () => void;
   dismissRepoNote: (id: string) => void;
   addSharedProductLine: (linked: LinkedProductLine, productLinesFound: number) => void;
 
@@ -391,6 +394,7 @@ async function runRepoAction(id: string, kind: "push" | "pull", action: () => Pr
     draft.repoBusy[id] = kind;
     delete draft.repoNotes[id];
     draft.pullConfirmId = null;
+    draft.startConfirm = null;
   });
   try {
     await action();
@@ -429,20 +433,26 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   repoBusy: {},
   repoNotes: {},
   pullConfirmId: null,
+  startConfirm: null,
 
-  pushProductLine: (id) => runRepoAction(id, "push", async () => {
+  pushProductLine: (id, startRepo = false) => runRepoAction(id, "push", async () => {
     if (!(await flushSave())) {
       setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was sent." });
       return;
     }
-    const reply = await pushToRepo(id);
+    const reply = await pushToRepo(id, startRepo);
     if (!reply.ok) {
       setRepoNote(id, { tone: "error", text: reply.error });
       return;
     }
     const { data } = reply;
     await applySharing(id, data.sharing);
-    if (data.outcome === "nothing-to-send") {
+    if (data.outcome === "confirm-start") {
+      set({ startConfirm: { id, branch: data.branch } });
+    } else if (data.outcome === "started") {
+      setRepoNote(id, { tone: "info", text: `Pushed to ${data.branch}. This is now the approved version, and your team can open it.` });
+      analyticsEmitter.emit("ProductLinePushed", { host: data.sharing.host, is_first_push: true });
+    } else if (data.outcome === "nothing-to-send") {
       setRepoNote(id, { tone: "info", text: "Nothing to push. This is the approved version." });
     } else if (data.outcome === "pull-first") {
       setRepoNote(id, { tone: "warning", text: "A newer version was approved. Pull it first, then push." });
@@ -494,13 +504,19 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
           : "You have the latest approved version.",
       });
     } else if (data.outcome === "not-approved-yet") {
-      setRepoNote(id, { tone: "info", text: "No approved version yet. There's nothing to pull until the first request is merged." });
+      setRepoNote(id, {
+        tone: "info",
+        text: data.emptyRepo
+          ? "The repo is empty, so there's nothing to pull yet. Push to put the first version in it."
+          : "No approved version yet. There's nothing to pull until the first request is merged.",
+      });
     } else {
       setRepoNote(id, { tone: "warning", text: "The repo no longer holds this product line. Your copy is unchanged." });
     }
   }),
 
   cancelPull: () => set({ pullConfirmId: null }),
+  cancelStart: () => set({ startConfirm: null }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
 
   addSharedProductLine: ({ productLine, sharing }, productLinesFound) => {
