@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { AppWindow, ExternalLink, Hand, Pencil, Plus, Server, type LucideIcon } from "lucide-react";
 import { useAppStore } from "@/app/lib/store";
 import {
@@ -30,6 +30,7 @@ import {
 } from "@/app/lib/story-backbone";
 import { PattonMapCard } from "./PattonMapCard";
 import { AddStoryCell } from "./AddStoryCell";
+import { ScrollMirror } from "./ScrollMirror";
 import { ActivityEditor, StepEditor, type MoveTargets } from "./StoryMapEditors";
 
 const STATUS_ICON: Record<StoryStepStatus, LucideIcon> = {
@@ -65,9 +66,12 @@ interface PattonMapProps {
   stories: Story[];
   backbone?: StoryMapActivity[];
   activePersona?: string;
+  /** Fills the parent and scrolls both ways inside it, instead of growing with the page. */
+  fullScreen?: boolean;
 }
 
-export function PattonMap({ entityId, stories, backbone: savedBackbone, activePersona }: PattonMapProps) {
+export function PattonMap({ entityId, stories, backbone: savedBackbone, activePersona, fullScreen = false }: PattonMapProps) {
+  const scrollRef = useRef<HTMLDivElement>(null);
   const openStoryDetail = useAppStore((s) => s.openStoryDetail);
   const productLines = useAppStore((s) => s.productLines);
   const currentProductLineId = useAppStore((s) => s.currentProductLineId);
@@ -132,8 +136,21 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
   const lastIterRow = visibleIterationRows[visibleIterationRows.length - 1];
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface-1 overflow-hidden">
-      <div className="overflow-x-auto pb-1">
+    // overflow-clip, not hidden: the top scroll bar must stick to the page, not to this box.
+    <div
+      className={cn(
+        "rounded-xl border border-border-subtle bg-surface-1 overflow-clip",
+        fullScreen && "min-h-0 flex flex-col",
+      )}
+    >
+      <ScrollMirror
+        targetRef={scrollRef}
+        className={cn(
+          "shrink-0 bg-background border-b border-border-subtle",
+          !fullScreen && "sticky top-[var(--breadcrumb-height,0px)] z-10",
+        )}
+      />
+      <div ref={scrollRef} className={cn("pb-1", fullScreen ? "min-h-0 overflow-auto overscroll-contain" : "overflow-x-auto")}>
         <div
           className="grid"
           style={{

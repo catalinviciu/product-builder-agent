@@ -883,6 +883,21 @@
               "components": [
                 "PattonMap"
               ]
+            },
+            {
+              "action": "Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map",
+              "components": [
+                "PattonMap",
+                "ScrollMirror"
+              ]
+            },
+            {
+              "action": "Open the map in full screen for more room, and leave with the button or Escape",
+              "components": [
+                "StoriesTab",
+                "StoryMapToolbar",
+                "PattonMap"
+              ]
             }
           ]
         },
