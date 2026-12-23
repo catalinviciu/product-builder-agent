@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { LayoutGrid, Copy } from "lucide-react";
 import type { Entity } from "@/app/lib/schemas";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
-import { buildUserStorySlicerPrompt } from "@/app/lib/utils";
+import { cn, buildUserStorySlicerPrompt } from "@/app/lib/utils";
 import { analyticsEmitter } from "@/app/lib/analytics-events";
 import { showToast } from "@/components/ui/toast";
 import { listMapPersonas } from "@/app/lib/story-map-utils";
@@ -32,6 +32,20 @@ export function StoriesTab({ entity }: StoriesTabProps) {
     setActivePersona(mapPersonas[0]?.name ?? null);
   }, [mapPersonas, activePersona]);
 
+  const [fullScreen, setFullScreen] = useState(false);
+
+  // Escape leaves full screen, unless it just closed something on top of the map.
+  useEffect(() => {
+    if (!fullScreen) return;
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if ((e.target as HTMLElement).matches?.("input, textarea")) return;
+      setFullScreen(false);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [fullScreen]);
+
   async function handleCopy() {
     const text = buildUserStorySlicerPrompt(productLine, entity.id);
     await navigator.clipboard.writeText(text);
@@ -44,8 +58,21 @@ export function StoriesTab({ entity }: StoriesTabProps) {
 
   if (resolveBackbone(entity).length > 0) {
     return (
-      <div className="px-[var(--spacing-content-px)] py-[var(--spacing-content-py)] flex flex-col gap-3">
-        <StoryMapToolbar entityId={entity.id} stories={stories} onSlice={handleCopy} />
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          fullScreen
+            ? "fixed inset-0 z-40 bg-background p-4 max-md:pt-14"
+            : "px-[var(--spacing-content-px)] py-[var(--spacing-content-py)]",
+        )}
+      >
+        <StoryMapToolbar
+          entityId={entity.id}
+          stories={stories}
+          onSlice={handleCopy}
+          fullScreen={fullScreen}
+          onToggleFullScreen={() => setFullScreen((on) => !on)}
+        />
         {mapPersonas.length > 0 && (
           <PersonaStrip
             personas={mapPersonas}
@@ -58,6 +85,7 @@ export function StoriesTab({ entity }: StoriesTabProps) {
           stories={stories}
           backbone={entity.backbone}
           activePersona={activePersona ?? undefined}
+          fullScreen={fullScreen}
         />
       </div>
     );

@@ -165,6 +165,8 @@
 | **Read the Patton story map for the active persona** | View activities, tasks, and iteration rows (one Walking Skeleton row, one or more Enhancement rows, one GA row — each with the team's chosen label) as a Patton-style grid with story cards at each task × iteration intersection | `StoriesTab` · `PattonMap` · `PattonMapCard` |
 |  | Switch between persona-specific backbones via the persona strip when a solution covers multiple personas | `StoriesTab` · `PersonaStrip` · `listPersonasWithStories` |
 |  | See a story count next to each iteration label to size the slice at a glance | `PattonMap` |
+|  | Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map | `PattonMap` · `ScrollMirror` |
+|  | Open the map in full screen for more room, and leave with the button or Escape | `StoriesTab` · `StoryMapToolbar` · `PattonMap` |
 | **Open a story's details** | Open a story card from the Patton map to see its full details — id, title, iteration kind + label, activity → task crumb, acceptance criteria, and analytics events | `PattonMapCard` · `StoryDetailSlideOver` · `DashboardLayout` |
 |  | Mark a story as done from the story detail slide-over so the Patton map card reflects shipped progress with a green check | `StoryDetailSlideOver` · `PattonMapCard` · `setStoryDone` |
 |  | Navigate to the previous or next story in map reading order (WS → ENH → GA, left-to-right within each row) using ← / → buttons in the footer or ArrowLeft / ArrowRight keyboard shortcuts, staying within the active persona | `StoryDetailSlideOver` · `navigateStoryDetail` · `orderStoriesForTraversal` |

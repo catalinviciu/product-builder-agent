@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { ChevronRight } from "lucide-react";
 import {
   Target, TrendingUp, Lightbulb, Puzzle, HelpCircle, FlaskConical, LayoutGrid,
@@ -15,6 +16,17 @@ const LEVEL_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export function EntityBreadcrumb() {
+  // The bar wraps on long paths, so anything that sticks below it reads its height from here.
+  const publishHeight = useCallback((nav: HTMLElement | null) => {
+    const page = nav?.parentElement;
+    if (!nav || !page) return;
+    const observer = new ResizeObserver(() =>
+      page.style.setProperty("--breadcrumb-height", `${nav.offsetHeight}px`),
+    );
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
+
   const { currentEntityId, navigateTo } = useAppStore();
   const { entities } = useProductLine();
 
@@ -27,7 +39,7 @@ export function EntityBreadcrumb() {
   const segments = [...ancestors, entity];
 
   return (
-    <nav className="sticky top-0 z-10 flex items-center gap-2 text-sm text-muted-foreground py-3 mb-1 flex-wrap bg-background border-b border-border -mx-8 px-8">
+    <nav ref={publishHeight} className="sticky top-0 z-10 flex items-center gap-2 text-sm text-muted-foreground py-3 mb-1 flex-wrap bg-background border-b border-border -mx-[var(--spacing-page-px)] px-[var(--spacing-page-px)]">
       <button
         onClick={() => navigateTo(null)}
         className="cursor-pointer flex items-center gap-1.5 hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md hover:bg-surface-hover"

@@ -336,7 +336,7 @@ export function StoryDetailSlideOver() {
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (!open) return;
-      if (e.key === "Escape") { close(); return; }
+      if (e.key === "Escape") { e.preventDefault(); close(); return; }
       const target = e.target as HTMLElement;
       if (target.matches("input, textarea, [contenteditable='true']")) return;
       if (e.key === "ArrowRight" && next) { e.preventDefault(); navigateStoryDetail(next.id); }

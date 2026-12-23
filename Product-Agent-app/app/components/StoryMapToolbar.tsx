@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy } from "lucide-react";
+import { Copy, Maximize2, Minimize2 } from "lucide-react";
 import type { Story } from "@/app/lib/schemas";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { buildUserStoryAcWriterPrompt } from "@/app/lib/utils";
@@ -15,9 +15,11 @@ interface StoryMapToolbarProps {
   stories: Story[];
   /** Copies the slicer prompt. Offered while the map has steps but no stories. */
   onSlice: () => void;
+  fullScreen: boolean;
+  onToggleFullScreen: () => void;
 }
 
-export function StoryMapToolbar({ entityId, stories, onSlice }: StoryMapToolbarProps) {
+export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onToggleFullScreen }: StoryMapToolbarProps) {
   const productLine = useProductLine();
   const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
   // Only sliced stories (with narrative) are eligible for the AC writer.
@@ -54,8 +56,8 @@ export function StoryMapToolbar({ entityId, stories, onSlice }: StoryMapToolbarP
   }
 
   return (
-    <div id="story-map-header" tabIndex={-1} className="rounded-xl border border-border-subtle bg-surface-1 px-3.5 py-3 flex items-center justify-between gap-3 flex-wrap">
-      <div className="flex flex-col gap-0.5">
+    <div id="story-map-header" tabIndex={-1} className="rounded-xl border border-border-subtle bg-surface-1 px-3.5 py-3 flex items-center gap-3 flex-wrap">
+      <div className="flex flex-col gap-0.5 mr-auto">
         <span className="text-[13px] font-semibold text-foreground">{title}</span>
         <span className="text-[11px] text-muted-foreground">{subtitle}</span>
       </div>
@@ -77,6 +79,14 @@ export function StoryMapToolbar({ entityId, stories, onSlice }: StoryMapToolbarP
           Add acceptance criteria
         </button>
       )}
+      <button
+        type="button"
+        onClick={onToggleFullScreen}
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border-default bg-surface-2 text-foreground hover:bg-surface-hover transition-colors text-sm font-medium cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+      >
+        {fullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+        {fullScreen ? "Exit full screen" : "Full screen"}
+      </button>
     </div>
   );
 }
