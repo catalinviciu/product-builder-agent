@@ -13,11 +13,11 @@ import { isSettingsFieldFilled, type SettingsFieldKey } from "@/app/lib/settings
 import { trackEvent } from "@/app/lib/analytics";
 import { showToast } from "@/components/ui/toast";
 import {
-  buildBackbone,
   filterStoriesForPersona,
   orderStoriesForTraversal,
   resolvePrimaryPersona,
 } from "@/app/lib/story-map-utils";
+import { resolveBackbone } from "@/app/lib/story-backbone";
 
 // ── Gherkin keyword highlighter ────────────────────────────────────────────
 const GHERKIN_KEYWORDS =
@@ -275,14 +275,16 @@ export function StoryDetailSlideOver() {
     // Mirror PattonMap's activePersona derivation
     const activePersona = resolvePrimaryPersona(solution.stories);
     const visible = filterStoriesForPersona(solution.stories, activePersona);
-    const backbone = buildBackbone(visible);
-    const ordered = orderStoriesForTraversal(visible, backbone);
+    const columns = resolveBackbone(solution).flatMap((a) =>
+      a.steps.map((step) => ({ activity: a.name, task: step.name })),
+    );
+    const ordered = orderStoriesForTraversal(visible, columns);
     const idx = ordered.findIndex((s) => s.id === storyId);
     return {
       prev: idx > 0 ? ordered[idx - 1] : null,
       next: idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null,
     };
-  }, [solution?.stories, storyId]);
+  }, [solution, storyId]);
 
   // URL write: reflect open story in URL without triggering a Next.js navigation
   useEffect(() => {

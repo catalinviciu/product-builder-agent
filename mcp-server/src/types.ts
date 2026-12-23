@@ -25,6 +25,9 @@ export type {
   MetricStatus,
   Story,
   StoryIteration,
+  StoryMapActivity,
+  StoryMapStep,
+  StoryStepStatus,
   AssumptionType,
   TestType,
   IceScore,
@@ -37,7 +40,7 @@ export type {
 
 export { CHILD_LEVEL } from "../../Product-Agent-app/app/lib/schemas.js";
 
-import type { ProductLine, Entity, EntityLevel, Metric } from "../../Product-Agent-app/app/lib/schemas.js";
+import type { ProductLine, Entity, EntityLevel, Metric, Story, StoryMapActivity, StoryMapStep } from "../../Product-Agent-app/app/lib/schemas.js";
 
 /** Lightweight summary used by list endpoints. */
 export interface ProductLineSummary {
@@ -105,6 +108,13 @@ export interface MetricTreeNode {
   levelIfAttached: "business_outcome" | "product_outcome";
   canTakeOutcome: boolean;
   children: MetricTreeNode[];
+}
+
+/** What pa_get_story_map returns: the backbone in order, with each step's stories in short. */
+export interface StoryMap {
+  activities: (Omit<StoryMapActivity, "steps"> & {
+    steps: (StoryMapStep & { stories: Pick<Story, "id" | "title" | "persona" | "iteration">[] })[];
+  })[];
 }
 
 /** Input shape for creating a new entity. */

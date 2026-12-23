@@ -54,6 +54,10 @@ export type AnalyticsEventMap = {
     solution_id: string;
     iteration_kind: "ws" | "enh" | "ga";
   };
+  story_step_added: {
+    solution_id: string;
+    status: "in_product" | "manual" | "other_app";
+  };
   ac_writer_prompt_copied: {
     solution_id: string;
     stories_without_ac: number;

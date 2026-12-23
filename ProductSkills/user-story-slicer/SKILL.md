@@ -100,7 +100,7 @@ In spec-loop mode nobody answers your gates. The brief answers what it can, you 
 
 - **Phase 1:** the flow type comes from the brief. Don't ask. Summarise your reading in your return instead of confirming it. Apply any structural fixes from Step 4 and list them.
 - **Phase 2:** the persona comes from the brief or the tree. Don't ask clarifying questions. "Missing detail means ask, never invent" becomes: missing detail goes into your return as an open question, with the reading you used. Never invent a persona, an outcome or a dependency to fill a gap; pick the narrowest reading.
-- **Existing system:** when the brief names an as-is story map, the solution extends existing software. Show unchanged steps on the backbone as context with no stories (Type `System (existing)` for systems reused unchanged). Stories cover only what changes.
+- **Existing system:** when the brief names an as-is story map, the solution extends existing software. Show unchanged steps on the backbone as context with no stories (Type `Existing`, `Manual` or `Other app`; `System (existing)` for systems reused unchanged). Stories cover only what changes.
 - **Phase 3, backbone review gate:** if you can dispatch a subagent, run the gate as written (Autopilot). If you can't, because you are running as a subagent yourself, stop after the backbone and the axis ledger and return them, with the verbatim text of build step 7. The orchestrator runs the review and continues you, or a fresh agent given your output, with the verdict. Loop until PASS. Never skip the gate.
 - **Phase 4:** derive the slice outcomes from the opportunity's Desired end state and the product outcome. If you can't derive an outcome beyond the walking skeleton, use one slice. Keep the default slice labels unless the brief names others.
 - **Phase 6:** no builder feedback round. Run the `references/quality-checklist.md` review on your own draft and fix what it finds.
@@ -232,6 +232,8 @@ Then confirm the split with the user. They know the feature's intent; get their 
 ```
 
 Each row is one Task. System Tasks keep the `[System]` tag on the Task name and `System` in the Type column. A system the solution reuses unchanged is shown as a System step with Type `System (existing)`, so the flow is honest about what runs; it gets no story and is skipped when numbering.
+
+**Steps the user already does.** If the journey includes something the user does today and this solution doesn't change it, keep it on the backbone with no story, so the flow has no gaps. Its Type says where it happens: `Existing` (in the product today), `Manual` (by hand or in person) or `Other app` (in another tool). Only add one that the journey or the user names; never invent one to fill a gap.
 
 ### Mermaid backbone format
 
@@ -461,14 +463,34 @@ Story IDs are `story-1`, `story-2`, etc., numbered in slice order (Slice 1 first
 
 **Six fields are required on every story:** `id`, `title`, `persona`, `activity`, `task`, and `iteration` (with both `kind` and `label`). The tool rejects the whole call if any story is missing one of these. The rest (`narrative`, `context`, `outOfScope`, `dependencies`, `humanVerification`, `taskType`) are optional. Leave `acceptanceCriteria` and `analyticsEvents` unset - the AC writer fills them.
 
-**Step 4.** Call `pa_update_entity({ entityId: solutionId, patch: { stories: [...] } })` - this **replaces** the entity's entire stories array with the set you send.
+**Step 4.** Build the `backbone`: every activity and step from the confirmed backbone, in map order, steps without stories included.
 
-> **Re-running the slicer overwrites everything on the stories array.** If the solution already has stories with acceptance criteria and analytics events (the AC writer ran), this call wipes them - `pa_update_entity` replaces the whole array, it does not merge. Before re-slicing a populated solution, read the existing stories first (`pa_get_entity`) and carry forward any `acceptanceCriteria`/`analyticsEvents` you intend to keep, or warn the user that a re-slice resets AC.
+```ts
+{
+  id: string;                // "activity-1", "activity-2", ... in map order
+  name: string;              // exactly the `activity` its stories use
+  description?: string;      // only when every step of the activity is manual or other_app
+  steps: {
+    id: string;              // "step-1", "step-2", ... in map order, unique across activities
+    name: string;            // exactly the `task` its stories use
+    // The next three are only for steps without stories:
+    status?: "in_product" | "manual" | "other_app";  // Existing and System (existing) -> in_product, Manual -> manual, Other app -> other_app
+    description?: string;    // one short line on how it happens; only for manual and other_app
+    persona?: string;        // the persona whose map it belongs on, as in the stories
+  }[];
+}
+```
 
-**Step 5.** Tell the builder:
+A step without stories and without a `status` doesn't show on the map.
+
+**Step 5.** Call `pa_update_entity({ entityId: solutionId, patch: { stories: [...], backbone: [...] } })` - this **replaces** the entity's entire stories array and backbone with the sets you send.
+
+> **Re-running the slicer overwrites everything on the stories array.** If the solution already has stories with acceptance criteria and analytics events (the AC writer ran), this call wipes them - `pa_update_entity` replaces the whole array, it does not merge. Before re-slicing a populated solution, read the existing stories first (`pa_get_entity`) and carry forward any `acceptanceCriteria`/`analyticsEvents` you intend to keep, or warn the user that a re-slice resets AC. The same goes for the backbone: read it with `pa_get_story_map` and carry forward the steps without stories, the order and the descriptions the user added.
+
+**Step 6.** Tell the builder:
 > "Done. Refresh Product Agent to see your stories on the Solution's Stories tab."
 
-The Mermaid backbone and the Story Map table are presented in chat during Phases 3-6. They are not written to the entity; only the `stories` array is.
+The Mermaid backbone and the Story Map table are presented in chat during Phases 3-6. They are not written to the entity; only the `stories` and `backbone` arrays are.
 
 ---
 

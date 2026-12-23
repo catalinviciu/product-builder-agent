@@ -22,6 +22,7 @@ import type { SettingsFieldKey } from "./settings-redirect";
 import { analyticsEmitter, type AnalyticsEventMap } from "./analytics-events";
 import { getDescendantIds } from "./utils";
 import { getStoryMapConfig } from "./story-map-config";
+import { StoryMapError } from "./story-backbone";
 import { writeTreeFocus } from "./tree-focus-memory";
 
 export interface AppStore {
@@ -87,6 +88,8 @@ export interface AppStore {
     cell: { activity: string; task: string; iteration: import("./schemas").StoryIteration; persona: string; taskType: "user" | "system" },
     title: string
   ) => string | null;
+  /** Applies one story-backbone.ts edit to a solution. Returns the reason when the edit isn't allowed. */
+  editStoryMap: (solutionId: string, edit: (solution: Entity) => void) => string | null;
 
   // Persistence
   hydrate: () => Promise<void>;
@@ -341,6 +344,19 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     }
 
     return newId;
+  },
+
+  editStoryMap: (solutionId, edit) => {
+    try {
+      set((draft) => {
+        const solution = draft.productLines[draft.currentProductLineId]?.entities[solutionId];
+        if (solution?.level === "solution") edit(solution);
+      });
+      return null;
+    } catch (err) {
+      if (err instanceof StoryMapError) return err.message;
+      throw err;
+    }
   },
 
   hydrate: async () => {

@@ -5,6 +5,9 @@ import type {
   ProductLine,
   ProductLineSettings,
   Story,
+  StoryMap,
+  StoryMapActivity,
+  StoryMapStep,
   CreateEntityInput,
   EntityContext,
   EntityNode,
@@ -18,6 +21,9 @@ import type {
   CreateMetricInput,
   UpdateMetricPatch,
   AttachOutcomeInput,
+  AddStepInput,
+  UpdateStepPatch,
+  UpdateActivityPatch,
 } from "./StoreAdapter.js";
 
 /**
@@ -252,6 +258,53 @@ export class HttpStoreAdapter implements StoreAdapter {
   async deleteStory(entityId: string, storyId: string): Promise<void> {
     await this.request<{ deleted: string }>(`/api/store/entity/${encodeURIComponent(entityId)}/story/${encodeURIComponent(storyId)}`, {
       method: "DELETE",
+    });
+  }
+
+  // ── Story map steps and activities ─────────────────────────────────
+
+  getStoryMap(entityId: string): Promise<StoryMap> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/story-map`, { method: "GET" });
+  }
+
+  addStep(entityId: string, input: AddStepInput): Promise<StoryMapStep> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/step`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  }
+
+  updateStep(entityId: string, stepId: string, patch: UpdateStepPatch): Promise<StoryMapStep> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/step/${encodeURIComponent(stepId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+  }
+
+  moveStep(entityId: string, stepId: string, toIndex: number): Promise<{ activities: StoryMapActivity[] }> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/step/${encodeURIComponent(stepId)}/move`, {
+      method: "POST",
+      body: JSON.stringify({ toIndex }),
+    });
+  }
+
+  deleteStep(entityId: string, stepId: string): Promise<{ deleted: string }> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/step/${encodeURIComponent(stepId)}`, {
+      method: "DELETE",
+    });
+  }
+
+  updateActivity(entityId: string, activityId: string, patch: UpdateActivityPatch): Promise<StoryMapActivity> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/activity/${encodeURIComponent(activityId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    });
+  }
+
+  moveActivity(entityId: string, activityId: string, toIndex: number): Promise<{ activities: StoryMapActivity[] }> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/activity/${encodeURIComponent(activityId)}/move`, {
+      method: "POST",
+      body: JSON.stringify({ toIndex }),
     });
   }
 

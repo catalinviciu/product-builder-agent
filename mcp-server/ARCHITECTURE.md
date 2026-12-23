@@ -86,6 +86,7 @@ All tools live in `src/tools/register.ts`. They map 1:1 to `StoreAdapter` method
 | `pa_get_subtree` | Entity + descendants to depth N | `GET /api/store/subtree/:id?depth=N` |
 | `pa_get_context` | `{ productLine, ancestors, entity, descendants }` in one call | `GET /api/store/context/:id?...` |
 | `pa_get_story` | One story by id from a solution entity | `GET /api/store/entity/:id/story/:storyId` |
+| `pa_get_story_map` | A solution's activities and steps in order, steps without stories included | `GET /api/store/entity/:id/story-map` |
 
 ### Writes
 
@@ -100,6 +101,12 @@ All tools live in `src/tools/register.ts`. They map 1:1 to `StoreAdapter` method
 | `pa_move_block` | Moves a block to a new 0-based position | `POST /api/store/entity/:id/block/:blockId/move` |
 | `pa_update_story` | Merges a patch into one story by id, leaving other stories untouched | `PATCH /api/store/entity/:id/story/:storyId` |
 | `pa_delete_story` | Deletes one story by id | `DELETE /api/store/entity/:id/story/:storyId` |
+| `pa_add_step` | Adds a step without stories (in product, manual, other app) | `POST /api/store/entity/:id/step` |
+| `pa_update_step` | Renames a step, moves it to another activity, or changes its status or description. Its stories follow | `PATCH /api/store/entity/:id/step/:stepId` |
+| `pa_move_step` | Moves a step to a 0-based position within its activity | `POST /api/store/entity/:id/step/:stepId/move` |
+| `pa_delete_step` | Deletes a step, refused while it has stories | `DELETE /api/store/entity/:id/step/:stepId` |
+| `pa_update_activity` | Renames or describes an activity. Its stories follow | `PATCH /api/store/entity/:id/activity/:activityId` |
+| `pa_move_activity` | Moves an activity and its steps to a 0-based position | `POST /api/store/entity/:id/activity/:activityId/move` |
 | `pa_update_product_line_settings` | Patches settings fields (codebasePath, designSystem, analyticsPlatform, storyMap, detectionError) | `PATCH /api/store/product-line/:id/settings` |
 
 ### Metrics

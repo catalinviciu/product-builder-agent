@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Entity, Block, CreateEntityInput } from "../types.js";
+import type { Entity, Block, CreateEntityInput, StoryMapActivity } from "../types.js";
 
 /**
  * Zod runtime schemas for MCP tool inputs.
@@ -106,6 +106,26 @@ const _assertCreateEntityInput: Exact<z.infer<typeof CreateEntityInputSchema>, C
 export type ZBlock = z.infer<typeof BlockSchema>;
 export type ZCreateEntityInput = z.infer<typeof CreateEntityInputSchema>;
 
+// ── Story map backbone ────────────────────────────────────────────────
+
+export const StoryStepStatusSchema = z.enum(["in_product", "manual", "other_app"]);
+
+export const StoryMapActivitySchema = z.object({
+  id: z.string(),
+  name: z.string().min(1),
+  description: z.string().optional(),
+  steps: z.array(z.object({
+    id: z.string(),
+    name: z.string().min(1),
+    persona: z.string().optional(),
+    status: StoryStepStatusSchema.optional(),
+    description: z.string().optional(),
+  })),
+});
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _assertStoryMapActivity: Exact<z.infer<typeof StoryMapActivitySchema>, StoryMapActivity> = true;
+
 // ── Partial-update schemas (Partial<Entity>, Partial<Block>) ──────────
 // We don't drift-assert these — Partial<T> erases discriminated-union
 // information that Zod can't faithfully model. The narrow tools below
@@ -143,6 +163,8 @@ export const EntityPatchSchema = z.object({
     done: z.boolean().optional(),
     doneAt: z.string().optional(),
   })).optional(),
+  backbone: z.array(StoryMapActivitySchema).optional()
+    .describe("Replaces the whole story map backbone: every activity and step in order, steps without stories included"),
 });
 
 export const StoryPatchSchema = z.object({

@@ -10,6 +10,7 @@ import {
   MetricPatchSchema,
   ProductLineSettingsPatchSchema,
   StoryPatchSchema,
+  StoryStepStatusSchema,
 } from "./schemas.js";
 import type { Block, Entity, EntityNode, ProductLineSettings, Story } from "../types.js";
 import type { CreateMetricInput, UpdateMetricPatch } from "../adapters/StoreAdapter.js";
@@ -477,6 +478,97 @@ export function registerTools(server: McpServer, adapter: StoreAdapter): void {
       await adapter.deleteStory(entityId, storyId);
       return ok({ deleted: storyId });
     }
+  );
+
+  server.registerTool(
+    "pa_get_story_map",
+    {
+      title: "Get a solution's story map",
+      description: "Returns a solution's activities and steps in map order, with their ids and each step's stories in short (id, title, persona, iteration). Includes steps that have no stories: things the user already does in the product, by hand or in another app. Call it before editing steps or activities.",
+      inputSchema: { entityId: z.string() },
+    },
+    async ({ entityId }) => ok(await adapter.getStoryMap(entityId))
+  );
+
+  server.registerTool(
+    "pa_add_step",
+    {
+      title: "Add a step without stories to a story map",
+      description: "Adds a step for something the user already does, with nothing to build. The activity is matched by name and created at the end of the map if it doesn't exist. To add something that has to be built, add a story instead: its step appears on the map by itself.",
+      inputSchema: {
+        entityId: z.string(),
+        activity: z.string().min(1).describe("Activity name"),
+        name: z.string().min(1).describe("What the user does, starting with a verb"),
+        status: StoryStepStatusSchema.describe("in_product: works in the product today. manual: done by hand or in person. other_app: done in another tool"),
+        description: z.string().optional().describe("How it happens. Only for manual and other_app"),
+        persona: z.string().optional().describe("Persona name, as in the stories. Shows on every persona's map when absent"),
+        toIndex: z.number().int().min(0).optional().describe("0-based position within the activity. Last when absent"),
+      },
+    },
+    async ({ entityId, ...input }) => ok(await adapter.addStep(entityId, input))
+  );
+
+  server.registerTool(
+    "pa_update_step",
+    {
+      title: "Update a story map step",
+      description: "Renames a step, moves it to another activity, or changes its status or description. Renaming or moving a step updates its stories too. Status and description are only for steps without stories, and description only for manual and other_app. An empty description clears it.",
+      inputSchema: {
+        entityId: z.string(),
+        stepId: z.string().describe("From pa_get_story_map"),
+        patch: z.object({
+          name: z.string().min(1).optional(),
+          activity: z.string().min(1).optional().describe("Name of the activity to move the step to. Created if it doesn't exist"),
+          status: StoryStepStatusSchema.optional(),
+          description: z.string().optional(),
+        }),
+      },
+    },
+    async ({ entityId, stepId, patch }) => ok(await adapter.updateStep(entityId, stepId, patch))
+  );
+
+  server.registerTool(
+    "pa_move_step",
+    {
+      title: "Reorder a step within its activity",
+      description: "Moves a step to a 0-based position within its activity. To move it to another activity, use pa_update_step.",
+      inputSchema: { entityId: z.string(), stepId: z.string(), toIndex: z.number().int().min(0) },
+    },
+    async ({ entityId, stepId, toIndex }) => ok(await adapter.moveStep(entityId, stepId, toIndex))
+  );
+
+  server.registerTool(
+    "pa_delete_step",
+    {
+      title: "Delete a story map step",
+      description: "Deletes a step that has no stories. Refused while the step has stories.",
+      inputSchema: { entityId: z.string(), stepId: z.string() },
+    },
+    async ({ entityId, stepId }) => ok(await adapter.deleteStep(entityId, stepId))
+  );
+
+  server.registerTool(
+    "pa_update_activity",
+    {
+      title: "Update a story map activity",
+      description: "Renames an activity, which updates its stories too, or sets its description. A description is only for an activity whose steps all happen outside the product (manual or other_app, no stories). An empty description clears it.",
+      inputSchema: {
+        entityId: z.string(),
+        activityId: z.string().describe("From pa_get_story_map"),
+        patch: z.object({ name: z.string().min(1).optional(), description: z.string().optional() }),
+      },
+    },
+    async ({ entityId, activityId, patch }) => ok(await adapter.updateActivity(entityId, activityId, patch))
+  );
+
+  server.registerTool(
+    "pa_move_activity",
+    {
+      title: "Reorder a story map activity",
+      description: "Moves an activity, with all its steps, to a 0-based position on the story map.",
+      inputSchema: { entityId: z.string(), activityId: z.string(), toIndex: z.number().int().min(0) },
+    },
+    async ({ entityId, activityId, toIndex }) => ok(await adapter.moveActivity(entityId, activityId, toIndex))
   );
 
   server.registerTool(

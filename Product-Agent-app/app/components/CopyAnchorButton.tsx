@@ -19,6 +19,7 @@ export function CopyAnchorButton({ text, tooltip = "Copy context anchor", icon =
       <Tooltip>
         <TooltipTrigger asChild>
           <button
+            type="button"
             onClick={handleCopy}
             className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground/60 hover:text-foreground transition-colors"
           >

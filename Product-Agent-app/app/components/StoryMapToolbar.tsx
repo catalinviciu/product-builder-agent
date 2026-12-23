@@ -13,9 +13,11 @@ import { trackEvent } from "@/app/lib/analytics";
 interface StoryMapToolbarProps {
   entityId: string;
   stories: Story[];
+  /** Copies the slicer prompt. Offered while the map has steps but no stories. */
+  onSlice: () => void;
 }
 
-export function StoryMapToolbar({ entityId, stories }: StoryMapToolbarProps) {
+export function StoryMapToolbar({ entityId, stories, onSlice }: StoryMapToolbarProps) {
   const productLine = useProductLine();
   const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
   // Only sliced stories (with narrative) are eligible for the AC writer.
@@ -26,7 +28,9 @@ export function StoryMapToolbar({ entityId, stories }: StoryMapToolbarProps) {
   const hasAnyMissingAc = slicedStoriesWithoutAcCount > 0;
 
   const title = `${stories.length} ${stories.length === 1 ? "story" : "stories"}`;
-  const subtitle = hasAnyMissingAc
+  const subtitle = stories.length === 0
+    ? "Only steps so far. Slice the user journey, or add a story to a step."
+    : hasAnyMissingAc
     ? "No acceptance criteria yet. Add AC before you plan & implement."
     : "Pick a scope to plan & implement: whole map, an iteration row, or a single story.";
 
@@ -55,6 +59,15 @@ export function StoryMapToolbar({ entityId, stories }: StoryMapToolbarProps) {
         <span className="text-[13px] font-semibold text-foreground">{title}</span>
         <span className="text-[11px] text-muted-foreground">{subtitle}</span>
       </div>
+      {stories.length === 0 && (
+        <button
+          onClick={onSlice}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 transition-colors text-sm font-medium cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+        >
+          <Copy size={14} />
+          Slice user journey into stories
+        </button>
+      )}
       {hasAnyMissingAc && (
         <button
           onClick={handleCopy}

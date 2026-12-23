@@ -1,14 +1,19 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { Server } from "lucide-react";
+import { AppWindow, ExternalLink, Hand, Pencil, Plus, Server, type LucideIcon } from "lucide-react";
 import { useAppStore } from "@/app/lib/store";
-import type { Story } from "@/app/lib/schemas";
-import { cn, buildPlanImplementIterationPrompt } from "@/app/lib/utils";
+import {
+  STORY_STEP_STATUS_META,
+  type Story,
+  type StoryMapActivity,
+  type StoryMapStep,
+  type StoryStepStatus,
+} from "@/app/lib/schemas";
+import { cn, buildPlanImplementIterationPrompt, buildStepAnchor } from "@/app/lib/utils";
 import { analyticsEmitter } from "@/app/lib/analytics-events";
 import { showToast } from "@/components/ui/toast";
 import {
-  buildBackbone,
   deriveIterationRows,
   filterStoriesForPersona,
   getStoriesAt,
@@ -16,16 +21,53 @@ import {
   resolvePrimaryPersona,
   type IterationRow,
 } from "@/app/lib/story-map-utils";
+import {
+  backboneForPersona,
+  isActivityOutside,
+  isOutsideProduct,
+  resolveBackbone,
+  storiesOfStep,
+} from "@/app/lib/story-backbone";
 import { PattonMapCard } from "./PattonMapCard";
 import { AddStoryCell } from "./AddStoryCell";
+import { ActivityEditor, StepEditor, type MoveTargets } from "./StoryMapEditors";
+
+const STATUS_ICON: Record<StoryStepStatus, LucideIcon> = {
+  in_product: AppWindow,
+  manual: Hand,
+  other_app: ExternalLink,
+};
+
+/** Row shown on a map that has steps but no stories yet, so stories can be added. */
+const FIRST_ROW: IterationRow = { kind: "ws", label: "Walking Skeleton" };
+
+/** Where a move puts an item: the position of the neighbour shown next to it. */
+function moveTargets<T extends { id: string }>(shown: T[], all: T[], id: string): MoveTargets {
+  const at = shown.findIndex((item) => item.id === id);
+  const indexOf = (neighbour: T | undefined) =>
+    neighbour ? all.findIndex((item) => item.id === neighbour.id) : null;
+  return { left: indexOf(shown[at - 1]), right: indexOf(shown[at + 1]) };
+}
+
+function HeaderBadge({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <Icon size={11} className="text-muted-foreground/60 shrink-0" />
+      <span className="text-[9px] font-mono uppercase px-1 py-px rounded bg-surface-3 text-muted-foreground">
+        {label}
+      </span>
+    </span>
+  );
+}
 
 interface PattonMapProps {
   entityId: string;
   stories: Story[];
+  backbone?: StoryMapActivity[];
   activePersona?: string;
 }
 
-export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) {
+export function PattonMap({ entityId, stories, backbone: savedBackbone, activePersona }: PattonMapProps) {
   const openStoryDetail = useAppStore((s) => s.openStoryDetail);
   const productLines = useAppStore((s) => s.productLines);
   const currentProductLineId = useAppStore((s) => s.currentProductLineId);
@@ -51,26 +93,30 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
     showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
   }
 
-  const { visibleStories, backbone, taskActivityMap } = useMemo(() => {
+  const { visibleStories, fullBackbone, backbone, columns } = useMemo(() => {
     const primary = activePersona ?? resolvePrimaryPersona(stories);
     const visible = filterStoriesForPersona(stories, primary);
-    const bb = buildBackbone(visible);
-    const tam = new Map<string, string>();
-    for (const a of bb.activities) for (const t of a.tasks) tam.set(t, a.name);
-    return { visibleStories: visible, backbone: bb, taskActivityMap: tam };
-  }, [stories, activePersona]);
+    const full = resolveBackbone({ stories, backbone: savedBackbone });
+    const shown = backboneForPersona(full, stories, visible, primary);
+    return {
+      visibleStories: visible,
+      fullBackbone: full,
+      backbone: shown,
+      columns: shown.flatMap((a) => a.steps.map((step) => ({ step, activity: a.name, task: step.name }))),
+    };
+  }, [stories, savedBackbone, activePersona]);
 
   useEffect(() => {
     analyticsEmitter.emit("story_map_rendered", {
       solution_id: entityId,
       story_count: visibleStories.length,
-      activity_count: backbone.activities.length,
+      activity_count: backbone.length,
     });
     // Fire once per entity change — visibleStories/backbone derived from stories.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entityId]);
 
-  if (backbone.tasks.length === 0) {
+  if (columns.length === 0) {
     return (
       <div className="rounded-xl border border-border-subtle bg-surface-1 px-6 py-10 text-center text-sm text-muted-foreground">
         No stories for the active persona.
@@ -78,18 +124,11 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
     );
   }
 
-  const lastTask = backbone.tasks[backbone.tasks.length - 1];
+  const lastColumn = columns[columns.length - 1];
+  const activityNames = fullBackbone.map((a) => a.name);
 
-  const visibleIterationRows = deriveIterationRows(visibleStories);
-
-  if (visibleIterationRows.length === 0) {
-    return (
-      <div className="rounded-xl border border-border-subtle bg-surface-1 px-6 py-10 text-center text-sm text-muted-foreground">
-        No stories for the active persona.
-      </div>
-    );
-  }
-
+  const storyRows = deriveIterationRows(visibleStories);
+  const visibleIterationRows = storyRows.length > 0 ? storyRows : [FIRST_ROW];
   const lastIterRow = visibleIterationRows[visibleIterationRows.length - 1];
 
   return (
@@ -98,8 +137,8 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
         <div
           className="grid"
           style={{
-            gridTemplateColumns: `168px repeat(${backbone.tasks.length}, minmax(180px, 1fr))`,
-            minWidth: `${168 + backbone.tasks.length * 180}px`,
+            gridTemplateColumns: `168px repeat(${columns.length}, minmax(180px, 1fr)) 88px`,
+            minWidth: `${168 + columns.length * 180 + 88}px`,
           }}
         >
           {/* Row 1: corner + activity backbone */}
@@ -107,53 +146,104 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
             className="bg-surface-3 border-b border-r border-border-default"
             aria-hidden
           />
-          {backbone.activities.map((activity, i) => (
-            <div
-              key={`act-${activity.name}`}
-              className="bg-surface-2 border-b border-border-default px-3.5 py-2.5 flex items-center gap-2"
-              style={{ gridColumn: `span ${activity.tasks.length}` }}
-            >
-              <span className="bg-surface-3 text-[10px] font-mono px-1.5 py-px rounded text-muted-foreground">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span className="text-[13px] font-semibold text-foreground tracking-tight">
-                {activity.name}
-              </span>
-            </div>
-          ))}
+          {backbone.map((activity, i) => {
+            const full = fullBackbone.find((a) => a.id === activity.id) ?? activity;
+            const outside = isActivityOutside(full, stories);
+            return (
+              <div
+                key={activity.id}
+                className="bg-surface-2 border-b border-border-default pl-3.5 pr-1.5 py-1.5 flex flex-col"
+                style={{ gridColumn: `span ${activity.steps.length}` }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="bg-surface-3 text-[10px] font-mono px-1.5 py-px rounded text-muted-foreground">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <ActivityEditor
+                    solutionId={entityId}
+                    activity={full}
+                    outside={outside}
+                    moveTargets={moveTargets(backbone, fullBackbone, activity.id)}
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={`Edit activity: ${activity.name}`}
+                        className="group/head min-w-0 flex items-center gap-2 text-left text-[13px] font-semibold text-foreground tracking-tight cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+                      >
+                        {activity.name}
+                        <Pencil size={11} className="text-muted-foreground/60 group-hover/head:text-foreground shrink-0 transition-colors" />
+                      </button>
+                    }
+                  />
+                  <StepEditor
+                    solutionId={entityId}
+                    activityNames={activityNames}
+                    activityName={activity.name}
+                    persona={activePersona}
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={`Add step to ${activity.name}`}
+                        title="Add step"
+                        className="ml-auto shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
+                      >
+                        <Plus size={14} />
+                      </button>
+                    }
+                  />
+                </div>
+                {outside && activity.description && (
+                  <p className="pr-2 pb-1 text-[11px] leading-snug text-muted-foreground">{activity.description}</p>
+                )}
+              </div>
+            );
+          })}
+          <div className="bg-surface-2 border-b border-l border-border-default flex items-center justify-center">
+            <StepEditor
+              solutionId={entityId}
+              activityNames={activityNames}
+              activityName={null}
+              persona={activePersona}
+              trigger={
+                <button
+                  type="button"
+                  aria-label="Add activity"
+                  className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-[11px] text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
+                >
+                  <Plus size={12} />
+                  Activity
+                </button>
+              }
+            />
+          </div>
 
-          {/* Row 2: corner + task headers */}
+          {/* Row 2: corner + step headers */}
           <div
             className="bg-surface-3 border-b border-r border-border-default"
             aria-hidden
           />
-          {backbone.tasks.map((task) => {
-            const isSys = isSystemTask(visibleStories, task);
-            const isLast = task === lastTask;
-            return (
-              <div
-                key={`task-${task}`}
-                className={cn(
-                  "bg-surface-1 border-b border-border-default px-3 py-2 flex items-center gap-1.5",
-                  !isLast && "border-r border-border-subtle",
+          {backbone.map((activity) =>
+            activity.steps.map((step) => (
+              <StepHeader
+                key={step.id}
+                entityId={entityId}
+                step={step}
+                activityName={activity.name}
+                activityNames={activityNames}
+                stories={stories}
+                isSystem={isSystemTask(visibleStories, { activity: activity.name, task: step.name })}
+                pointer={buildStepAnchor(entityStore, productLineName, entityId, step.id, step.name)}
+                moveTargets={moveTargets(
+                  activity.steps,
+                  fullBackbone.find((a) => a.id === activity.id)?.steps ?? activity.steps,
+                  step.id,
                 )}
-              >
-                {isSys && (
-                  <>
-                    <Server size={11} className="text-muted-foreground/60 shrink-0" />
-                    <span className="text-[9px] font-mono uppercase px-1 py-px rounded bg-surface-3 text-muted-foreground">
-                      SYS
-                    </span>
-                  </>
-                )}
-                <span className="text-[12px] font-medium text-muted-foreground">
-                  {task}
-                </span>
-              </div>
-            );
-          })}
+              />
+            )),
+          )}
+          <div className="bg-surface-1 border-b border-border-default" aria-hidden />
 
-          {/* Rows 3+: iteration label + story cells — only rows with stories render */}
+          {/* Rows 3+: iteration label + story cells — only rows with stories render, or a first row when there are none */}
           {visibleIterationRows.map((iter) => {
             const rowKey = `${iter.kind}-${iter.label}`;
             const isLastRow = iter.kind === lastIterRow.kind && iter.label === lastIterRow.label;
@@ -178,24 +268,25 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
                       · {iterStoriesFull.length} {iterStoriesFull.length === 1 ? "story" : "stories"}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handlePlanImplement(iter, iterStoriesFull)}
-                    className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
-                  >
-                    Plan & Implement
-                  </button>
+                  {iterStoriesFull.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handlePlanImplement(iter, iterStoriesFull)}
+                      className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+                    >
+                      Plan & Implement
+                    </button>
+                  )}
                 </div>
-                {backbone.tasks.map((task) => {
-                  const cellStories = getStoriesAt(visibleStories, task, iter);
-                  const isLastCol = task === lastTask;
-                  const cellTaskType = isSystemTask(visibleStories, task) ? "system" : "user";
+                {columns.map((column) => {
+                  const cellStories = getStoriesAt(visibleStories, column, iter);
+                  const isLastCol = column === lastColumn;
+                  const cellTaskType = isSystemTask(visibleStories, column) ? "system" : "user";
                   const cellPersona = activePersona ?? "Product Builder";
-                  const cellActivity = taskActivityMap.get(task) ?? "";
                   if (cellStories.length > 0) {
                     return (
                       <div
-                        key={`cell-${rowKey}-${task}`}
+                        key={`cell-${rowKey}-${column.step.id}`}
                         className={cn(
                           "relative group p-2.5 flex flex-col gap-2 min-h-[86px]",
                           !isLastCol && "border-r border-border-subtle",
@@ -211,8 +302,8 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
                         ))}
                         <AddStoryCell
                           solutionId={entityId}
-                          activity={cellActivity}
-                          task={task}
+                          activity={column.activity}
+                          task={column.task}
                           iteration={iter}
                           persona={cellPersona}
                           taskType={cellTaskType}
@@ -223,7 +314,7 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
                   }
                   return (
                     <div
-                      key={`cell-${rowKey}-${task}`}
+                      key={`cell-${rowKey}-${column.step.id}`}
                       className={cn(
                         "relative min-h-[86px] opacity-60",
                         !isLastCol && "border-r border-border-subtle",
@@ -236,8 +327,8 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
                     >
                       <AddStoryCell
                         solutionId={entityId}
-                        activity={cellActivity}
-                        task={task}
+                        activity={column.activity}
+                        task={column.task}
                         iteration={iter}
                         persona={cellPersona}
                         taskType={cellTaskType}
@@ -246,11 +337,52 @@ export function PattonMap({ entityId, stories, activePersona }: PattonMapProps) 
                     </div>
                   );
                 })}
+                <div className={cn("border-l border-border-subtle", !isLastRow && "border-b border-border-subtle")} aria-hidden />
               </div>
             );
           })}
         </div>
       </div>
     </div>
+  );
+}
+
+interface StepHeaderProps {
+  entityId: string;
+  step: StoryMapStep;
+  activityName: string;
+  activityNames: string[];
+  stories: Story[];
+  isSystem: boolean;
+  pointer: string;
+  moveTargets: MoveTargets;
+}
+
+function StepHeader({ entityId, step, activityName, activityNames, stories, isSystem, pointer, moveTargets }: StepHeaderProps) {
+  const storyCount = storiesOfStep(stories, activityName, step.name).length;
+  // Stories say what will be built, so a step only shows its status without them.
+  const status = storyCount === 0 ? step.status : undefined;
+  return (
+    <StepEditor
+      solutionId={entityId}
+      activityNames={activityNames}
+      activityName={activityName}
+      existing={{ step, storyCount, pointer, moveTargets }}
+      trigger={
+        <button
+          type="button"
+          aria-label={`Edit step: ${step.name}`}
+          className="group/head relative min-w-0 bg-surface-1 hover:bg-surface-hover data-[state=open]:bg-surface-hover border-b border-r border-b-border-default border-r-border-subtle pl-3 pr-7 py-2 flex flex-col items-start gap-1 text-left transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+        >
+          {isSystem && <HeaderBadge icon={Server} label="SYS" />}
+          {status && <HeaderBadge icon={STATUS_ICON[status]} label={STORY_STEP_STATUS_META[status].short} />}
+          <span className="text-[12px] font-medium text-muted-foreground">{step.name}</span>
+          {isOutsideProduct(status) && step.description && (
+            <span className="text-[11px] leading-snug text-muted-foreground">{step.description}</span>
+          )}
+          <Pencil size={11} className="absolute top-2.5 right-2.5 text-muted-foreground/60 group-hover/head:text-foreground transition-colors" />
+        </button>
+      }
+    />
   );
 }
