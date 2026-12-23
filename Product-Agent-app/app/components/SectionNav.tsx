@@ -3,77 +3,23 @@
 import React, { useState, useRef, useCallback } from "react";
 import { useClickOutside } from "@/app/lib/hooks/useClickOutside";
 import {
-  ChevronDown, Check, Plus, X,
+  ChevronDown, Check, Plus, FolderDown,
 } from "lucide-react";
 import type { Entity } from "@/app/lib/schemas";
-import { LEVEL_META, PRODUCT_LINE_STATUS_META, ENTITY_STATUS_META, DEFAULT_PRODUCT_LINE_SETTINGS } from "@/app/lib/schemas";
+import { LEVEL_META, PRODUCT_LINE_STATUS_META, ENTITY_STATUS_META } from "@/app/lib/schemas";
 import { LEVEL_ICON_MAP } from "@/app/lib/icons";
 import { cn } from "@/app/lib/utils";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { PersonaManager } from "./PersonaManager";
-
-function NewProductLineForm({ onClose }: { onClose: () => void }) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const { addProductLine } = useAppStore();
-
-  const handleSubmit = () => {
-    if (!name.trim()) return;
-    const id = name.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + Date.now();
-    addProductLine({
-      id,
-      name: name.trim(),
-      description: description.trim(),
-      status: "active",
-      personas: [],
-      settings: DEFAULT_PRODUCT_LINE_SETTINGS,
-      tree: { title: `Product Line: ${name.trim()}`, description: description.trim(), rootChildren: [] },
-      entities: {},
-      metrics: [],
-    });
-    onClose();
-  };
-
-  return (
-    <div className="px-2 mb-3">
-      <div className="rounded-lg border border-border-strong p-3 flex flex-col gap-2 bg-surface-1">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
-          New Product Line
-        </span>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Name (required)"
-          className="bg-surface-hover border border-border-strong rounded-md px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-border-focus"
-          autoFocus
-          onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); if (e.key === "Escape") onClose(); }}
-        />
-        <input
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Description (optional)"
-          className="bg-surface-hover border border-border-strong rounded-md px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-border-focus"
-          onKeyDown={(e) => { if (e.key === "Enter") handleSubmit(); if (e.key === "Escape") onClose(); }}
-        />
-        <div className="flex gap-2">
-          <button onClick={handleSubmit} disabled={!name.trim()} className="cursor-pointer text-[10px] px-2 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1 disabled:opacity-30 disabled:cursor-not-allowed">
-            <Check size={10} /> Create
-          </button>
-          <button onClick={onClose} className="cursor-pointer text-[10px] px-2 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1">
-            <X size={10} /> Cancel
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
+import { NewProductLineForm } from "./NewProductLineForm";
+import { OpenSharedProductLineForm } from "./OpenSharedProductLineForm";
+import { RepoPanel } from "./RepoPanel";
 
 function ProductLineSelector() {
   const { currentProductLineId, switchProductLine } = useAppStore();
   const [open, setOpen] = useState(false);
-  const [showNewForm, setShowNewForm] = useState(false);
+  const [form, setForm] = useState<"new" | "open" | null>(null);
   const ref = useRef<HTMLDivElement>(null);
 
   const handleClickOutside = useCallback(() => {
@@ -85,11 +31,11 @@ function ProductLineSelector() {
   const allLines = Object.values(productLines);
   const current = productLines[currentProductLineId];
 
-  if (showNewForm) {
-    return <NewProductLineForm onClose={() => setShowNewForm(false)} />;
-  }
+  if (form === "new") return <NewProductLineForm onClose={() => setForm(null)} />;
+  if (form === "open") return <OpenSharedProductLineForm onClose={() => setForm(null)} />;
 
   return (
+    <>
     <div ref={ref} className="relative px-2 mb-3">
       <button
         onClick={() => setOpen(!open)}
@@ -151,14 +97,22 @@ function ProductLineSelector() {
             );
           })}
           <button
-            onClick={() => { setShowNewForm(true); setOpen(false); }}
+            onClick={() => { setForm("new"); setOpen(false); }}
             className="cursor-pointer flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover transition-colors border-t border-border-subtle"
           >
             <Plus size={13} /> New product line
           </button>
+          <button
+            onClick={() => { setForm("open"); setOpen(false); }}
+            className="cursor-pointer flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus transition-colors"
+          >
+            <FolderDown size={13} /> Open shared product line
+          </button>
         </div>
       )}
     </div>
+    <RepoPanel />
+    </>
   );
 }
 

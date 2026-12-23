@@ -4,7 +4,6 @@ import { immer } from "zustand/middleware/immer";
 import { DEFAULT_PRODUCT_LINE_ID, DEFAULT_PRODUCT_LINE_SETTINGS, metricTypeForLevel, createBlockTemplate } from "./schemas";
 import type { Entity, Block, ProductLine, ProductLineSettings, DiscoveryTree, Persona, AssumptionType, TestType, IceScore, EntityStatus, Metric, EntityLevel } from "./schemas";
 import {
-  migrateProductLineToMetrics,
   getMetric,
   getChildMetrics,
   outcomesForMetric,
@@ -21,13 +20,43 @@ import {
 import type { SettingsFieldKey } from "./settings-redirect";
 import { analyticsEmitter, type AnalyticsEventMap } from "./analytics-events";
 import { getDescendantIds } from "./utils";
-import { getStoryMapConfig } from "./story-map-config";
+import { normalizeProductLine } from "./normalize-product-line";
+import { pullFromRepo, pushToRepo } from "./sharing/client";
+import {
+  REVISIONS_HEADER,
+  type LinkedProductLine,
+  type RepoHost,
+  type SaveReply,
+  type SharingInfo,
+  type SharingMap,
+} from "./sharing/types";
+import { showToast } from "@/components/ui/toast";
 import { StoryMapError } from "./story-backbone";
 import { writeTreeFocus } from "./tree-focus-memory";
+
+/** Result of the last Push or Pull of a linked product line, shown until dismissed. */
+export interface RepoNote {
+  tone: "info" | "warning" | "error";
+  text: string;
+  /** Where Pull saved the old version. */
+  path?: string;
+}
 
 export interface AppStore {
   // Data
   productLines: Record<string, ProductLine>;
+
+  // Sharing through a repo. UI-only here: the server keeps the links.
+  sharing: SharingMap;
+  repoBusy: Record<string, "push" | "pull">;
+  repoNotes: Record<string, RepoNote>;
+  /** Product line whose Pull is waiting for the person to confirm. */
+  pullConfirmId: string | null;
+  pushProductLine: (id: string) => Promise<void>;
+  pullProductLine: (id: string, replaceChanges?: boolean) => Promise<void>;
+  cancelPull: () => void;
+  dismissRepoNote: (id: string) => void;
+  addSharedProductLine: (linked: LinkedProductLine, productLinesFound: number) => void;
 
   // UI state
   currentProductLineId: string;
@@ -106,7 +135,8 @@ export interface AppStore {
   reparentEntity: (entityId: string, newParentId: string) => void;
 
   // Product Line CRUD
-  addProductLine: (pl: ProductLine) => void;
+  /** `sharing` is passed when the server has already stored the product line with a repo link. */
+  addProductLine: (pl: ProductLine, sharing?: SharingInfo) => void;
   updateProductLine: (id: string, updates: Partial<Pick<ProductLine, "name" | "description" | "status">>) => void;
   updateProductLineSettings: (id: string, patch: Partial<ProductLineSettings>) => void;
   updateTree: (plId: string, updates: Partial<Pick<DiscoveryTree, "title" | "description" | "rootChildren">>) => void;
@@ -155,24 +185,220 @@ export interface AppStore {
 }
 
 // Debounced save to /api/store
+interface PendingSave {
+  productLines: Record<string, ProductLine>;
+  /** Captured with productLines, so an old copy is never sent with a newer revision. */
+  revisions: Record<string, number>;
+}
+
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingSave: PendingSave | null = null;
+let failedSave: PendingSave | null = null;
+let saveChain: Promise<boolean> = Promise.resolve(true);
+let savesInFlight = 0;
 let lastSavedAt = 0;
 let pollingInterval: ReturnType<typeof setInterval> | null = null;
+/** Tells other tabs that a linked product line was added or pulled. */
+let tabChannel: BroadcastChannel | null = null;
+/** Goes up when a linked product line arrives from the server, so older replies of GET are fetched again. */
+let serverEpoch = 0;
+/** Product lines as last loaded or saved. One that isn't here holds an edit made in this tab. */
+const syncedLines = new WeakSet<ProductLine>();
+/**
+ * Set right before the store takes over data the server already has. Saving that
+ * again would only make other tabs reload and save in turn, and one of those
+ * saves could overwrite what a coding agent wrote in between.
+ */
+let cameFromServer = false;
 
 function debouncedSave(productLines: Record<string, ProductLine>) {
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    saveTimer = null;
-    fetch("/api/store", {
+  const revisions: Record<string, number> = {};
+  for (const [id, info] of Object.entries(useAppStore.getState().sharing)) revisions[id] = info.revision;
+  pendingSave = { productLines, revisions };
+  failedSave = null;
+  saveTimer = setTimeout(sendPendingSave, 500);
+}
+
+/** Saves go out one after another, in the order they were made. */
+function sendPendingSave(): Promise<boolean> {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  const save = pendingSave ?? failedSave;
+  pendingSave = null;
+  failedSave = null;
+  if (!save) return saveChain;
+  savesInFlight++;
+  saveChain = saveChain
+    .then(() => postSave(save))
+    .finally(() => { savesInFlight--; });
+  return saveChain;
+}
+
+/** Sends a waiting save now and waits for one in flight. False when it failed. */
+export function flushSave(): Promise<boolean> {
+  if (pendingSave || (failedSave && savesInFlight === 0)) return sendPendingSave();
+  return saveChain;
+}
+
+async function postSave(save: PendingSave): Promise<boolean> {
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (Object.keys(save.revisions).length > 0) {
+      // Header values must be plain ASCII.
+      headers[REVISIONS_HEADER] = JSON.stringify(save.revisions).replace(
+        /[\u007f-\uffff]/g,
+        (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"),
+      );
+    }
+    const res = await fetch("/api/store", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(productLines),
-    }).then(() => {
-      lastSavedAt = Date.now();
-    }).catch((err) => {
-      console.warn("[ProductAgent] Failed to save data:", err);
+      headers,
+      body: JSON.stringify(save.productLines),
     });
-  }, 500);
+    const reply = (await res.json()) as SaveReply;
+    if (!res.ok || !reply.ok) throw new Error(reply.error ?? `HTTP ${res.status}`);
+    lastSavedAt = reply.mtime ?? Date.now();
+    const stale = reply.stale ?? [];
+    for (const [id, pl] of Object.entries(save.productLines)) {
+      if (!stale.includes(id)) syncedLines.add(pl);
+    }
+    forgetDeletedLinks(save);
+    if (stale.length > 0) await reloadLinked(stale);
+    return true;
+  } catch (err) {
+    console.warn("[ProductAgent] Failed to save data:", err);
+    failedSave = save;
+    return false;
+  }
+}
+
+/**
+ * A deleted product line keeps its sharing entry until the server has the
+ * deletion, because the header is how it knows. Keeping it longer would delete
+ * the product line again if it were opened from the repo later.
+ */
+function forgetDeletedLinks(save: PendingSave) {
+  const { productLines, sharing } = useAppStore.getState();
+  const gone = Object.keys(save.revisions).filter((id) => !save.productLines[id] && !productLines[id] && sharing[id]);
+  if (gone.length === 0) return;
+  const next = { ...sharing };
+  for (const id of gone) delete next[id];
+  useAppStore.setState({ sharing: next });
+}
+
+function warnEditLost(name: string) {
+  showToast({
+    message: `Your last edit to ${name} wasn't saved because a newer version was pulled.`,
+    tone: "error",
+    durationMs: 8000,
+  });
+}
+
+/** The selected item or open story may not exist in the version that replaced the product line. */
+function missingSelection(
+  state: Pick<AppStore, "currentEntityId" | "storyDetailSolutionId">,
+  pl: ProductLine,
+): Partial<AppStore> {
+  const patch: Partial<AppStore> = {};
+  if (state.currentEntityId && !pl.entities[state.currentEntityId]) patch.currentEntityId = null;
+  const storyGone = state.storyDetailSolutionId && !pl.entities[state.storyDetailSolutionId];
+  if (patch.currentEntityId === null || storyGone) {
+    patch.storyDetailOpen = false;
+    patch.storyDetailSolutionId = null;
+    patch.storyDetailStoryId = null;
+  }
+  return patch;
+}
+
+/** Puts product lines and their sharing info in the store in one step. */
+function applyLinked(lines: LinkedProductLine[]) {
+  if (lines.length === 0) return;
+  serverEpoch++;
+  for (const { productLine } of lines) syncedLines.add(productLine);
+  // Plain objects rather than an immer draft, so syncedLines sees the same references.
+  const state = useAppStore.getState();
+  const productLines = { ...state.productLines };
+  const sharing = { ...state.sharing };
+  let patch: Partial<AppStore> = {};
+  for (const linked of lines) {
+    const id = linked.productLine.id;
+    productLines[id] = linked.productLine;
+    sharing[id] = linked.sharing;
+    if (id === state.currentProductLineId) patch = missingSelection(state, linked.productLine);
+  }
+  cameFromServer = true;
+  useAppStore.setState({ ...patch, productLines, sharing });
+}
+
+/**
+ * Replaces the linked product lines this tab holds an old copy of, and nothing
+ * else. Without `only`, also adds linked product lines another tab added.
+ */
+async function reloadLinked(only?: string[]): Promise<void> {
+  try {
+    const epoch = serverEpoch;
+    const res = await fetch("/api/store");
+    const json = await res.json();
+    if (epoch !== serverEpoch) return reloadLinked(only);
+    if (!json.exists || !json.data) return;
+    const data = json.data as Record<string, ProductLine>;
+    const sharing = (json.sharing ?? {}) as SharingMap;
+    const state = useAppStore.getState();
+    const lines: LinkedProductLine[] = [];
+    for (const id of only ?? Object.keys(sharing)) {
+      const productLine = data[id];
+      const info = sharing[id];
+      if (!productLine || !info) continue;
+      const current = state.productLines[id];
+      // Deleted here and not saved yet.
+      if (!current && state.sharing[id]) continue;
+      // Already up to date: replacing it could drop a newer edit.
+      if (current && state.sharing[id]?.revision === info.revision) continue;
+      if (current && !syncedLines.has(current)) warnEditLost(current.name);
+      normalizeProductLine(productLine);
+      lines.push({ productLine, sharing: info });
+    }
+    applyLinked(lines);
+  } catch (err) {
+    console.warn("[ProductAgent] Failed to reload shared product lines:", err);
+  }
+}
+
+/** Takes the sharing info of a reply that carries no product line. */
+async function applySharing(id: string, info: SharingInfo): Promise<void> {
+  const state = useAppStore.getState();
+  if (!state.productLines[id]) return;
+  // A different revision means this tab's copy is old. The two only change together.
+  if (state.sharing[id]?.revision !== info.revision) return reloadLinked([id]);
+  useAppStore.setState({ sharing: { ...state.sharing, [id]: info } });
+}
+
+export function requestName(host: RepoHost): string {
+  if (host === "github") return "pull request";
+  if (host === "gitlab") return "merge request";
+  return "request";
+}
+
+function setRepoNote(id: string, note: RepoNote) {
+  useAppStore.setState({ repoNotes: { ...useAppStore.getState().repoNotes, [id]: note } });
+}
+
+/** Runs one Push or Pull per product line at a time. */
+async function runRepoAction(id: string, kind: "push" | "pull", action: () => Promise<void>) {
+  if (useAppStore.getState().repoBusy[id]) return;
+  useAppStore.setState((draft) => {
+    draft.repoBusy[id] = kind;
+    delete draft.repoNotes[id];
+    draft.pullConfirmId = null;
+  });
+  try {
+    await action();
+  } finally {
+    useAppStore.setState((draft) => {
+      delete draft.repoBusy[id];
+    });
+  }
 }
 
 /** Strips the fields an outcome contributed, leaving a plain tracked metric. */
@@ -199,6 +425,92 @@ function seedOutcomeMetric(pl: ProductLine, entity: Entity, parentMetricId: stri
 
 export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, get) => ({
   productLines: {} as Record<string, ProductLine>,
+  sharing: {},
+  repoBusy: {},
+  repoNotes: {},
+  pullConfirmId: null,
+
+  pushProductLine: (id) => runRepoAction(id, "push", async () => {
+    if (!(await flushSave())) {
+      setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was sent." });
+      return;
+    }
+    const reply = await pushToRepo(id);
+    if (!reply.ok) {
+      setRepoNote(id, { tone: "error", text: reply.error });
+      return;
+    }
+    const { data } = reply;
+    await applySharing(id, data.sharing);
+    if (data.outcome === "nothing-to-send") {
+      setRepoNote(id, { tone: "info", text: "Nothing to push. This is the approved version." });
+    } else if (data.outcome === "pull-first") {
+      setRepoNote(id, { tone: "warning", text: "A newer version was approved. Pull it first, then push." });
+    } else {
+      setRepoNote(id, { tone: "info", text: `Pushed. Create the ${requestName(data.sharing.host)} to get it approved.` });
+      analyticsEmitter.emit("ProductLinePushed", { host: data.sharing.host, is_first_push: data.isFirstPush });
+      // A blocked window is fine: the panel keeps the link.
+      if (data.sharing.requestUrl) window.open(data.sharing.requestUrl, "_blank", "noopener,noreferrer");
+    }
+  }),
+
+  pullProductLine: (id, replaceChanges = false) => runRepoAction(id, "pull", async () => {
+    if (!(await flushSave())) {
+      setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
+      return;
+    }
+    const before = get().productLines[id];
+    const reply = await pullFromRepo(id, replaceChanges);
+    if (!reply.ok) {
+      setRepoNote(id, { tone: "error", text: reply.error });
+      return;
+    }
+    const { data } = reply;
+    if (data.outcome === "pulled") {
+      const current = get().productLines[id];
+      if (!current) return;
+      if (get().sharing[id]?.revision === data.sharing.revision) {
+        // A save reply already brought this version in. Keep any edit made since.
+        await applySharing(id, data.sharing);
+      } else {
+        if (current !== before && !syncedLines.has(current)) warnEditLost(current.name);
+        applyLinked([{ productLine: data.productLine, sharing: data.sharing }]);
+      }
+      tabChannel?.postMessage("linked-changed");
+      setRepoNote(id, data.copyPath
+        ? { tone: "info", text: "You have the latest approved version. Your old version is saved in", path: data.copyPath }
+        : { tone: "info", text: "You have the latest approved version." });
+      analyticsEmitter.emit("ProductLinePulled", { replaced_changes: data.replacedChanges });
+      return;
+    }
+    await applySharing(id, data.sharing);
+    if (data.outcome === "confirm") {
+      set({ pullConfirmId: id });
+    } else if (data.outcome === "up-to-date") {
+      setRepoNote(id, {
+        tone: "info",
+        text: data.hasOwnChanges
+          ? "No newer version was approved. Your changes are still here."
+          : "You have the latest approved version.",
+      });
+    } else if (data.outcome === "not-approved-yet") {
+      setRepoNote(id, { tone: "info", text: "No approved version yet. There's nothing to pull until the first request is merged." });
+    } else {
+      setRepoNote(id, { tone: "warning", text: "The repo no longer holds this product line. Your copy is unchanged." });
+    }
+  }),
+
+  cancelPull: () => set({ pullConfirmId: null }),
+  dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
+
+  addSharedProductLine: ({ productLine, sharing }, productLinesFound) => {
+    applyLinked([{ productLine, sharing }]);
+    get().switchProductLine(productLine.id);
+    set({ settingsOpen: false, settingsRedirect: null });
+    tabChannel?.postMessage("linked-changed");
+    analyticsEmitter.emit("SharedProductLineOpened", { host: sharing.host, product_lines_found: productLinesFound });
+  },
+
   currentProductLineId: DEFAULT_PRODUCT_LINE_ID,
   currentEntityId: null,
   isHydrated: false,
@@ -365,72 +677,38 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
+        const epoch = serverEpoch;
         const res = await fetch("/api/store");
         const json = await res.json();
+        // A linked product line arrived while this reply was on its way.
+        if (epoch !== serverEpoch) return get().hydrate();
         if (json.exists && json.data) {
           const data = json.data as Record<string, ProductLine>;
+          const sharing = (json.sharing ?? {}) as SharingMap;
+          const state = get();
           const savedPlId = typeof window !== "undefined" ? localStorage.getItem("pa-current-pl") : null;
-          const currentProductLineId = savedPlId && data[savedPlId] ? savedPlId : Object.keys(data)[0] || DEFAULT_PRODUCT_LINE_ID;
+          const fallbackId = savedPlId && data[savedPlId] ? savedPlId : Object.keys(data)[0] || DEFAULT_PRODUCT_LINE_ID;
+          // A reload keeps the product line on screen.
+          const currentProductLineId = state.isHydrated && data[state.currentProductLineId] ? state.currentProductLineId : fallbackId;
           if (json.mtime) lastSavedAt = json.mtime;
-          // Backfill statusHistory for existing entities that predate this field
-          const todayIso = new Date().toISOString().slice(0, 10);
-          for (const pl of Object.values(data)) {
-            if (!pl.blocks) pl.blocks = [];
-            for (const entity of Object.values(pl.entities)) {
-              if (!entity.statusHistory) {
-                entity.statusHistory = [{ status: entity.status, date: todayIso }];
-              }
-              if (entity.level === "solution" && !entity.stories) entity.stories = [];
-              // Migrate iteration string enum → structured { kind, label }
-              if (entity.stories) {
-                for (const story of entity.stories) {
-                  const iter = story.iteration as unknown;
-                  if (typeof iter === "string") {
-                    if (iter === "WS") story.iteration = { kind: "ws", label: "Walking Skeleton" };
-                    else if (iter === "Enh") story.iteration = { kind: "enh", label: "Enhancement" };
-                    else if (iter === "GA") story.iteration = { kind: "ga", label: "GA" };
-                  }
-                  // Backfill taskType for stories that pre-date the field
-                  if (story.taskType === undefined) {
-                    story.taskType = story.persona === "System" ? "system" : "user";
-                  }
-                }
-              }
-            }
+          const received = state.isHydrated ? JSON.stringify(data) : null;
+          for (const [id, pl] of Object.entries(data)) {
+            normalizeProductLine(pl);
+            syncedLines.add(pl);
+            const current = state.productLines[id];
+            const pulledElsewhere = sharing[id] && state.sharing[id] && sharing[id].revision !== state.sharing[id].revision;
+            if (pulledElsewhere && current && !syncedLines.has(current)) warnEditLost(current.name);
           }
-          // Backfill settings for product lines that predate this field
-          for (const pl of Object.values(data)) {
-            if (!pl.settings) {
-              pl.settings = {
-                ...DEFAULT_PRODUCT_LINE_SETTINGS,
-                codebasePath: pl.codePath?.trim() ? pl.codePath.trim() : null,
-              };
-            }
-            // Migrate legacy skillPath → skillName
-            if (pl.settings.designSystem?.mode === "skill") {
-              const ds = pl.settings.designSystem as unknown as { mode: "skill"; skillPath?: string | null; skillName?: string | null };
-              if ("skillPath" in ds && ds.skillPath !== undefined) {
-                pl.settings.designSystem = { mode: "skill", skillName: ds.skillPath ?? null };
-              }
-            }
-            // Backfill missing otherName on manual analytics
-            if (pl.settings.analyticsPlatform?.mode === "manual") {
-              const ap = pl.settings.analyticsPlatform as { mode: "manual"; platform: string | null; otherName?: string | null };
-              if (!("otherName" in ap)) {
-                ap.otherName = null;
-              }
-            }
-            // Backfill detectionError (added Story 3)
-            pl.settings.detectionError ??= null;
-            // Backfill storyMap.enabled for product lines with a known story map config
-            if (getStoryMapConfig(pl.id)) {
-              pl.settings.storyMap.enabled = true;
-            }
-            // Lift pre-v2 metric blocks and signals into the metric registry
-            migrateProductLineToMetrics(pl);
-            pl.metrics ??= [];
-          }
-          set({ productLines: data, currentProductLineId, isHydrated: true });
+          const shown = data[currentProductLineId];
+          // A first load is always saved, and so is one the upgrade changed
+          cameFromServer = received !== null && received === JSON.stringify(data);
+          set({
+            ...(state.isHydrated && shown ? missingSelection(state, shown) : {}),
+            productLines: data,
+            sharing,
+            currentProductLineId,
+            isHydrated: true,
+          });
           return;
         }
         break;
@@ -452,16 +730,16 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       const res = await fetch("/api/store");
       const json = await res.json();
       if (json.exists && json.data) {
-        set({ productLines: json.data, currentProductLineId: DEFAULT_PRODUCT_LINE_ID, currentEntityId: null });
+        set({ productLines: json.data, sharing: json.sharing ?? {}, currentProductLineId: DEFAULT_PRODUCT_LINE_ID, currentEntityId: null });
         return;
       }
     } catch {}
-    set({ productLines: {}, currentProductLineId: DEFAULT_PRODUCT_LINE_ID, currentEntityId: null });
+    set({ productLines: {}, sharing: {}, currentProductLineId: DEFAULT_PRODUCT_LINE_ID, currentEntityId: null });
   },
 
   switchProductLine: (id) => {
     if (typeof window !== "undefined") localStorage.setItem("pa-current-pl", id);
-    set({ currentProductLineId: id, currentEntityId: null, personaPanelOpen: false, personaPanelId: null, viewMode: "discovery", sidebarOpen: true, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, focusedMetricId: null, treeFocusMetricId: null, expandedMetricIds: {} });
+    set({ currentProductLineId: id, currentEntityId: null, personaPanelOpen: false, personaPanelId: null, viewMode: "discovery", sidebarOpen: true, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, focusedMetricId: null, treeFocusMetricId: null, expandedMetricIds: {}, pullConfirmId: null });
   },
   navigateTo: (id) => set({ currentEntityId: id, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, settingsOpen: false }),
   navigateUp: () =>
@@ -522,10 +800,17 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     syncOutcomeParentage(pl, metricId);
   }),
 
-  addProductLine: (pl) => {
+  addProductLine: (pl, sharing) => {
     const plWithSettings = { ...pl, settings: pl.settings ?? DEFAULT_PRODUCT_LINE_SETTINGS };
+    if (sharing) {
+      serverEpoch++;
+      cameFromServer = true;
+      syncedLines.add(plWithSettings);
+    }
+    if (typeof window !== "undefined") localStorage.setItem("pa-current-pl", plWithSettings.id);
     set((draft) => {
       draft.productLines[plWithSettings.id] = plWithSettings;
+      if (sharing) draft.sharing[plWithSettings.id] = sharing;
       draft.currentProductLineId = plWithSettings.id;
       draft.currentEntityId = null;
     });
@@ -533,7 +818,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       status: plWithSettings.status,
       has_personas: (plWithSettings.personas ?? []).length > 0,
       persona_count: (plWithSettings.personas ?? []).length,
+      is_shared: !!sharing,
     });
+    if (sharing) tabChannel?.postMessage("linked-changed");
     // Open settings so user lands on Settings page after creation
     analyticsEmitter.emit("SettingsPageOpened", { source: "creation", productLineId: plWithSettings.id });
     set({ settingsOpen: true, settingsTab: "product-line", currentEntityId: null });
@@ -979,16 +1266,19 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
 
   startPolling: () => {
     if (pollingInterval) return;
+    if (typeof BroadcastChannel !== "undefined") {
+      tabChannel = new BroadcastChannel("pa-sharing");
+      tabChannel.onmessage = () => { void reloadLinked(); };
+    }
     pollingInterval = setInterval(async () => {
       if (!useAppStore.getState().isHydrated) return;
-      if (saveTimer !== null) return; // our own save in-flight, skip
+      if (saveTimer !== null || savesInFlight > 0) return; // our own save in-flight, skip
       try {
         const res = await fetch("/api/store/mtime");
         const { mtime } = await res.json();
-        if (mtime > lastSavedAt + 1500) {
+        if (mtime > lastSavedAt) {
           // External write detected — skill wrote to store.json
           await useAppStore.getState().hydrate();
-          lastSavedAt = Date.now();
         }
       } catch { /* ignore network errors */ }
     }, 3000);
@@ -996,6 +1286,8 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
 
   stopPolling: () => {
     if (pollingInterval) { clearInterval(pollingInterval); pollingInterval = null; }
+    tabChannel?.close();
+    tabChannel = null;
   },
 }))));
 
@@ -1003,7 +1295,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
 useAppStore.subscribe(
   (state) => state.productLines,
   (productLines) => {
-    if (useAppStore.getState().isHydrated) {
+    const alreadySaved = cameFromServer && !pendingSave && !failedSave;
+    cameFromServer = false;
+    if (useAppStore.getState().isHydrated && !alreadySaved) {
       debouncedSave(productLines);
     }
   }

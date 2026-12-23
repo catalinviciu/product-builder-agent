@@ -1,0 +1,72 @@
+import type { ProductLine, ProductLineStatus } from "@/app/lib/schemas";
+
+/** Which service hosts the repo. "other" when neither the link nor Git's reply tells. */
+export type RepoHost = "gitlab" | "github" | "other";
+
+/** What the page knows about a linked product line. Product lines without a repo link have none. */
+export interface SharingInfo {
+  /** The link as the person gave it. */
+  repoUrl: string;
+  /** Short name for the screen, such as "acme/product-context". */
+  repoName: string;
+  /** Web address of the repo, also for SSH links. */
+  webUrl: string;
+  host: RepoHost;
+  /**
+   * Goes up each time a pull replaces the product line. A page sends back the
+   * number it holds when it saves, so a page with an old copy is recognised.
+   */
+  revision: number;
+  /** Page for creating the request of the last push. Gone once that version is approved. */
+  requestUrl?: string;
+}
+
+export type SharingMap = Record<string, SharingInfo>;
+
+/** Header on POST /api/store: JSON of { [productLineId]: revision } for the linked product lines the page knows. */
+export const REVISIONS_HEADER = "x-pa-revisions";
+
+/** Reply of POST /api/store. `stale` lists linked product lines the server kept because the page's copy was old. */
+export interface SaveReply {
+  ok: boolean;
+  stale?: string[];
+  /** When the file was written, so the page can tell its own save from a later change. */
+  mtime?: number;
+  error?: string;
+}
+
+export interface SharedProductLineSummary {
+  id: string;
+  name: string;
+  description: string;
+  status: ProductLineStatus;
+  /** True when this product line is already in the app. */
+  alreadyHere: boolean;
+}
+
+export interface FindReply {
+  productLines: SharedProductLineSummary[];
+  /** File names in the repo that can't be read. */
+  damagedFiles: string[];
+}
+
+export interface LinkedProductLine {
+  productLine: ProductLine;
+  sharing: SharingInfo;
+}
+
+export type PushReply =
+  | { outcome: "pushed"; sharing: SharingInfo; isFirstPush: boolean }
+  | { outcome: "nothing-to-send"; sharing: SharingInfo }
+  | { outcome: "pull-first"; sharing: SharingInfo };
+
+export type PullReply =
+  | ({ outcome: "pulled"; replacedChanges: boolean; copyPath?: string } & LinkedProductLine)
+  /** Nothing was replaced. Changes have to be confirmed first. */
+  | { outcome: "confirm"; sharing: SharingInfo }
+  | { outcome: "up-to-date"; hasOwnChanges: boolean; sharing: SharingInfo }
+  | { outcome: "not-approved-yet"; sharing: SharingInfo }
+  | { outcome: "removed"; sharing: SharingInfo };
+
+/** Every /api/sharing/* route answers with this shape. */
+export type SharingApiReply<T> = { ok: true; data: T } | { ok: false; error: string };

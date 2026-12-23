@@ -1,26 +1,90 @@
 import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
-import { migrateData, withStoreMutex, type Store } from "@/app/lib/storeAccess";
+import { migrateData, readStore, runExclusive, writeStore, type Store } from "@/app/lib/storeAccess";
+import { readLinks, sharingMap, writeLinks, type Links } from "@/app/lib/sharing/links";
+import { REVISIONS_HEADER, type SaveReply } from "@/app/lib/sharing/types";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_FILE = path.join(DATA_DIR, "store.json");
 const MAX_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
 
-export async function GET() {
+/** A links file that can't be read must not stop product lines from loading or saving. */
+async function readLinksOrNone(): Promise<Links> {
   try {
-    const raw = await fs.readFile(STORE_FILE, "utf-8");
-    const data = JSON.parse(raw) as Store;
-    let mtime = 0;
-    try { const stat = await fs.stat(STORE_FILE); mtime = stat.mtimeMs; } catch {}
-    return NextResponse.json({ exists: true, data: migrateData(data), mtime });
-  } catch (err: unknown) {
-    if (err instanceof Error && "code" in err && (err as NodeJS.ErrnoException).code === "ENOENT") {
-      return NextResponse.json({ exists: true, data: PRODUCT_LINES });
-    }
-    return NextResponse.json({ exists: false });
+    return await readLinks();
+  } catch (err) {
+    console.error("[sharing-links]", err);
+    return {};
   }
+}
+
+export async function GET() {
+  // Data and revisions are read together: old data with a new revision would let a page undo a pull
+  return runExclusive(async () => {
+    try {
+      const raw = await fs.readFile(STORE_FILE, "utf-8");
+      const data = JSON.parse(raw) as Store;
+      let mtime = 0;
+      try { const stat = await fs.stat(STORE_FILE); mtime = stat.mtimeMs; } catch {}
+      const sharing = sharingMap(await readLinksOrNone(), data);
+      return NextResponse.json({ exists: true, data: migrateData(data), mtime, sharing });
+    } catch (err: unknown) {
+      if (err instanceof Error && "code" in err && (err as NodeJS.ErrnoException).code === "ENOENT") {
+        return NextResponse.json({ exists: true, data: PRODUCT_LINES, sharing: {} });
+      }
+      return NextResponse.json({ exists: false });
+    }
+  });
+}
+
+/** What the page says it knows about linked product lines. */
+function readRevisions(request: Request): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(request.headers.get(REVISIONS_HEADER) ?? "{}");
+    return typeof parsed === "object" && parsed !== null ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * A save carries every product line. For linked ones, a page with an old copy
+ * must not undo a pull, or remove one it never saw. Changes `body` in place and
+ * returns the ids whose old copy was turned down.
+ */
+function keepLinked(body: Store, disk: Store, links: Links, revisions: Record<string, unknown>): string[] {
+  const stale: string[] = [];
+  for (const [id, record] of Object.entries(links)) {
+    if (!Object.hasOwn(disk, id)) continue;
+    const sent = Object.hasOwn(body, id);
+    const known = Object.hasOwn(revisions, id);
+    if (sent && revisions[id] === record.revision) continue;
+    if (!sent && known) continue; // deleted on the page
+    if (sent) stale.push(id);
+    body[id] = disk[id];
+  }
+  return stale;
+}
+
+/** The full-store save. With no linked product lines it writes exactly what the page sent. */
+async function saveFromPage(body: Store, revisions: Record<string, unknown>): Promise<SaveReply> {
+  // Serialized against scoped mutations (entity/settings PATCHes) so they can't race on the file and tear it
+  return runExclusive(async () => {
+    const disk = await readStore();
+    const links = await readLinksOrNone();
+    const linked = Object.keys(links).length;
+    const stale = keepLinked(body, disk, links, revisions);
+    await writeStore(body);
+
+    for (const id of Object.keys(links)) {
+      if (!Object.hasOwn(body, id)) delete links[id];
+    }
+    if (Object.keys(links).length !== linked) await writeLinks(links);
+    const { mtimeMs: mtime } = await fs.stat(STORE_FILE);
+    return { ok: true, mtime, ...(stale.length ? { stale } : {}) };
+  });
 }
 
 export async function POST(request: Request) {
@@ -40,10 +104,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Payload too large" }, { status: 413 });
     }
 
-    // Serialize the full-store save against scoped mutations (entity/settings
-    // PATCHes) so they can't race on the file and tear it.
-    await withStoreMutex(async () => ({ store: body as Store, result: undefined }));
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(await saveFromPage(body as Store, readRevisions(request)));
   } catch (err) {
     return NextResponse.json({ ok: false, error: String(err) }, { status: 500 });
   }
