@@ -75,6 +75,7 @@ export function runGit(gitDir: string, args: string[], options: GitOptions = {})
       else {
         const error = new SharingError(readableError(errorText) || `Git stopped with code ${code}.`);
         error.refused = errorText.includes("[remote rejected]");
+        error.signIn = NO_SIGN_IN.test(errorText);
         reject(error);
       }
     });
@@ -84,6 +85,7 @@ export function runGit(gitDir: string, args: string[], options: GitOptions = {})
   });
 }
 
+const NO_SIGN_IN = /could not read (Username|Password)|Authentication failed|user interactivity has been disabled|Invalid username or|Access denied|Permission denied \(|returned error: 401/i;
 const NO_IDENTITY = /Please tell me who you are|empty ident name|unable to auto-detect email address/i;
 
 function readableError(stderr: string): string {

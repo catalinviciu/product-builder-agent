@@ -8,19 +8,22 @@ import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
 import type { ListedClash } from "./clashes";
 import { BrokenTreeError } from "./combine";
+import type { RenumberedStory } from "./combine-stories";
 import { countChanges } from "./count-changes";
 import { SharingError } from "./errors";
-import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links, type Version } from "./links";
+import {
+  advanceBase, newLinkRecord, readLinks, sharingInfo, waitingPush, writeLinks, type LinkRecord, type Links, type SentVersion, type Version,
+} from "./links";
 import { shareInFlight } from "./locks";
 import {
   approvedBlob, approvedHistory, commitFile, listSharedFiles, pushBranch, readBlob,
-  readDefaultBranch, sharedPath, syncRepo, withRepoLock, writeBlob, type RepoCopy,
+  readDefaultBranch, sharedPath, syncRepo, withCheckedRepo, withRepoLock, writeBlob, type RepoCopy,
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
-import { writeCompared, writeSent } from "./sent";
+import { carryForward, readSentFile, withPulledNumbers, writeCompared, writeSent } from "./sent";
 import { newList, settle, type Settled, type ShownList, type Versions } from "./settle";
 import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
-import type { FindReply, LinkedProductLine, PullReply, PushedBox, PushReply, RepoHost, SharingInfo } from "./types";
+import type { FindReply, LinkedProductLine, NewerReply, PullReply, PushedBox, PushReply, RepoHost, SharingInfo } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
 const ALREADY_HERE = "This product line is already in the app.";
@@ -142,13 +145,63 @@ async function readApproved(link: RepoLink, id: string): Promise<Approved> {
   const blob = await approvedBlob(copy, id);
   const history = await approvedHistory(copy, id);
   const record = await updateRecord(id, (r) => advanceBase(r, history));
-  return { copy, record, blob, history };
+  const approved = { copy, record, blob, history };
+  const own = await ownVersion(approved, id);
+  if (!own) return approved;
+  return { ...approved, record: await updateRecord(id, (r) => startFrom(r, own)) };
+}
+
+/**
+ * The newest approved version, when it is the last push with only what was pulled since. Git gives that
+ * another blob id than the push had, so `advanceBase` doesn't know it.
+ */
+async function ownVersion(approved: Approved, id: string): Promise<Omit<Version, "seq"> | null> {
+  const { copy, record, blob } = approved;
+  const last = waitingPush(record);
+  if (!last || blob === null || !isNewer(approved)) return null;
+  const [sent, newest] = [await readSent(copy, last, id), await readStart(copy, { blob }, id)];
+  if (!sent || !newest) return null;
+  const hash = localHash(newest);
+  return hash === localHash(sent) ? { blob, hash } : null;
+}
+
+/** The last push was approved, so the tree starts from there now. */
+function startFrom(record: LinkRecord, version: Omit<Version, "seq">): void {
+  record.seq += 1;
+  record.base = { ...version, seq: record.seq };
+  record.sent.at(-1)!.isClosed = true;
+}
+
+/** What the last push sent, with what was pulled since. Null when it can't be read. */
+async function readSent(copy: RepoCopy, last: SentVersion, id: string): Promise<ProductLine | null> {
+  return (await readSentFile(id, last.blob)) ?? readStart(copy, last, id);
 }
 
 const isNewer = ({ record, blob }: Approved) => blob !== null && blob !== record.base?.blob;
 
 async function linkOf(id: string): Promise<RepoLink> {
   return parseRepoUrl(linkedRecord(await readLinks(), id).repoUrl);
+}
+
+/** For when a product line is opened. Only looks: it writes nothing, and a push or pull never waits for it. */
+export async function checkNewer(productLineId: unknown): Promise<NewerReply> {
+  const id = String(productLineId);
+  return shareInFlight(`newer:${id}`, async () => {
+    const link = await linkOf(id);
+    try {
+      return await withCheckedRepo(link, async (copy) => {
+        const [blob, history] = [await approvedBlob(copy, id), await approvedHistory(copy, id)];
+        const record = linkedRecord(await readLinks(), id);
+        advanceBase(record, history);
+        const approved = { copy, record, blob, history };
+        const hasNewer = isNewer(approved) && !(await ownVersion(approved, id));
+        return { outcome: hasNewer ? "newer" : "nothing-newer" };
+      });
+    } catch (err) {
+      if (err instanceof SharingError && err.signIn) return { outcome: "sign-in" };
+      throw err;
+    }
+  });
 }
 
 /** `startRepo` allows a push without approval, and only into a repo that is still empty. */
@@ -229,7 +282,7 @@ async function startEmptyRepo(copy: RepoCopy, record: LinkRecord, pl: ProductLin
   await updateRecord(id, (r) => {
     r.seq += 1;
     // The repo is still empty, so nothing sent earlier ever arrived
-    r.sent = [{ blob, hash, seq: r.seq, branch }];
+    r.sent = [{ blob, hash, seq: r.seq, branch, isClosed: true }];
   });
   try {
     // Git refuses this when the branch exists by now, so it never replaces anything
@@ -336,6 +389,9 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
   // When that version can't be read, everything they changed counts as changed since
   const incomingThen = !list || list.blob === blob ? incoming : (await readStart(copy, list, id)) ?? start ?? incoming;
 
+  const last = waitingPush(record);
+  const sent = last && (await readSent(copy, last, id));
+
   return withStoreLock(async (store): Promise<PullReply> => {
     const current = productLineIn(store, id);
     const links = await readLinks();
@@ -359,6 +415,7 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
     store[id] = pulled;
     // The store goes first: a base that runs ahead of the content could push old content over the approved one
     await writeStore(store);
+    if (last && sent) await bringSentAlong(last, sent, { start, startVersion, incoming, pulled, renumbered: result?.renumbered ?? [] }, latest);
     latest.seq += 1;
     latest.revision += 1;
     latest.base = { blob, hash: localHash(incoming), seq: latest.seq };
@@ -373,6 +430,33 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
       sharing: sharingInfo(latest),
     };
   });
+}
+
+interface Pulled {
+  start: ProductLine | null;
+  startVersion: Version | undefined;
+  incoming: ProductLine;
+  pulled: ProductLine;
+  renumbered: RenumberedStory[];
+}
+
+/**
+ * The request of the last push can still be waiting. What it sent gets the approved version too, so going back
+ * later doesn't take what was pulled for an edit of the person. Notes it when that shows it was approved.
+ */
+async function bringSentAlong(
+  last: SentVersion, sent: ProductLine, { start, startVersion, incoming, pulled, renumbered }: Pulled, record: LinkRecord,
+): Promise<void> {
+  try {
+    const carried = start && carryForward(start, withPulledNumbers(sent, pulled, renumbered), incoming);
+    // Either the approved version is that push with an edit, or it has everything that was sent
+    if (startVersion?.blob === last.blob || (carried && localHash(carried) === localHash(incoming))) {
+      record.sent.at(-1)!.isClosed = true;
+    } else if (carried) await writeSent(last.blob, carried);
+  } catch (err) {
+    // The pull itself is done
+    console.error("[sharing] sent version", err);
+  }
 }
 
 /**

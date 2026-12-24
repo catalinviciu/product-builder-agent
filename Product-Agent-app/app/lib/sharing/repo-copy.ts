@@ -89,9 +89,15 @@ async function cloneEmpty(link: RepoLink, gitDir: string): Promise<RepoCopy> {
 }
 
 /** Brings the hidden copy up to date. Call inside withRepoLock. */
-export async function syncRepo(link: RepoLink): Promise<RepoCopy> {
+export const syncRepo = (link: RepoLink) => syncCopy(link, "");
+
+/** For looking in the background. It has a copy of its own, so a push or pull never waits for it. */
+export const withCheckedRepo = <T>(link: RepoLink, fn: (copy: RepoCopy) => Promise<T>): Promise<T> =>
+  withLock(`check:${link.url}`, async () => fn(await syncCopy(link, "-check")));
+
+async function syncCopy(link: RepoLink, suffix: string): Promise<RepoCopy> {
   const branch = await readDefaultBranch(link);
-  const gitDir = repoDir(createHash("sha256").update(link.url).digest("hex").slice(0, 32));
+  const gitDir = repoDir(createHash("sha256").update(link.url).digest("hex").slice(0, 32) + suffix);
   if (branch === null) return cloneEmpty(link, gitDir);
   try {
     await initBare(gitDir);

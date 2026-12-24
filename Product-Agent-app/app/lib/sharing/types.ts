@@ -113,5 +113,8 @@ export type PullReply =
   | { outcome: "not-approved-yet"; emptyRepo: boolean; sharing: SharingInfo }
   | { outcome: "removed"; sharing: SharingInfo };
 
+/** Of the check when a linked product line is opened. */
+export type NewerReply = { outcome: "newer" | "nothing-newer" | "sign-in" };
+
 /** Every /api/sharing/* route answers with this shape. */
 export type SharingApiReply<T> = { ok: true; data: T } | { ok: false; error: string };

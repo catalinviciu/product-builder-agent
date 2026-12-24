@@ -59,6 +59,25 @@ async function copyPrompt(prompt: string): Promise<boolean> {
   return true;
 }
 
+/** What the check found when the product line was opened. */
+function NewerNote({ id }: { id: string }) {
+  const newer = useAppStore((s) => s.newerNotes[id]);
+  // The box about the clashes is about a newer version already
+  const hasClashes = useAppStore((s) => !!s.clashLists[id] && !s.clashLists[id].isHidden);
+  const dismissNewerNote = useAppStore((s) => s.dismissNewerNote);
+  if (!newer || hasClashes) return null;
+  return (
+    <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
+      <p className="min-w-0 flex-1">
+        {newer === "newer"
+          ? "A newer version is approved. Pull it before you start editing."
+          : "Git isn't signed in, so the app can't check for a newer version. Open Git and sign in."}
+      </p>
+      <DismissButton onClick={() => dismissNewerNote(id)} />
+    </div>
+  );
+}
+
 /** What to do after a push: get a summary from the coding agent, then create the request. */
 function PushedNote({ id, name, sharing, busy }: { id: string; name: string; sharing: SharingInfo; busy: boolean }) {
   const markSummaryPromptCopied = useAppStore((s) => s.markSummaryPromptCopied);
@@ -236,6 +255,7 @@ export function RepoPanel() {
           {busy === "pull" ? "Pulling" : "Pull"}
         </button>
       </div>
+      <NewerNote id={id} />
       <PushedNote id={id} name={name} sharing={sharing} busy={!!busy} />
       {sharing.requestUrl && !sharing.pushed && (
         <a

@@ -1,4 +1,4 @@
-import type { ClashList, FindReply, LinkedProductLine, PullReply, PushReply, SharingApiReply, SharingInfo } from "./types";
+import type { ClashList, FindReply, LinkedProductLine, NewerReply, PullReply, PushReply, SharingApiReply, SharingInfo } from "./types";
 import type { ProductLine } from "@/app/lib/schemas";
 
 const UNREACHABLE = "Couldn't reach the app. Check that it is still running and try again.";
@@ -31,6 +31,10 @@ export const openFromRepo = (repoUrl: string, productLineId: string) =>
 
 export const pushToRepo = (productLineId: string, startRepo: boolean) =>
   post<PushReply>("push", { productLineId, startRepo });
+
+/** Looks for a newer approved version. Changes nothing. */
+export const checkNewerInRepo = (productLineId: string) =>
+  post<NewerReply>("newer", { productLineId });
 
 /** `seq` says which push the box is about. */
 export const changePushedBox = (productLineId: string, seq: number, change: "copied" | "closed") =>

@@ -26,7 +26,7 @@ import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
-import { changePushedBox, finishPullFromRepo, pullFromRepo, pushToRepo } from "./sharing/client";
+import { changePushedBox, checkNewerInRepo, finishPullFromRepo, pullFromRepo, pushToRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
   type LinkedProductLine,
@@ -57,6 +57,8 @@ export interface AppStore {
   sharing: SharingMap;
   repoBusy: Record<string, "push" | "pull">;
   repoNotes: Record<string, RepoNote>;
+  /** What the check found when the product line was opened. Nothing for one that is up to date. */
+  newerNotes: Record<string, "newer" | "sign-in">;
   /** Clashes of the last Pull, until the pull is finished. Also kept in localStorage. */
   clashLists: Record<string, ClashBoxState>;
   /** Product line whose pull would keep the person's version of this many clashes, waiting for them to confirm. */
@@ -73,6 +75,9 @@ export interface AppStore {
   /** Only hides the box. The next Pull shows it again. */
   hideClashes: (id: string) => void;
   dismissRepoNote: (id: string) => void;
+  /** Looks for a newer approved version in the background. */
+  checkForNewer: (id: string) => Promise<void>;
+  dismissNewerNote: (id: string) => void;
   /** The person copied the prompt that sums up the last push. From then on they can create the request. */
   markSummaryPromptCopied: (id: string) => void;
   /** Closes the box about the last push. The link for creating the request stays. */
@@ -448,9 +453,20 @@ function setRepoNote(id: string, note: RepoNote) {
   useAppStore.setState({ repoNotes: { ...useAppStore.getState().repoNotes, [id]: note } });
 }
 
+/** The running check of each product line. A Push or Pull ends it, because that gives the answer itself. */
+const newerChecks = new Map<string, symbol>();
+
+function setNewerNote(id: string, note?: "newer" | "sign-in") {
+  useAppStore.setState((draft) => {
+    if (note) draft.newerNotes[id] = note;
+    else delete draft.newerNotes[id];
+  });
+}
+
 /** Runs one Push or Pull per product line at a time. */
 async function runRepoAction(id: string, kind: "push" | "pull", action: () => Promise<void>) {
   if (useAppStore.getState().repoBusy[id]) return;
+  newerChecks.delete(id);
   useAppStore.setState((draft) => {
     draft.repoBusy[id] = kind;
     delete draft.repoNotes[id];
@@ -510,6 +526,7 @@ async function runPull(
     setRepoNote(id, { tone: "error", text: reply.error });
     return;
   }
+  setNewerNote(id);
   const { data } = reply;
   if (data.outcome === "confirm-finish") {
     await applySharing(id, data.sharing);
@@ -589,6 +606,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   sharing: {},
   repoBusy: {},
   repoNotes: {},
+  newerNotes: {},
   clashLists: {},
   finishConfirm: null,
   startConfirm: null,
@@ -603,6 +621,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       setRepoNote(id, { tone: "error", text: reply.error });
       return;
     }
+    setNewerNote(id);
     const { data } = reply;
     await applySharing(id, data.sharing);
     if (data.outcome === "confirm-start") {
@@ -638,6 +657,17 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   markClashPromptCopied: (id) => changeClashBox(id, { promptCopied: true }),
   hideClashes: (id) => changeClashBox(id, { isHidden: true }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
+  checkForNewer: async (id) => {
+    const check = Symbol();
+    newerChecks.set(id, check);
+    const revision = get().sharing[id]?.revision;
+    const reply = await checkNewerInRepo(id);
+    if (newerChecks.get(id) !== check || get().sharing[id]?.revision !== revision) return;
+    // Any other failure, such as no network, is no news
+    const outcome = reply.ok ? reply.data.outcome : "nothing-newer";
+    setNewerNote(id, outcome === "nothing-newer" ? undefined : outcome);
+  },
+  dismissNewerNote: (id) => setNewerNote(id),
   markSummaryPromptCopied: (id) => changePushed(id, "copied"),
   closePushedBox: (id) => changePushed(id, "closed"),
 

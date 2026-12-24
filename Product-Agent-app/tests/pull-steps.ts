@@ -17,6 +17,8 @@ before(async () => { box = await openSandbox(); });
 after(() => box?.close());
 beforeEach(() => {
   rmSync(box.file('saved-copies'), { recursive: true, force: true });
+  // What earlier tests pushed
+  rmSync(box.file('sharing/sent'), { recursive: true, force: true });
   // The app's own copy of the repo. The empty one it only asks questions with can stay.
   const copies = box.file('sharing/repos');
   for (const name of existsSync(copies) ? readdirSync(copies) : []) {

@@ -223,6 +223,12 @@
           "title": "Pull the approved version",
           "stories": [
             {
+              "action": "See that a newer version is approved when opening a linked product line",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
               "action": "Get the latest approved version of a linked product line, with own unsent changes kept",
               "components": [
                 "RepoPanel"

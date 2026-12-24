@@ -25,6 +25,8 @@ export interface SentVersion extends Version {
   requestUrl?: string;
   /** The box about this push, until it's closed. */
   box?: PushedBox;
+  /** No request waits for this one: it was approved, or never needed that. */
+  isClosed?: true;
 }
 
 export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed"> {
@@ -59,9 +61,15 @@ export async function writeLinks(links: Links): Promise<void> {
   await fs.rename(tmp, LINKS_FILE);
 }
 
+/** The last push, while its request can still be open. */
+export function waitingPush({ sent, base }: LinkRecord): SentVersion | undefined {
+  const last = sent.at(-1);
+  return last && !last.isClosed && last.seq !== base?.seq ? last : undefined;
+}
+
 export function sharingInfo(record: LinkRecord): SharingInfo {
-  const { repoUrl, repoName, webUrl, host, revision, sent } = record;
-  const { requestUrl, box } = sent.at(-1) ?? {};
+  const { repoUrl, repoName, webUrl, host, revision } = record;
+  const { requestUrl, box } = waitingPush(record) ?? {};
   return { repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}), ...(box ? { pushed: box } : {}) };
 }
 
@@ -86,9 +94,7 @@ export function advanceBase(record: LinkRecord, history: string[]): boolean {
     if (!match) continue;
     record.base = { blob: match.blob, hash: match.hash, seq: match.seq };
     for (const sent of record.sent) {
-      if (sent.seq > match.seq) continue;
-      delete sent.requestUrl;
-      delete sent.box;
+      if (sent.seq <= match.seq) sent.isClosed = true;
     }
     return true;
   }
