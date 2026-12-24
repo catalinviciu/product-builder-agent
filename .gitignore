@@ -32,3 +32,6 @@ ProductSkills/*/scripts/node_modules/
 
 
 .env
+
+# Private Claude guidance (root CLAUDE.md is already covered by /*)
+/Product-Agent-app/CLAUDE.md
