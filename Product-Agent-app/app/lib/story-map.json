@@ -193,7 +193,7 @@
           "title": "Push changes for approval",
           "stories": [
             {
-              "action": "Send a linked product line to its repo and open the page where the request is created",
+              "action": "Send a linked product line to its repo and see how many changes need approval",
               "components": [
                 "RepoPanel"
               ]
@@ -206,7 +206,13 @@
               ]
             },
             {
-              "action": "Return to the request page from the app after a push",
+              "action": "Copy a prompt after a push, so a coding agent shows what changed and writes a summary for the reviewer",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
+              "action": "Create the request from the app once the prompt is copied, and return to its page later",
               "components": [
                 "RepoPanel"
               ]

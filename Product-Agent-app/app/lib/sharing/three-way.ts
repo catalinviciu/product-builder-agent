@@ -54,7 +54,7 @@ export function combineSet(base: string[], mine: string[], theirs: string[]): st
 }
 
 /** True when the items found in both lists come in the same order. */
-function sameOrder(a: string[], b: string[]): boolean {
+export function sameOrder(a: string[], b: string[]): boolean {
   return same(a.filter((id) => b.includes(id)), b.filter((id) => a.includes(id)));
 }
 

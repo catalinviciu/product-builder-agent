@@ -52,7 +52,7 @@ function changedParts(versions: unknown[]): unknown[] {
 }
 
 /** A title or name in a sentence. A line break in it would look like a new line of the prompt. */
-const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+export const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
 function clashText(clash: ClashList["clashes"][number], number: number, mark: string, namesCopy: boolean): string {
   const { place, needsChange, exactWords } = clash;
@@ -81,9 +81,11 @@ function clashText(clash: ClashList["clashes"][number], number: number, mark: st
   return lines.join("\n");
 }
 
-/** `mark` makes the tags around the texts impossible to guess, so no text can close them. */
+/** Makes the tags around the texts impossible to guess, so no text can close them. */
+export const newMark = () => Math.random().toString(36).slice(2, 10);
+
 export function buildClashPrompt(
-  productLine: Pick<ProductLine, "id" | "name">, { clashes }: Pick<ClashList, "clashes">, mark = Math.random().toString(36).slice(2, 10),
+  productLine: Pick<ProductLine, "id" | "name">, { clashes }: Pick<ClashList, "clashes">, mark = newMark(),
 ): string {
   const copies = [...new Set(clashes.map((clash) => clash.copyPath))];
   const count = clashes.length === 1 ? "1 clash" : `${clashes.length} clashes`;

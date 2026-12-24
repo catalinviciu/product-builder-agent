@@ -6,7 +6,8 @@ import { requestName, useAppStore, type RepoNote } from "@/app/lib/store";
 import type { ClashBoxState } from "@/app/lib/sharing/clash-memory";
 import { buildClashPrompt } from "@/app/lib/sharing/clash-prompt";
 import { isAboutDeleted } from "@/app/lib/sharing/clashes";
-import type { SharingInfo } from "@/app/lib/sharing/types";
+import { buildSummaryPrompt } from "@/app/lib/sharing/summary-prompt";
+import type { PushedBox, SharingInfo } from "@/app/lib/sharing/types";
 import { cn } from "@/app/lib/utils";
 import { showToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -46,6 +47,93 @@ function DismissButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/** Copies a prompt for the coding agent. False when the browser refuses. */
+async function copyPrompt(prompt: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(prompt);
+  } catch {
+    showToast({ message: "The prompt couldn't be copied. Try again.", tone: "error" });
+    return false;
+  }
+  showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
+  return true;
+}
+
+/** What to do after a push: get a summary from the coding agent, then create the request. */
+function PushedNote({ id, name, sharing, busy }: { id: string; name: string; sharing: SharingInfo; busy: boolean }) {
+  const markSummaryPromptCopied = useAppStore((s) => s.markSummaryPromptCopied);
+  const closePushedBox = useAppStore((s) => s.closePushedBox);
+  const { pushed, requestUrl, host } = sharing;
+  if (!pushed) return null;
+
+  const onCopy = async () => {
+    if (await copyPrompt(buildSummaryPrompt({ id, name }, pushed))) markSummaryPromptCopied(id);
+  };
+  const onCreate = () => {
+    window.open(requestUrl, "_blank", "noopener,noreferrer");
+    closePushedBox(id);
+  };
+  return (
+    <PushedBoxNote
+      box={pushed}
+      host={host}
+      busy={busy}
+      onCopy={onCopy}
+      onCreate={requestUrl ? onCreate : undefined}
+      onClose={() => closePushedBox(id)}
+    />
+  );
+}
+
+function pushedTitle({ isNew, changes }: PushedBox): string {
+  if (isNew) return "Pushed: a new product line to approve";
+  if (changes === undefined) return "Pushed: changes to approve";
+  return `Pushed: ${changes === 1 ? "1 change" : `${changes} changes`} to approve`;
+}
+
+interface PushedBoxNoteProps {
+  box: PushedBox;
+  host: SharingInfo["host"];
+  busy: boolean;
+  onCopy: () => void;
+  /** Missing when the page for creating the request isn't known. */
+  onCreate?: () => void;
+  onClose: () => void;
+}
+
+export function PushedBoxNote({ box, host, busy, onCopy, onCreate, onClose }: PushedBoxNoteProps) {
+  const text = box.promptCopied
+    ? "Prompt copied. When you have the summary, create the request and paste it there."
+    : "Copy the prompt, and your coding agent shows you what changed and writes a summary for the reviewer.";
+  return (
+    <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div>
+          <p className="font-medium">{pushedTitle(box)}</p>
+          <p className="mt-1">{text}</p>
+        </div>
+        {box.promptCopied ? (
+          <>
+            {onCreate && (
+              <button onClick={onCreate} disabled={busy} className={ACTION_CLASS}>
+                <ExternalLink size={12} />
+                {`Create the ${requestName(host)}`}
+              </button>
+            )}
+            <button onClick={onCopy} className={LINK_CLASS}>Copy the prompt again</button>
+          </>
+        ) : (
+          <button onClick={onCopy} disabled={busy} className={ACTION_CLASS}>
+            <Copy size={12} />
+            Copy prompt
+          </button>
+        )}
+      </div>
+      {box.promptCopied && <DismissButton onClick={onClose} />}
+    </div>
+  );
+}
+
 const clashCount = (count: number) => (count === 1 ? "1 clash" : `${count} clashes`);
 
 /** Clashes of the last Pull. The coding agent gets them through the prompt, so they aren't listed here. */
@@ -56,18 +144,11 @@ function ClashNote({ id, name, busy }: { id: string; name: string; busy: boolean
   const hideClashes = useAppStore((s) => s.hideClashes);
   if (!list || list.isHidden) return null;
 
-  const copyPrompt = async () => {
-    try {
-      await navigator.clipboard.writeText(buildClashPrompt({ id, name }, list));
-    } catch {
-      showToast({ message: "The prompt couldn't be copied. Try again.", tone: "error" });
-      return;
-    }
-    markClashPromptCopied(id);
-    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
+  const onCopy = async () => {
+    if (await copyPrompt(buildClashPrompt({ id, name }, list))) markClashPromptCopied(id);
   };
 
-  return <ClashBox box={list} busy={busy} onCopy={copyPrompt} onFinish={() => finishPull(id)} onHide={() => hideClashes(id)} />;
+  return <ClashBox box={list} busy={busy} onCopy={onCopy} onFinish={() => finishPull(id)} onHide={() => hideClashes(id)} />;
 }
 
 interface ClashBoxProps {
@@ -155,7 +236,8 @@ export function RepoPanel() {
           {busy === "pull" ? "Pulling" : "Pull"}
         </button>
       </div>
-      {sharing.requestUrl && (
+      <PushedNote id={id} name={name} sharing={sharing} busy={!!busy} />
+      {sharing.requestUrl && !sharing.pushed && (
         <a
           href={sharing.requestUrl}
           target="_blank"

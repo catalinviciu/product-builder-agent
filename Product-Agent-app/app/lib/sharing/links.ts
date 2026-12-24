@@ -7,7 +7,7 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import type { RepoLink } from "./repo-url";
-import type { SharingInfo, SharingMap } from "./types";
+import type { PushedBox, SharingInfo, SharingMap } from "./types";
 
 const LINKS_FILE = path.join(process.cwd(), "data", "sharing", "links.json");
 const SENT_KEPT = 50;
@@ -23,9 +23,11 @@ export interface Version {
 export interface SentVersion extends Version {
   branch: string;
   requestUrl?: string;
+  /** The box about this push, until it's closed. */
+  box?: PushedBox;
 }
 
-export interface LinkRecord extends Omit<SharingInfo, "requestUrl"> {
+export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed"> {
   seq: number;
   /** The approved version the local copy started from. Null until there is one. */
   base: Version | null;
@@ -59,8 +61,8 @@ export async function writeLinks(links: Links): Promise<void> {
 
 export function sharingInfo(record: LinkRecord): SharingInfo {
   const { repoUrl, repoName, webUrl, host, revision, sent } = record;
-  const requestUrl = sent.at(-1)?.requestUrl;
-  return { repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}) };
+  const { requestUrl, box } = sent.at(-1) ?? {};
+  return { repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}), ...(box ? { pushed: box } : {}) };
 }
 
 export function sharingMap(links: Links, store: object): SharingMap {
@@ -84,7 +86,9 @@ export function advanceBase(record: LinkRecord, history: string[]): boolean {
     if (!match) continue;
     record.base = { blob: match.blob, hash: match.hash, seq: match.seq };
     for (const sent of record.sent) {
-      if (sent.seq <= match.seq) delete sent.requestUrl;
+      if (sent.seq > match.seq) continue;
+      delete sent.requestUrl;
+      delete sent.box;
     }
     return true;
   }

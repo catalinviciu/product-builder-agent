@@ -131,7 +131,7 @@ function combineSeries(
 }
 
 /** What an edit is, apart from its place in the lists and the history kept beside it. */
-function content(entity: Entity): Partial<Entity> {
+export function content(entity: Entity): Partial<Entity> {
   const copy: Partial<Entity> = { ...entity };
   delete copy.children;
   delete copy.statusHistory;
@@ -139,7 +139,7 @@ function content(entity: Entity): Partial<Entity> {
 }
 
 /** The same item without the personas that `pl` deleted. Deleting a persona clears it everywhere, which isn't an edit of the item. */
-function withoutDeletedPersonas(entity: Entity, pl: ProductLine): Entity {
+export function withoutDeletedPersonas(entity: Entity, pl: ProductLine): Entity {
   const exists = (id: string) => pl.personas?.some((p) => p.id === id);
   const { personaId, secondaryPersonaIds } = entity;
   return {

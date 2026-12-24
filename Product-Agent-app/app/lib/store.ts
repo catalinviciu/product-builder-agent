@@ -26,7 +26,7 @@ import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
-import { finishPullFromRepo, pullFromRepo, pushToRepo } from "./sharing/client";
+import { changePushedBox, finishPullFromRepo, pullFromRepo, pushToRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
   type LinkedProductLine,
@@ -73,6 +73,10 @@ export interface AppStore {
   /** Only hides the box. The next Pull shows it again. */
   hideClashes: (id: string) => void;
   dismissRepoNote: (id: string) => void;
+  /** The person copied the prompt that sums up the last push. From then on they can create the request. */
+  markSummaryPromptCopied: (id: string) => void;
+  /** Closes the box about the last push. The link for creating the request stays. */
+  closePushedBox: (id: string) => void;
   addSharedProductLine: (linked: LinkedProductLine) => void;
 
   // UI state
@@ -475,6 +479,17 @@ function changeClashBox(id: string, change: Partial<ClashBoxState>) {
   if (box) setClashBox(id, { ...box, ...change });
 }
 
+/** Shown straight away. The server remembers it for after a reload. */
+function changePushed(id: string, change: "copied" | "closed") {
+  const { pushed } = useAppStore.getState().sharing[id] ?? {};
+  if (!pushed) return;
+  useAppStore.setState((draft) => {
+    if (change === "copied") draft.sharing[id].pushed!.promptCopied = true;
+    else delete draft.sharing[id].pushed;
+  });
+  void changePushedBox(id, pushed.seq, change);
+}
+
 /** Pull and Finish pull: the same steps around a different request. */
 async function runPull(
   id: string, request: () => Promise<SharingApiReply<PullReply>>, keepsPrompt: (listed: ListedClash[]) => boolean,
@@ -600,10 +615,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     } else if (data.outcome === "pull-first") {
       setRepoNote(id, { tone: "warning", text: "A newer version was approved. Pull it first, then push." });
     } else {
-      setRepoNote(id, { tone: "info", text: `Pushed. Create the ${requestName(data.sharing.host)} to get it approved.` });
+      // Normally the box about the push says what to do next
+      if (!data.sharing.pushed) setRepoNote(id, { tone: "info", text: `Pushed. Create the ${requestName(data.sharing.host)} to get it approved.` });
       analyticsEmitter.emit("ProductLinePushed", {});
-      // A blocked window is fine: the panel keeps the link.
-      if (data.sharing.requestUrl) window.open(data.sharing.requestUrl, "_blank", "noopener,noreferrer");
     }
   }),
 
@@ -624,6 +638,8 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   markClashPromptCopied: (id) => changeClashBox(id, { promptCopied: true }),
   hideClashes: (id) => changeClashBox(id, { isHidden: true }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
+  markSummaryPromptCopied: (id) => changePushed(id, "copied"),
+  closePushedBox: (id) => changePushed(id, "closed"),
 
   addSharedProductLine: ({ productLine, sharing }) => {
     applyLinked([{ productLine, sharing }]);

@@ -8,6 +8,7 @@ import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
 import type { ListedClash } from "./clashes";
 import { BrokenTreeError } from "./combine";
+import { countChanges } from "./count-changes";
 import { SharingError } from "./errors";
 import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links, type Version } from "./links";
 import { shareInFlight } from "./locks";
@@ -16,9 +17,10 @@ import {
   readDefaultBranch, sharedPath, syncRepo, withRepoLock, writeBlob, type RepoCopy,
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
+import { writeCompared, writeSent } from "./sent";
 import { newList, settle, type Settled, type ShownList, type Versions } from "./settle";
 import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
-import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
+import type { FindReply, LinkedProductLine, PullReply, PushedBox, PushReply, RepoHost, SharingInfo } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
 const ALREADY_HERE = "This product line is already in the app.";
@@ -180,12 +182,41 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
   const printed = await pushBranch(copy, commit, branch);
   const { host, requestUrl } = requestPage(link, copy.branch, branch, pl.name, printed);
 
+  const compared = await compareWithApproved(copy, approved.blob, normalizedCopy(pl));
   const updated = await updateRecord(id, (r) => {
     r.seq += 1;
     r.host = host;
-    r.sent.push({ blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}) });
+    const box = compared && { seq: r.seq, ...compared };
+    r.sent.push({ blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}), ...(box ? { box } : {}) });
   });
+  // Without this file, going back reads the version from the app's copy of the repo
+  await writeSent(blob, pl).catch((err) => console.error("[sharing] sent version", err));
   return { outcome: "pushed", sharing: sharingInfo(updated) };
+}
+
+/** What the box about a push says. The push is done by now, so without the files there is only no box. */
+async function compareWithApproved(copy: RepoCopy, approvedBlob: string | null, pushed: ProductLine): Promise<Omit<PushedBox, "seq"> | null> {
+  const approved = approvedBlob === null ? null : await readStart(copy, { blob: approvedBlob }, pushed.id);
+  try {
+    return {
+      ...(approvedBlob === null ? { isNew: true as const } : approved ? { changes: countChanges(approved, pushed) } : {}),
+      ...(await writeCompared(approved, pushed)),
+    };
+  } catch (err) {
+    console.error("[sharing] files to compare", err);
+    return null;
+  }
+}
+
+/** The person copied the prompt about a push, or is done with its box. */
+export async function changePushedBox(productLineId: unknown, seq: unknown, change: unknown): Promise<{ sharing: SharingInfo }> {
+  const record = await updateRecord(String(productLineId), ({ sent }) => {
+    const last = sent.at(-1);
+    if (!last?.box || last.seq !== seq) return false;
+    if (change === "copied") last.box.promptCopied = true;
+    else delete last.box;
+  });
+  return { sharing: sharingInfo(record) };
 }
 
 /** Puts the first version on the default branch. There is nothing to approve it against yet. */

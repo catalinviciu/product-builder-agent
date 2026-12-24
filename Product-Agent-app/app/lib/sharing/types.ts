@@ -21,6 +21,23 @@ export interface SharingInfo {
   revision: number;
   /** Page for creating the request of the last push. Gone once that version is approved. */
   requestUrl?: string;
+  /** The box about the last push. Gone once the request page was opened, the box was closed or that version was approved. */
+  pushed?: PushedBox;
+}
+
+/** What the last push sent, for the box under Push and for the prompt that sums it up. */
+export interface PushedBox {
+  /** Number of the push, so a click in an old tab doesn't change the box of a newer push. */
+  seq: number;
+  /** Items that differ from the approved version the person started from. Missing when that isn't known. */
+  changes?: number;
+  /** The repo has no approved version yet, so all of it is new. */
+  isNew?: true;
+  /** Full path of the approved version the person started from. Missing when there is none, or it couldn't be read. */
+  approvedFile?: string;
+  /** Full path of the version that was pushed. */
+  pushedFile: string;
+  promptCopied?: true;
 }
 
 export type SharingMap = Record<string, SharingInfo>;
