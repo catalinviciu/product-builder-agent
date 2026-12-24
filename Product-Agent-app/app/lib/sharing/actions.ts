@@ -143,7 +143,7 @@ interface Approved {
 async function readApproved(link: RepoLink, id: string): Promise<Approved> {
   const copy = await syncRepo(link);
   const blob = await approvedBlob(copy, id);
-  const history = await approvedHistory(copy, id);
+  const history = await approvedHistory(copy, sharedPath(id));
   const record = await updateRecord(id, (r) => advanceBase(r, history));
   const approved = { copy, record, blob, history };
   const own = await ownVersion(approved, id);
@@ -190,7 +190,7 @@ export async function checkNewer(productLineId: unknown): Promise<NewerReply> {
     const link = await linkOf(id);
     try {
       return await withCheckedRepo(link, async (copy) => {
-        const [blob, history] = [await approvedBlob(copy, id), await approvedHistory(copy, id)];
+        const [blob, history] = [await approvedBlob(copy, id), await approvedHistory(copy, sharedPath(id))];
         const record = linkedRecord(await readLinks(), id);
         advanceBase(record, history);
         const approved = { copy, record, blob, history };
@@ -228,7 +228,7 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
   const isApproved = approved.blob !== null && hash === record.base?.hash;
   const last = waitingPush(record);
   if (isApproved && (!last || last.isEmpty)) return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
-  const earlier = last ? await earlierBranch(copy, last, id) : "gone";
+  const earlier = last ? await earlierBranch(approved, last, id) : "gone";
   const same = typeof earlier === "object" ? earlier : null;
   // The waiting request still has what the person undid, so it gets the approved version. A new one would be empty.
   if (isApproved && !same) return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
@@ -247,7 +247,7 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
     r.host = host;
     const box = compared && { seq: r.seq, ...compared, ...(same ? { isSameBranch: true as const } : {}) };
     r.sent.push({
-      blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}), ...(box ? { box } : {}), ...(isApproved ? { isEmpty: true } : {}),
+      blob, hash, seq: r.seq, branch, isClosed: false, ...(requestUrl ? { requestUrl } : {}), ...(box ? { box } : {}), ...(isApproved ? { isEmpty: true } : {}),
     });
   });
   // Without this file, going back reads the version from the app's copy of the repo
@@ -260,15 +260,20 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
  * The branch of the waiting push, when the next push can go on top of it. Only when it holds what this
  * computer sent and nothing else, because the next push replaces everything on it.
  */
-async function earlierBranch(copy: RepoCopy, last: SentVersion, id: string): Promise<PushedBranch | "gone" | "changed"> {
+async function earlierBranch({ copy, history }: Approved, last: SentVersion, id: string): Promise<PushedBranch | "gone" | "changed"> {
   // Never the approved version itself
   if (last.branch === copy.branch) return "gone";
   const branch = await readPushedBranch(copy, last.branch);
   if (!branch || branch.isMerged) return "gone";
   const { files } = branch;
   if (files.length === 0) return last.isEmpty ? branch : "changed";
-  if (files.length > 1 || files[0].path !== sharedPath(id)) return "changed";
-  if (files[0].blob === last.blob) return branch;
+  const isOurs = files.length === 1 && files[0].path === sharedPath(id);
+  if (isOurs && files[0].blob === last.blob) return branch;
+  // After a squash merge the branch doesn't look merged, but every file on it was approved as it is there
+  const wasApproved = async ({ path: file, blob }: PushedBranch["files"][number]) =>
+    (file === sharedPath(id) ? history : await approvedHistory(copy, file)).includes(blob);
+  if ((await Promise.all(files.map(wasApproved))).every(Boolean)) return "gone";
+  if (!isOurs) return "changed";
   // Someone can have updated the branch with the approved version, which the person has pulled by now
   const [there, sent] = [await readStart(copy, files[0], id), await readSent(copy, last, id)];
   return there && sent && localHash(there) === localHash(sent) ? branch : "changed";

@@ -43,6 +43,16 @@ test('settled clashes are not counted, and with none left the pull can be finish
   assert.match(shown([true, 'deleted'], false).text, /\|All clashes are settled\|/);
 });
 
+test('it speaks of one clash as one', () => {
+  for (const sentBlob of [undefined, 'abc']) {
+    assert.match(shown([false], false, sentBlob).text, /goes through it with you/);
+    assert.match(shown([false], true, sentBlob).text, /When the clash is settled, finish/);
+    assert.match(shown([true, false], false, sentBlob).text, /goes through it with you/);
+    assert.match(shown([true], false, sentBlob).text, /\|The clash is settled\|/);
+    assert.match(shown([false, false], false, sentBlob).text, /goes through them with you/);
+  }
+});
+
 test('for going back, it does not talk about a pull that never happened', () => {
   assert.match(shown([false], false, 'abc').text, /Nothing was changed yet\. Copy the prompt/);
   assert.match(shown([true], false, 'abc').text, /Nothing was changed yet\. Finish the pull/);

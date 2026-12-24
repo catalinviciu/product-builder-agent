@@ -91,6 +91,21 @@ test('a branch that someone else changed is left alone, and the app says so', as
   }
 });
 
+test('a request that the reviewer edited and squash-merged is no longer open, also with a newer version on top', async () => {
+  const branch = startPushed((pl) => { title('opp1', 'First')(pl); title('sol1', 'Dropped')(pl); });
+  const reviewed = edited(branch, title('sol1', store().entities.sol2.title));
+  box.repo.commitOn(branch, 'shop', reviewed);
+  box.repo.commitOn(branch, 'other', '{}');
+  box.repo.approve('other', '{}');
+  box.repo.approve('shop', reviewed);
+  box.repo.approve('shop', edited('main', title('opp2', 'Ana')));
+  const list = await box.pull('shop');
+  if (list.outcome === 'clashes') await box.finishPull('shop', list, true);
+  change(title('sol2', 'Second'));
+  const reply = await push();
+  assert.deepEqual([reply.earlier, isSameBranch(reply), requests().length], [undefined, false, 2]);
+});
+
 test('a branch that was brought up to date with the approved version is still the same request', async () => {
   const branch = pushOnce();
   box.repo.approve('shop', edited('main', title('opp2', 'Ana')));

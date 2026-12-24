@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ProductLine } from '../app/lib/schemas';
 import { brokenLinks, combine } from '../app/lib/sharing/combine';
+import { sharingInfo, waitingPush, type LinkRecord } from '../app/lib/sharing/links';
 import { carryForward, withPulledNumbers } from '../app/lib/sharing/sent';
 import { localHash, parseSharedFile, serializeSharedFile } from '../app/lib/sharing/shared-file';
 import { add, attach, deleteItem, item, sample, story, type Edit } from './product-line';
@@ -93,4 +94,20 @@ test('something new under a declined item keeps that item', () => {
   const finished = combine(sent, tree, BASE, { listed, theirs: BASE });
   assert(finished.ok);
   assert.deepEqual(finished.productLine.entities.declined.children, ['later']);
+});
+
+test('in a record from before pushes noted whether they still wait, an approved push does not wait', () => {
+  // As the app wrote them then: the link to the request went away once that push was approved
+  const version = (seq: number) => ({ blob: `${seq}`, hash: `${seq}`, seq });
+  const record = (requestUrl: object, baseSeq = 3): LinkRecord => ({
+    repoUrl: '', repoName: '', webUrl: '', host: 'gitlab', revision: 2, seq: 3, base: version(baseSeq), sent: [{ ...version(2), branch: 'b', ...requestUrl }],
+  });
+  const link = { requestUrl: 'https://gitlab.example/new' };
+  const offered = (r: LinkRecord) => { const { canGoBack, requestUrl } = sharingInfo(r); return [!!waitingPush(r), !!canGoBack, !!requestUrl]; };
+  // Approved, and then someone else's version was pulled
+  assert.deepEqual(offered(record({})), [false, false, false]);
+  // Someone else's version was pulled while it waited
+  assert.deepEqual(offered(record(link)), [true, true, true]);
+  // Nothing was pulled since, and the server never gave a link
+  assert.deepEqual(offered(record({}, 1)), [true, true, false]);
 });

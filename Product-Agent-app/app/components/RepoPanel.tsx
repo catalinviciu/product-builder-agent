@@ -185,16 +185,17 @@ export function ClashBox({ box, busy, onCopy, onFinish, onHide }: ClashBoxProps)
   // There is nothing to settle about a deleted thing, so it doesn't keep the rest open
   const isDone = left.length < box.clashes.length && left.every(isAboutDeleted);
   const nothingYet = box.sentBlob ? "Nothing was changed yet." : "Nothing was pulled yet.";
+  const isOne = left.length === 1;
   const text = isDone
     ? `${nothingYet} Finish the pull to get the approved version.`
     : box.promptCopied
-      ? "Prompt copied. When the clashes are settled, finish the pull."
-      : `${nothingYet} Copy the prompt, and your coding agent goes through them with you.`;
+      ? `Prompt copied. When the ${isOne ? "clash is" : "clashes are"} settled, finish the pull.`
+      : `${nothingYet} Copy the prompt, and your coding agent goes through ${isOne ? "it" : "them"} with you.`;
   return (
     <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div>
-          <p className="font-medium">{isDone ? "All clashes are settled" : `${clashCount(left.length)} to settle`}</p>
+          <p className="font-medium">{isDone ? (box.clashes.length === 1 ? "The clash is settled" : "All clashes are settled") : `${clashCount(left.length)} to settle`}</p>
           <p className="mt-1">{text}</p>
         </div>
         {box.promptCopied || isDone ? (

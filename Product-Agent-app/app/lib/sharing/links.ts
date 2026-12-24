@@ -27,8 +27,8 @@ export interface SentVersion extends Version {
   box?: PushedBox;
   /** It had no changes, because the person had undone them. */
   isEmpty?: true;
-  /** No request waits for this one: it was approved, taken back after a decline, or never needed approval. */
-  isClosed?: true;
+  /** No request waits for this one: it was approved, taken back after a decline, or never needed approval. Older records don't have it. */
+  isClosed?: boolean;
 }
 
 export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | "canGoBack"> {
@@ -66,7 +66,10 @@ export async function writeLinks(links: Links): Promise<void> {
 /** The last push, while its request can still be open. */
 export function waitingPush({ sent, base }: LinkRecord): SentVersion | undefined {
   const last = sent.at(-1);
-  return last && !last.isClosed && last.seq !== base?.seq ? last : undefined;
+  if (!last || last.seq === base?.seq) return undefined;
+  // Without isClosed: the app then only removed the link of an approved push, and a pull after it moved the base past it
+  const isClosed = last.isClosed ?? (!last.requestUrl && last.seq < (base?.seq ?? 0));
+  return isClosed ? undefined : last;
 }
 
 export function sharingInfo(record: LinkRecord): SharingInfo {

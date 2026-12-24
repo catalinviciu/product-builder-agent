@@ -117,6 +117,27 @@ test('the page shows the answer, but not one that comes after a push or a pull',
     assert.equal(await check(newer), 'newer');
     assert.equal(await check({ ok: false, error: 'No network' }), undefined);
     assert.equal(await check({ ok: true, data: { outcome: 'sign-in' } }), 'sign-in');
+    // Another tab pulled, and this one takes that version in: at once, or when it looks at the file again
+    const pulled = (revision: number) => ({ exists: true, data: { shop: sample() }, sharing: { shop: { ...info, revision } } });
+    const answer = globalThis.fetch;
+    const otherTab = new BroadcastChannel('pa-sharing');
+    const hearIt = async () => {
+      state().startPolling();
+      otherTab.postMessage('linked-changed');
+      while (state().sharing.shop.revision !== 2) await new Promise((done) => setTimeout(done, 10));
+      state().stopPolling();
+    };
+    for (const [revision, takeIn] of [[2, hearIt], [3, () => state().hydrate()]] as const) {
+      assert.equal(await check(newer), 'newer');
+      globalThis.fetch = async (input) => Response.json(
+        input === '/api/store' ? pulled(revision) : { mtime: 0 },
+      );
+      await takeIn();
+      assert.deepEqual([state().sharing.shop.revision, state().newerNotes.shop], [revision, undefined]);
+      globalThis.fetch = answer;
+    }
+    otherTab.close();
+    useAppStore.setState({ sharing: { shop: info } });
     assert.equal(await check(newer, () => state().pushProductLine('shop')), undefined);
     assert.equal(await check(newer, async () => useAppStore.setState({ sharing: { shop: { ...info, revision: 2 } } })), undefined);
   } finally {

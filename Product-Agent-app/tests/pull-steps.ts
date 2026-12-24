@@ -74,7 +74,7 @@ export function startPushed(edit: Edit) {
   const content = serializeSharedFile(mine);
   const blob = box.repo.commit(branch, 'shop', content);
   linked.shop.seq = 2;
-  linked.shop.sent.push({ blob, hash: localHash(mine), seq: 2, branch });
+  linked.shop.sent.push({ blob, hash: localHash(mine), seq: 2, branch, isClosed: false });
   box.writeLinks(linked);
   mkdirSync(box.file('sharing/sent'), { recursive: true });
   writeFileSync(box.file('sharing/sent/shop.json'), JSON.stringify({ blob, content }));
@@ -127,7 +127,7 @@ export function asIfPushed(edits: Edit[]): string[] {
     const file = serializeSharedFile(store(), hash);
     const branch = `product-agent/shop-${i + 1}`;
     linked.shop.seq = i + 1;
-    linked.shop.sent.push({ blob: box.repo.commit(branch, 'shop', file), hash, seq: i + 1, branch });
+    linked.shop.sent.push({ blob: box.repo.commit(branch, 'shop', file), hash, seq: i + 1, branch, isClosed: false });
     return file;
   });
   box.writeLinks(linked);

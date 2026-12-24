@@ -175,6 +175,28 @@ test('deleted things are not counted among the clashes that keep my version', as
   await assertAsks(await pullList(), 1);
 });
 
+test('a value I deleted to settle a clash is a clash again when they change it, and stays deleted when they do not', async () => {
+  for (const before of [undefined, value(5)]) {
+    start(value(1), value(2), before);
+    const first = await pullList();
+    change(value(null));
+    approveMore(title('opp2', 'Unrelated'));
+    approveMore(value(3));
+    for (const again of [await pull(first), await finish(first, true)]) {
+      assert.deepEqual(listOf(again).clashes.map((c) => [c.key, c.mine, c.theirs]), [['metric:m-po1:2026-03-02:value-deleted', undefined, 3]]);
+    }
+    await finishNow(await pullList(first));
+    assert.equal(getMetric(store(), 'm-po1')!.dataSeries[0].value, 3);
+
+    start(value(1), value(2), before);
+    const list = await pullList();
+    change(value(null));
+    approveMore(title('opp2', 'Unrelated'));
+    await finishNow(list);
+    assert.deepEqual(getMetric(store(), 'm-po1')!.dataSeries, []);
+  }
+});
+
 // ── Pulling again before finishing ────────────────────────────────────────
 
 const two = (who: string) => all(title('opp1', who), title('sol1', who));

@@ -141,12 +141,12 @@ export async function approvedBlob(copy: RepoCopy, productLineId: string): Promi
   return (await listSharedFiles(copy)).find((f) => f.name === file)?.blob ?? null;
 }
 
-/** Every version the file has had on the approved branch, newest first. */
-export async function approvedHistory(copy: RepoCopy, productLineId: string): Promise<string[]> {
+/** Every version this file has had on the approved branch, newest first. */
+export async function approvedHistory(copy: RepoCopy, file: string): Promise<string[]> {
   if (copy.empty) return [];
   const { stdout } = await git(copy, [
     "log", "--raw", "--no-abbrev", "--no-renames", "--full-history", "--topo-order", "-m", "--format=",
-    APPROVED, "--", sharedPath(productLineId),
+    APPROVED, "--", file,
   ]);
   return stdout
     .toString("utf-8")

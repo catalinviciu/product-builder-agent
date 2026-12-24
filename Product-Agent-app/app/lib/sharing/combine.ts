@@ -111,15 +111,16 @@ function combineHistory({ base, mine, theirs }: Versions<StatusHistoryEntry[]>):
 }
 
 function combineSeries(
-  { base, mine, theirs }: Versions<MetricDataPoint[]>,
+  { base, mine, theirs, shown }: WithShown<MetricDataPoint[]>,
   clash: (date: string, values: { before?: number; mine?: number; theirs?: number }) => void,
   had: (date: string) => boolean,
 ): MetricDataPoint[] {
-  const [b, m, t] = [base, mine, theirs].map((list) => new Map(list.map((p) => [p.date, p.value])));
+  const [b, m, t, s] = [base, mine, theirs, shown].map((list) => new Map(list.map((p) => [p.date, p.value])));
   const out: MetricDataPoint[] = [];
   for (const date of new Set([...t.keys(), ...m.keys()])) {
     const values = { before: b.get(date), mine: m.get(date), theirs: t.get(date) };
-    if (values.mine === undefined && had(date)) continue;
+    // Deleted to settle a clash, and theirs is still the value it clashed with
+    if (values.mine === undefined && had(date) && values.theirs === s.get(date)) continue;
     let clashed = false;
     const picked = pick({ base: values.before, mine: values.mine, theirs: values.theirs }, () => { clashed = true; }, had(date));
     if (clashed) clash(date, values);
@@ -491,7 +492,9 @@ function combineOnce(
           before: value(b, base), mine: value(m, mine), theirs: value(t, theirs),
         });
       }, (field) => isMine && wasListed({ kind: "metric", id: m.id, field }));
-      const series = { base: b?.dataSeries ?? [], mine: m.dataSeries, theirs: t.dataSeries };
+      const series = {
+        base: b?.dataSeries ?? [], mine: m.dataSeries, theirs: t.dataSeries, shown: metricIn(theirsThen, m.id)?.dataSeries ?? [],
+      };
       return {
         ...fields,
         dataSeries: combineSeries(series, (date, values) => {

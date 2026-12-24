@@ -368,8 +368,11 @@ function applyLinked(lines: LinkedProductLine[], unsaved = false) {
     if (id === state.currentProductLineId) patch = missingSelection(state, linked.productLine);
   }
   cameFromServer = !unsaved;
-  // Whatever clashed was with the version before
-  for (const { productLine } of lines) setClashBox(productLine.id, undefined);
+  // Whatever clashed or was newer, was so for the version before
+  for (const { productLine } of lines) {
+    setClashBox(productLine.id, undefined);
+    setNewerNote(productLine.id);
+  }
   useAppStore.setState({ ...patch, productLines, sharing });
 }
 
@@ -887,6 +890,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
           if (json.mtime) lastSavedAt = json.mtime;
           const received = state.isHydrated ? JSON.stringify(data) : null;
           const clashLists: Record<string, ClashBoxState> = {};
+          const newerNotes = { ...state.newerNotes };
           for (const [id, pl] of Object.entries(data)) {
             normalizeProductLine(pl);
             syncedLines.add(pl);
@@ -895,6 +899,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
             if (pulledElsewhere && current && !syncedLines.has(current)) warnEditLost(current.name);
             const box = sharing[id] && !pulledElsewhere ? state.clashLists[id] ?? readClashBox(id) : undefined;
             if (box) clashLists[id] = box;
+            if (pulledElsewhere) delete newerNotes[id];
           }
           const shown = data[currentProductLineId];
           // A first load is always saved, and so is one the upgrade changed
@@ -904,6 +909,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
             productLines: data,
             sharing,
             clashLists,
+            newerNotes,
             currentProductLineId,
             isHydrated: true,
           });
