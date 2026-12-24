@@ -16,6 +16,7 @@ import {
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
 import { localHash, normalizedCopy, parseSharedFile, serializeSharedFile, toProductLine } from "./shared-file";
+import { countDifferences } from "./three-way";
 import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
@@ -192,7 +193,8 @@ async function startEmptyRepo(copy: RepoCopy, id: string, pl: ProductLine, hash:
   // Noted before the push, so a version that arrives while the answer gets lost is still known as our own
   await updateRecord(id, (r) => {
     r.seq += 1;
-    r.sent.push({ blob, hash, seq: r.seq, branch });
+    // The repo is still empty, so nothing sent earlier ever arrived
+    r.sent = [{ blob, hash, seq: r.seq, branch }];
   });
   try {
     // Git refuses this when the branch exists by now, so it never replaces anything
@@ -267,7 +269,7 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
 
   const incoming = parseSharedFile(await readBlob(copy, blob), id);
   if (!incoming) throw new SharingError("The approved file is damaged, so nothing was replaced.");
-  const start = await readStart(copy, record, id);
+  const start = await readStart(copy, record, id, incoming);
 
   return withStoreLock(async (store): Promise<PullReply> => {
     const current = productLineIn(store, id);
@@ -302,12 +304,22 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
 }
 
 /** The version the person started from. Null when it can't be read, which only matters if they changed something. */
-async function readStart(copy: RepoCopy, record: LinkRecord, id: string): Promise<ProductLine | null> {
-  // Without an approved version of its own, the approved one grew out of what was sent from here
-  const blob = record.base?.blob ?? record.sent.at(-1)?.blob;
-  if (!blob) return null;
+async function readStart(copy: RepoCopy, record: LinkRecord, id: string, approved: ProductLine): Promise<ProductLine | null> {
+  // Without an approved version of its own, the approved one grew out of something sent from here. Git doesn't tell
+  // which, so take the one closest to it. On a tie that's the oldest: from a later one, what the person added since
+  // would look deleted by the approver
+  const blobs = record.base ? [record.base.blob] : new Set(record.sent.map((s) => s.blob));
+  let closest: ProductLine | null = null;
+  let fewest = Infinity;
   try {
-    return parseSharedFile(await readBlob(copy, blob), id);
+    for (const blob of blobs) {
+      const version = parseSharedFile(await readBlob(copy, blob), id);
+      // Skipping one could lose work without a warning
+      if (!version) return null;
+      const differences = countDifferences(version, approved);
+      if (differences < fewest) [closest, fewest] = [version, differences];
+    }
+    return closest;
   } catch (err) {
     console.error("[sharing] start version", err);
     return null;

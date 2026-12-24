@@ -7,7 +7,7 @@ import { openSandbox, type Sandbox } from './sandbox';
 import type { ProductLine } from '../app/lib/schemas';
 import { brokenLinks } from '../app/lib/sharing/combine';
 import { localHash, parseSharedFile, serializeSharedFile } from '../app/lib/sharing/shared-file';
-import { sample, story, type Edit } from './product-line';
+import { add, deleteItem, item, sample, story, type Edit } from './product-line';
 
 let box: Sandbox;
 before(async () => { box = await openSandbox(); });
@@ -150,3 +150,206 @@ test('pushing before a newer approved version is pulled is refused', async () =>
   assert.equal((await box.push('shop', false)).outcome, 'pull-first');
   assert.deepEqual(box.repo.branches(), ['main']);
 });
+
+// ── Pushed more than once before the first approval ───────────────────────
+
+const change = (edit: Edit) => { const pl = store(); edit(pl); box.writeStore(pl); };
+
+/** Linked to a repo that is still empty, and never pushed. */
+function linkToEmptyRepo() {
+  start(nothing, null);
+  box.repo.reset();
+  const links = JSON.parse(readFileSync(box.file('sharing/links.json'), 'utf-8'));
+  Object.assign(links.shop, { base: null, seq: 0 });
+  box.writeLinks(links);
+}
+
+/** A product line that was never approved. Each push sends it with one more edit. Returns what each push sent. */
+async function pushBeforeApproval(edits: Edit[]): Promise<ProductLine[]> {
+  linkToEmptyRepo();
+  // The repo already holds something else, so a push needs approval
+  box.repo.approve('other', '{}');
+  const sent: ProductLine[] = [];
+  for (const edit of edits) {
+    change(edit);
+    assert.equal((await box.push('shop', false)).outcome, 'pushed');
+    sent.push(store());
+  }
+  return sent;
+}
+
+/** The approver changes something in what was sent, and approves that. */
+function approveWithEdit(sent: ProductLine, edit: Edit) {
+  const approved = parseSharedFile(serializeSharedFile(sent), 'shop')!;
+  edit(approved);
+  box.repo.approve('shop', serializeSharedFile(approved));
+}
+
+const addSolution = (id: string): Edit => (pl) => add(pl, item(id, 'solution', `New ${id}`, 'opp1'));
+
+test('pushed twice, and the first push was approved with an edit: what the second one added stays', async () => {
+  const [first] = await pushBeforeApproval([nothing, addSolution('new1')]);
+  approveWithEdit(first, title('opp2', 'Approver'));
+  const reply = await box.pull('shop');
+  assert(reply.outcome === 'pulled');
+  assert(store().entities.new1, 'the item added before the second push is gone');
+  assert.equal(store().entities.opp2.title, 'Approver');
+  assert.equal(reply.keptChanges, true);
+  assert.deepEqual(brokenLinks(store()), []);
+});
+
+test('pushed three times and edited since, and the first push was approved with an edit: everything stays', async () => {
+  const [first] = await pushBeforeApproval([nothing, addSolution('new1'), addSolution('new2')]);
+  change(addSolution('new3'));
+  change(title('sol2', 'Not sent yet'));
+  approveWithEdit(first, title('opp2', 'Approver'));
+  const reply = await box.pull('shop');
+  assert(reply.outcome === 'pulled');
+  assert.equal(reply.keptChanges, true);
+  const { entities } = store();
+  for (const id of ['new1', 'new2', 'new3']) assert(entities[id], `${id} is gone`);
+  assert.deepEqual([entities.sol2.title, entities.opp2.title], ['Not sent yet', 'Approver']);
+});
+
+test('pushed twice, and the second push was approved with an edit: nothing is lost', async () => {
+  const [, second] = await pushBeforeApproval([nothing, addSolution('new1')]);
+  change(title('sol2', 'Not sent yet'));
+  approveWithEdit(second, title('opp2', 'Approver'));
+  const reply = await box.pull('shop');
+  assert(reply.outcome === 'pulled');
+  const { entities } = store();
+  assert(entities.new1);
+  assert.deepEqual([entities.sol2.title, entities.opp2.title], ['Not sent yet', 'Approver']);
+});
+
+test('pushed twice, and the approver changed an item the second push added: the item has their change', async () => {
+  const [, second] = await pushBeforeApproval([nothing, addSolution('new1')]);
+  approveWithEdit(second, title('new1', 'Approver'));
+  const reply = await box.pull('shop');
+  assert(reply.outcome === 'pulled');
+  assert.equal(store().entities.new1.title, 'Approver');
+});
+
+const remove = (id: string): Edit => (pl) => deleteItem(pl, id);
+const pulledItems = async () => {
+  const reply = await box.pull('shop');
+  assert.deepEqual(reply.outcome === 'clashes' ? reply.clashes : [], []);
+  assert.equal(reply.outcome, 'pulled');
+  assert.equal(store().entities.opp2.title, 'Approver');
+  assert.deepEqual(brokenLinks(store()), []);
+  return store().entities;
+};
+const OLD_TITLE = sample().entities.opp1.title;
+
+test('the second push was approved with an edit: an item it added and I deleted since stays deleted', async () => {
+  const [, second] = await pushBeforeApproval([nothing, addSolution('new1')]);
+  change(remove('new1'));
+  approveWithEdit(second, title('opp2', 'Approver'));
+  assert(!(await pulledItems()).new1, 'the deleted item is back');
+});
+
+test('the second push was approved with an edit: a title I set back since stays set back', async () => {
+  const [, second] = await pushBeforeApproval([nothing, title('opp1', 'Second')]);
+  change(title('opp1', OLD_TITLE));
+  approveWithEdit(second, title('opp2', 'Approver'));
+  assert.equal((await pulledItems()).opp1.title, OLD_TITLE);
+});
+
+test('the second push was approved with an edit: a title I changed again since is no clash', async () => {
+  const [, second] = await pushBeforeApproval([nothing, title('opp1', 'Second')]);
+  change(title('opp1', 'Third'));
+  approveWithEdit(second, title('opp2', 'Approver'));
+  assert.equal((await pulledItems()).opp1.title, 'Third');
+});
+
+test('the first push was approved with an edit: what I undid or changed again since the second push stays that way', async () => {
+  const [first] = await pushBeforeApproval([nothing, (pl) => {
+    for (const edit of [addSolution('new1'), addSolution('new2'), title('opp1', 'Second'), title('sol2', 'Second')]) edit(pl);
+  }]);
+  change(remove('new1'));
+  change(title('opp1', OLD_TITLE));
+  change(title('sol2', 'Third'));
+  approveWithEdit(first, title('opp2', 'Approver'));
+  const { new1, new2, opp1, sol2 } = await pulledItems();
+  assert(!new1 && new2);
+  assert.deepEqual([opp1.title, sol2.title], [OLD_TITLE, 'Third']);
+});
+
+test('pushed three times, and the middle push was approved with an edit: nothing is lost or back', async () => {
+  const [, middle] = await pushBeforeApproval([nothing, addSolution('new1'), addSolution('new2')]);
+  change(remove('new1'));
+  approveWithEdit(middle, title('opp2', 'Approver'));
+  const { new1, new2 } = await pulledItems();
+  assert(!new1, 'the deleted item is back');
+  assert(new2, 'what the third push added is gone');
+});
+
+for (const [which, from] of [['first', 0], ['second', 1]] as const) {
+  test(`the ${which} push was approved with an edit of what the second one changed: the clash is named`, async () => {
+    const sent = await pushBeforeApproval([nothing, title('opp1', 'Second')]);
+    approveWithEdit(sent[from], title('opp1', 'Approver'));
+    const before = box.storeText();
+    const reply = await box.pull('shop');
+    assert(reply.outcome === 'clashes');
+    assert.deepEqual(reply.clashes, ['You and someone else changed the title of "Second".']);
+    assert.equal(box.storeText(), before);
+  });
+}
+
+test('the approver deleted an item the second push had shortened: the other changes of the second push stay', async () => {
+  const [first] = await pushBeforeApproval([nothing, (pl) => { pl.entities.sol2.blocks = []; title('opp1', 'Second')(pl); }]);
+  approveWithEdit(first, remove('sol2'));
+  const reply = await box.pull('shop');
+  assert(reply.outcome === 'clashes');
+  assert.deepEqual(reply.clashes, ['Someone else deleted "Weekly list", and you changed it.']);
+});
+
+test('one of the pushed versions cannot be read: nothing changes', async () => {
+  const [, second] = await pushBeforeApproval([nothing, addSolution('new1')]);
+  approveWithEdit(second, title('opp2', 'Approver'));
+  const links = JSON.parse(readFileSync(box.file('sharing/links.json'), 'utf-8'));
+  links.shop.sent[1].blob = '1'.repeat(40);
+  box.writeLinks(links);
+  await assertPullFails(/couldn't be read, so nothing was changed/);
+});
+
+// ── Starting an empty repo ────────────────────────────────────────────────
+
+test('two refused starts of an empty repo do not stop a later pull', async () => {
+  linkToEmptyRepo();
+  box.repo.protectMain();
+  await assert.rejects(box.push('shop', true), /doesn't allow pushing straight to main/);
+  change(title('opp1', 'Edited'));
+  await assert.rejects(box.push('shop', true), /doesn't allow pushing straight to main/);
+  // The person adds a first file to the repo, as the message says
+  box.repo.approve('other', '{}');
+  change(addSolution('new1'));
+  assert.equal((await box.push('shop', false)).outcome, 'pushed');
+  const sent = store();
+  change(title('sol2', 'Not sent yet'));
+  approveWithEdit(sent, title('opp2', 'Approver'));
+  const { new1, opp1, sol2 } = await pulledItems();
+  assert(new1);
+  assert.deepEqual([opp1.title, sol2.title], ['Edited', 'Not sent yet']);
+});
+
+for (const next of ['push', 'pull'] as const) {
+  test(`a start of an empty repo arrived but its answer got lost: the next ${next} knows it as our own`, async () => {
+    linkToEmptyRepo();
+    assert.equal((await box.push('shop', true)).outcome, 'started');
+    // What is on disk when the answer never comes: the version is noted, but not as approved
+    const links = JSON.parse(readFileSync(box.file('sharing/links.json'), 'utf-8'));
+    links.shop.base = null;
+    box.writeLinks(links);
+    change(title('opp1', 'Edited'));
+    if (next === 'push') {
+      assert.equal((await box.push('shop', false)).outcome, 'pushed');
+    } else {
+      const reply = await box.pull('shop');
+      assert(reply.outcome === 'up-to-date');
+      assert.equal(reply.hasOwnChanges, true);
+    }
+    assert.equal(store().entities.opp1.title, 'Edited');
+    assert.notEqual(JSON.parse(readFileSync(box.file('sharing/links.json'), 'utf-8')).shop.base, null);
+  });
+}

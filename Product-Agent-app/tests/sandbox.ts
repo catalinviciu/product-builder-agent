@@ -99,6 +99,12 @@ function openRepo(gitDir: string) {
       cpSync(empty, gitDir, { recursive: true });
       versions = 0;
     },
+    /** From now on, a push straight to main is refused. Approving still works. */
+    protectMain() {
+      mkdirSync(path.join(gitDir, 'hooks'), { recursive: true });
+      // This hook, unlike `update`, also makes Git throw away what was sent
+      writeFileSync(path.join(gitDir, 'hooks', 'pre-receive'), '#!/bin/sh\n! grep -q " refs/heads/main$"\n', { mode: 0o755 });
+    },
     /** Approves a version of the file and returns its Git blob id. */
     approve(id: string, content: string): string {
       const size = Buffer.byteLength(content);

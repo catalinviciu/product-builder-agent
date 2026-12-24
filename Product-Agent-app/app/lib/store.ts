@@ -23,6 +23,7 @@ import { getDescendantIds } from "./utils";
 import { normalizeProductLine } from "./normalize-product-line";
 import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
+import { withNewStoryNumbers } from "./sharing/late-edits";
 import { pullFromRepo, pushToRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
@@ -209,6 +210,13 @@ let serverEpoch = 0;
 /** Product lines as last loaded or saved. One that isn't here holds an edit made in this tab. */
 const syncedLines = new WeakSet<ProductLine>();
 /**
+ * For each product line being pulled, the last version the server accepted from
+ * this page. The pull combines exactly that one, so an edit is late when it was
+ * made after it. The server's own copy won't do: what a coding agent added there
+ * would look deleted by the page.
+ */
+const pullStarts = new Map<string, ProductLine>();
+/**
  * Set right before the store takes over data the server already has. Saving that
  * again would only make other tabs reload and save in turn, and one of those
  * saves could overwrite what a coding agent wrote in between.
@@ -265,7 +273,9 @@ async function postSave(save: PendingSave): Promise<boolean> {
     lastSavedAt = reply.mtime ?? Date.now();
     const stale = reply.stale ?? [];
     for (const [id, pl] of Object.entries(save.productLines)) {
-      if (!stale.includes(id)) syncedLines.add(pl);
+      if (stale.includes(id)) continue;
+      syncedLines.add(pl);
+      if (pullStarts.has(id)) pullStarts.set(id, pl);
     }
     forgetDeletedLinks(save);
     // A running pull combines the edits made meanwhile, so it brings its own version in
@@ -337,19 +347,27 @@ function applyLinked(lines: LinkedProductLine[], unsaved = false) {
   useAppStore.setState({ ...patch, productLines, sharing });
 }
 
-/** Puts a pulled version on the page, together with any edit made since `before`, when the pull started. */
-function applyPulled(before: ProductLine, pulled: LinkedProductLine) {
-  const current = useAppStore.getState().productLines[before.id];
-  if (current === before) return applyLinked([pulled]);
-  try {
-    const late = combine(before, current, pulled.productLine);
-    if (late.ok) return applyLinked([{ ...pulled, productLine: late.productLine }], true);
-  } catch (err) {
-    console.warn("[ProductAgent] Failed to combine a late edit:", err);
+/** Puts a pulled version on the page, together with any edit made since `start`, the version the pull combined. */
+function applyPulled(start: ProductLine, pulled: LinkedProductLine, renumbered: RenumberedStory[]) {
+  const current = useAppStore.getState().productLines[start.id];
+  if (current !== start) {
+    try {
+      const page = withNewStoryNumbers({ start, current }, pulled.productLine, renumbered);
+      const late = combine(page.start, page.current, pulled.productLine);
+      if (late.ok) {
+        applyLinked([{ ...pulled, productLine: late.productLine }], true);
+        followRenumbered(page.moved);
+        followRenumbered(late.renumbered);
+        return;
+      }
+    } catch (err) {
+      console.warn("[ProductAgent] Failed to combine a late edit:", err);
+    }
+    // The edit touched what the pull has just changed
+    warnEditLost(current.name);
   }
-  // The edit touched what the pull has just changed
-  warnEditLost(current.name);
   applyLinked([pulled]);
+  followRenumbered(renumbered);
 }
 
 /** Keeps the open story open when the pull gave it another number. */
@@ -488,12 +506,18 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   }),
 
   pullProductLine: (id) => runRepoAction(id, "pull", async () => {
-    if (!(await flushSave())) {
-      setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
-      return;
-    }
-    const before = get().productLines[id];
+    do {
+      if (!(await flushSave())) {
+        setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
+        return;
+      }
+    } while (pendingSave); // edited again during that save
+    pullStarts.set(id, get().productLines[id]);
     const reply = await pullFromRepo(id);
+    // A save sent before the pull finished can still be waiting for its reply
+    await saveChain;
+    const start = pullStarts.get(id)!;
+    pullStarts.delete(id);
     if (!reply.ok) {
       setRepoNote(id, { tone: "error", text: reply.error });
       return;
@@ -506,8 +530,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
         // A save reply already brought this version in. Keep any edit made since.
         await applySharing(id, data.sharing);
       } else {
-        applyPulled(before, { productLine: data.productLine, sharing: data.sharing });
-        followRenumbered(data.renumbered);
+        applyPulled(start, { productLine: data.productLine, sharing: data.sharing }, data.renumbered);
       }
       tabChannel?.postMessage("linked-changed");
       const result = data.keptChanges
