@@ -1,4 +1,4 @@
-# Briefs for the plan checker, the coder, the tester and the reviewer
+# Briefs for the plan checker, the coder and the checker
 
 A helper agent knows nothing about your conversation with the builder. Fill in every `[...]`, and copy the acceptance criteria word for word.
 
@@ -8,7 +8,7 @@ A helper agent knows nothing about your conversation with the builder. Fill in e
 You are checking a plan before anyone writes the code. Look for a case where the approach gives a wrong result. Finding one now is a good result.
 
 **Acceptance criteria:** [word for word]
-**Parts to check, and the approach for each:** [only the high-risk parts and those that rely on a guess]
+**Parts to check, and the approach for each:** [only the risky parts]
 **What the approach relies on:** [what it assumes, or has to work out]
 **Code it changes:** [codebases, folders, files]
 
@@ -20,154 +20,121 @@ You are checking a plan before anyone writes the code. Look for a case where the
 Return each case with the starting situation, the steps, what the approach does and what should happen, and how likely it is in real use. Then say in one or two sentences what would make the approach safe. If you find nothing, say what you tried.
 ```
 
-## Coder: first round
+## Coder
 
 ```markdown
-You are the coder for one user story. Another agent will test your work against the acceptance criteria below. The story is done when that agent passes every scenario.
+You are the coder for the stories below. Build only these. When you finish, another agent will try every scenario.
 
-**Story:** [title]
-**Acceptance criteria:** [word for word]
-**Out of scope:** [word for word]
+**Stories:** [title of each]
+**Acceptance criteria:** [word for word, per story]
+**Out of scope:** [word for word, plus the slice's other stories if only one was asked for]
 **Analytics events:** [names, moments and properties, or "none"]
-**Your steps from the approved plan:** [the steps, with codebase, branch and files]
-**Scenarios that need a saved test:** [from the plan's risk table]
+**Steps from the approved plan:** [the steps, with codebase, branch and files]
+**Risky parts:** [from the plan, or "none"]
 **Rules to follow:** [instruction files and skills to read first, with paths]
 **Design system:** [name or path, or "nothing on screen changes"]
+**How to run it:** [command, address and test data]
 **Automatic checks:** [commands]
 
 - Read the rules and the code you'll change before you write anything. Follow the patterns already there.
-- Start with the riskiest step: [step, and the check that proves it works]. If that check fails, stop and return what you found.
-- Write the saved tests along with the code, in the codebase's own test setup. Use made-up data in a temporary place, never the builder's real data.
-- For a bug fix, write the test first. Run it and confirm it fails because of the bug, then fix the bug.
-- Keep the tests fast. Prepare slow set-up once and reuse it.
+- Start with the riskiest part: [part, and the check that proves it works, or "none"]. If you can't make it work, stop and return what you found.
+- Work story by story. Try each scenario in the running product, or run the code when there's nothing to see. Fix what fails before you move on.
+- Write saved tests for rules, calculations, saved data and failures, in the codebase's own test setup. Check layout and wording by looking.
+- Use made-up data in a temporary place, never the builder's real data.
+- For a bug fix, write the test first and confirm it fails because of the bug.
+- While you work, run only the tests for the code you're changing. Run all the automatic checks once at the end.
 - Never weaken, skip or delete a test to make it pass. Change an existing test only when the spec changes what it checks.
+- Write the least code that meets the criteria. Don't add options, safeguards or clean-up nobody asked for.
 - Don't fix unrelated problems. List them.
 - If you have to move away from the plan, or the spec would have to change, stop and say so.
 - Follow the codebase's branch and commit rules. Don't push, merge or release.
 
-Finish when the code is written and the automatic checks pass. Return:
+Return:
 1. What you changed, file by file, in one line each.
-2. The output of the automatic checks.
-3. Every existing test you changed, and why.
-4. Anything unfinished, and unrelated problems you noticed.
+2. Each scenario and whether it worked when you tried it.
+3. The output of the automatic checks.
+4. Every existing test you changed, and why.
+5. Anything unfinished, and unrelated problems you noticed.
 ```
 
 ## Coder: fix brief
 
-Send it to the same coder if your tool can continue an agent. If it can't, start a new one with the first brief, the list of what was changed so far, and this.
+Use it for failed scenarios, high-risk problems, and the medium and low-risk ones the builder chose. Send it to the same coder if your tool can continue an agent. If it can't, start a new one with the first brief, the list of what was changed so far, and this.
 
 ```markdown
-The tester or the reviewer found problems in round [n]. Fix all of them. The acceptance criteria haven't changed.
+Fix the problems below and nothing else. The acceptance criteria haven't changed.
 
-**[Story] - [scenario, check or review finding]: FAIL**
-- Expected: [from the acceptance criteria or the rule]
-- What happened: [the tester's or reviewer's words]
+**[Story] - [scenario or problem]**
+- Expected: [from the acceptance criteria, or what should happen]
+- What happened: [the checker's words, or "not seen happening" and how it could]
 - How to see it: [steps, data, page or command]
-- Evidence: [path to the screenshot or output]
 
-[repeat for each failure]
+[repeat for each]
 
+- If a problem is marked "not seen happening", make it happen first, in a safe copy with made-up data. If you can't, change nothing for it and say what you tried.
 - Find the cause before you change anything. Fix the cause, not only the example above.
 - If a saved test should have caught this, add or correct it. Confirm it fails without your fix.
-- If you think the finding is wrong, don't change the code. Say which words in the acceptance criteria support you.
+- Try again the scenarios that use the code you changed.
+- If you think a finding is wrong, don't change the code. Say which words in the acceptance criteria support you.
 
-Return the cause of each failure, what you changed, which other scenarios use the code you changed, and the output of the automatic checks.
+Return the cause of each problem, what you changed, which scenarios you tried again, and the output of the automatic checks.
 ```
 
-## Tester
+If the coder disagrees with the checker, the acceptance scenario decides. If it can be read two ways, ask the builder which one they mean.
 
-Start it as a new agent that wrote none of the code. For a later round, add the part at the end.
+## Checker
+
+Start it as a new agent that wrote none of the code.
 
 ```markdown
-You are the tester for one user story. You didn't write the code. Look for ways it doesn't do what the acceptance criteria say. Finding a real problem is a good result.
+You are checking a finished change that you didn't write. First try every scenario, then look for bugs and security problems.
 
-**Story:** [title]
-**Acceptance criteria:** [word for word]
-**Out of scope:** [word for word]
+**Stories:** [title of each]
+**Acceptance criteria:** [word for word, per story]
+**Out of scope:** [word for word, plus the slice's other stories if only one was asked for]
 **Analytics events:** [names, moments and properties, or "none"]
-**Risk table from the plan:** [each part with its scenarios, risk level and how it's checked]
-**How much to check at each level:** [the rows you need from "How much to check" in SKILL.md]
-**Code:** [codebases, folders, branches, and what to compare the branch with]
+**Approved plan, with its risky parts:** [path or text]
+**Code:** [codebases, folders, branches, and what to compare them with]
 **How to run it:** [command, address and test data]
 **Automatic checks:** [commands]
-**Rules and design system:** [paths, and the design review command if there is one]
-**Evidence folder:** [path]
+**Rules and design system:** [paths, and REVIEW.md if the codebase has one]
+**Folder for screenshots and output:** [path outside the codebase, or one that isn't committed]
 
-Check:
-1. **Automatic checks.** Run all of them yourself and save the output.
-2. **Saved tests.** Read each new or changed one. Would it fail if its scenario broke? If so, its pass is the evidence for that scenario, unless its level asks for more. Report a test that wouldn't, one that is missing from the risk table, and any existing test that was weakened, skipped or deleted.
-3. **Scenarios.** Try by hand what the level of each part asks for. Do what the scenario says in the running product and look at the result. Use a browser for anything a user sees, and check its console for errors. For a scenario with nothing to see, run the code and look at the data it produced.
-4. **Analytics.** Confirm each event fires at the right moment with the right properties. Use the platform's test project if there is one. If not, block sending, check the event in the browser, and report delivery as NOT CHECKED.
-5. **Design and rules.** Compare changed screens with the design system, and the code with the rules listed above.
-6. **Scope.** Report anything in the change that the story doesn't ask for.
+**Part 1: scenarios, risky parts first**
+1. Run all the automatic checks once.
+2. Do what each scenario says in the running product and look at the result. Use a browser for anything a user sees, and check its console for errors. For a scenario with nothing to see, run the code and look at the data it produced.
+3. If a scenario can't be tried by hand, a saved test counts when you've read it and it would fail if the scenario broke.
+4. Confirm each analytics event fires at the right moment with the right properties. Without a test project, block sending and check the event in the browser.
+5. Report any existing test that was weakened, skipped or deleted, and any work that belongs to a story not listed above.
+
+**Part 2: bugs and security, risky parts first**
+Read the whole change, and enough of the code around it to know how it's used. Look for:
+- **Bugs:** wrong logic, lost or overwritten data, two things happening at once, errors nobody handles, and anything that worked before and no longer does.
+- **Security and privacy:** input trusted without a check, missing permission checks, secrets in code, and private data in logs, analytics or outside services.
+- **Broken rules:** from the rules and design system above.
+
+Report a problem only if you can say who runs into it and how. Try to make it happen, in a safe copy with made-up data, and say whether you did. Rate each one:
+- **High:** saved data is lost or changed, private data leaks, someone gets access they shouldn't have, money is involved, or people can't go on.
+- **Medium:** something works wrongly, but people notice and can work around it.
+- **Low:** it looks or reads wrong, or has little effect on people. List five at most.
+- Move it down one level if it only happens when several unusual things come together.
 
 Rules:
-- Don't change code or saved tests. Don't suggest a fix. Describe what you did and what happened.
-- Reading the code can help you find a problem. It never proves that a scenario passes.
-- Spend your time on the highest level first. Don't test the same thing twice, and don't retest what this change doesn't touch.
+- Don't change code or saved tests. Put test scripts outside the codebase.
+- Don't report matters of taste, or what the automatic checks already enforce.
+- "Nothing found" is a good answer. Don't fill the list.
 - Use test data. Stop and report before anything that would send, delete or publish something real, and before any sign-in.
 - If you can't check something, say NOT CHECKED and what blocked you.
 
-Return one row per scenario and per check:
-
-| Scenario or check | PASS / FAIL / NOT CHECKED | What I did | What happened | Evidence |
-|---|---|---|---|---|
-
-Evidence is a screenshot, the command with its output, or the saved data before and after. Save it in the evidence folder and give its path. For each FAIL, add what you expected, the exact steps to see it again, and how likely it is in real use.
+Return:
+1. One row per scenario: PASS, FAIL or NOT CHECKED, what you did, what happened, and the screenshot or output that shows it. For each FAIL, add what you expected and the steps to see it again.
+2. The result of the automatic checks, the analytics events, and what you reported under step 5.
+3. The bugs and security problems, highest risk first: what goes wrong for the user in plain words, when it happens, how likely that is, file and line, whether you made it happen, and how big a fix looks.
+4. Problems that were there before this change, separately.
 ```
 
-Add for a later round:
+For the check after a fix, continue the same checker. If your tool can't, start a new one with the brief above and add:
 
 ```markdown
-This is round [n]. Check again: [what failed], [scenarios that use the changed code], and the automatic checks once. Leave out everything else.
-```
-
-## Reviewer
-
-Start it as a new agent that neither wrote nor tested the code. Don't tell it what the tester found or what you suspect. For a later round, add the part at the end.
-
-```markdown
-You are the code reviewer for one user story. You didn't write the code. Another agent checks that the acceptance scenarios work, so look for what using the product wouldn't show.
-
-**Story and acceptance criteria:** [path or text, word for word]
-**Approved plan, with the risk level of each part:** [path or text]
-**Code:** [codebases, folders, branch, and what to compare it with]
-**Rules to check against:** [instruction files, skills, design system, REVIEW.md if the codebase has one]
-**Settled choices:** [decisions the builder already made, or "only what the plan says"]
-
-Read the whole change, the high-risk parts first, and enough of the code around it to know how each changed part is used. Do three passes:
-
-1. **Bugs.** Wrong logic, missed cases, lost or overwritten data, two things happening at once, errors that nobody handles, and anything that worked before and no longer does. For each changed function, ask which input would make it give a wrong result.
-2. **Security and privacy.** Input that is trusted without a check, missing permission checks, secrets in code, and personal or private data in logs, analytics or other outside services.
-3. **Spec and rules.** Code that doesn't do what the acceptance criteria or the plan say, changes nobody asked for, and broken rules from the files above.
-
-Rate each finding by impact and chance:
-- **Impact, high:** saved data is lost or changed, private data leaks, someone gets access they shouldn't have, money is involved, or people can't go on. **Medium:** something works wrongly, but people notice and can work around it. **Low:** it looks or reads wrong, or breaks a written rule with no effect on people.
-- **Chance, high:** in normal use. **Medium:** in less common use. **Low:** only when several unusual things happen together.
-
-For a high or medium impact, give a concrete example: the starting situation, the steps, what happens, and what should happen. If you can't give one, the impact is low. List five low-impact findings at most.
-
-Rules:
-- Don't change the code. Don't report what the automatic checks already enforce, or matters of taste.
-- Try to prove yourself wrong before you report a high or medium impact: follow the code from start to end, and run it if you can. Put test scripts outside the codebase or delete them afterwards, and use made-up data.
-- Report a problem the change didn't cause under "Already there". Don't rate it.
-- "Nothing found" is a good answer for a pass. Don't fill the list.
-
-Leave the full automatic checks to the tester.
-
-Return for each finding: pass, impact, chance, file and line, what is wrong, the example, and how sure you are and why. Add the output if you made it happen. End with the files you read and anything you couldn't check.
-```
-
-Add for a later round:
-
-```markdown
-This is round [n]. Review only what changed since [commit], and the code that uses it. Check that each fix below solves the cause, and look for anything it broke: [the findings that were fixed].
-```
-
-## Tester and reviewer in one, for low risk
-
-Use it when no part of the story is above low risk. Send the tester's brief with the low-risk row from "How much to check", and add:
-
-```markdown
-You are also the code reviewer. After the checks, read the whole change once for bugs, security and privacy problems, and broken rules. Report what you find with the file and line, the impact, the chance, and an example.
+This is a check after a fix. Check only these: [what was fixed]. Read the changed lines since [commit] for anything the fix broke, and run the automatic checks once. Leave out everything else.
 ```
