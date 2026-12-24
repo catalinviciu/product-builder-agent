@@ -20,7 +20,7 @@ export async function runGatedAIAction(opts: {
   requiredSettings: SettingsFieldKey[];
   actionName: string;
   returnEntityId: string;
-  scope: "solution" | "story" | "opportunity";
+  scope: "solution" | "iteration" | "story" | "opportunity";
   buildPrompt: () => string | null;
   openSettingsWithRedirect: (plId: string, redirect: SettingsRedirect) => void;
 }): Promise<boolean> {

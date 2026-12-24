@@ -1009,11 +1009,20 @@
           "title": "Hand off a single story to the agent",
           "stories": [
             {
-              "action": "Click 'Plan & Implement story' in the slide-over footer — if codebase path and design system are configured, copies a story-scoped planning prompt with resolved settings values (no placeholders); otherwise redirects to Settings with a banner listing the missing fields",
+              "action": "Click 'Plan & Implement story' in the slide-over footer — if codebase path and design system are configured, copies a prompt that runs the spec-to-build skill on that story with the product line's settings; otherwise redirects to Settings with a banner listing the missing fields",
               "components": [
                 "StoryDetailSlideOver",
-                "buildPlanImplementStoryPrompt",
+                "buildSpecToBuildPrompt",
                 "runGatedPlanImplement",
+                "ProductLineSettingsView",
+                "Toaster"
+              ]
+            },
+            {
+              "action": "Click 'Plan & Implement' on a slice of the story map to copy the same prompt for that slice's unfinished stories, with the same settings check; the button is gone once every story in the slice is done",
+              "components": [
+                "PattonMap",
+                "buildSpecToBuildPrompt",
                 "ProductLineSettingsView",
                 "Toaster"
               ]
@@ -1702,11 +1711,11 @@
           "title": "Generate solution planning prompt",
           "stories": [
             {
-              "action": "Click 'Plan & implement this solution' on a Solution entity — if codebase path and design system are configured, copies a full planning prompt with resolved values (no placeholders); otherwise redirects to Settings with a banner listing the missing fields",
+              "action": "Click 'Plan & implement this solution' on a Solution entity — once it has an unfinished story with acceptance criteria, copies a prompt that runs the spec-to-build skill and asks which slice to build; until then the action says what is missing. Without a codebase path and design system it redirects to Settings with a banner listing the missing fields",
               "components": [
                 "AIActionsMenu",
                 "EntityView",
-                "buildSolutionPlanningPrompt",
+                "buildSpecToBuildPrompt",
                 "ProductLineSettingsView"
               ]
             }

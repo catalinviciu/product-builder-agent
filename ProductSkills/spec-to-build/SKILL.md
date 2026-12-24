@@ -23,7 +23,7 @@ The spec says what to build. The codebase's own rules say how to write the code.
 # INPUT
 
 - **A story:** the solution and one story.
-- **A slice:** the solution and one slice. Its stories share the same `iteration.label`.
+- **A slice:** the solution and one slice. Its stories share the same `iteration.label`. If the prompt lists the stories, build only those.
 
 If the prompt names only a solution, ask which slice to build. Suggest the first slice with stories that aren't done.
 
@@ -138,6 +138,9 @@ Present the plan and wait. Start building only after the builder approves it. If
 
 1. Work on a branch in each codebase, following its naming and commit rules.
 2. Build in the plan's order. Stories that touch the same files are built one after another. Only work on parts at the same time when their files don't overlap.
+   - Use a cheaper model such as Sonnet for mechanical work, and a stronger one such as Opus for design decisions, difficult bugs and reviewing the result.
+   - Give each helper the files, the pattern to follow and the check to run. Read what it changed before you call it done.
+   - If your tool can't use helpers, do the work yourself.
 3. If the build has to move away from the plan, update the plan and tell the builder why.
 4. If it would change what the spec says, stop and ask. The builder changes the spec first, in Product Agent.
 5. Don't fix unrelated problems you find on the way. List them for the builder.

@@ -316,8 +316,6 @@ export function buildSolutionSpecLoopPrompt(
   return sections.join("\n\n---\n\n");
 }
 
-// ── Solution planning prompt for AI agents ──────────────────────────────
-
 /** Instruction line that points the agent at this product line's design system. */
 function designSystemInstruction(ds: ProductLine["settings"]["designSystem"]): string {
   if (ds.mode === "skill" && ds.skillName) {
@@ -360,95 +358,6 @@ function analyticsPlatformBlock(a: ProductLine["settings"]["analyticsPlatform"])
     `Embed each analytics event as a \`# ${name}: EventName (PropertyName: type)\` comment in the scenario where it fires.`,
     `Mirror the existing ${name} event-tracking conventions in this codebase where present.`,
   ].join("\n");
-}
-
-function storyMapStep(productLineId: string): string | null {
-  const c = getStoryMapConfig(productLineId);
-  if (!c) return null;
-  return `Follow \`ProductSkills/story-map-updater/SKILL.md\` — Story Map JSON: \`${c.jsonPath}\`, Story Map MD: \`${c.mdPath}\`, regenerate with \`${c.generateCommand}\`.`;
-}
-
-export function buildSolutionPlanningPrompt(
-  store: EntityStore,
-  productLine: ProductLine,
-  entityId: string,
-): string {
-  const solution = store[entityId];
-  if (!solution) return "";
-
-  const settings = productLine.settings;
-  const chain = getParentChain(store, entityId);
-  const opportunity = chain.find((e) => e.level === "opportunity");
-  const pathLabels = [...chain.map((e) => LEVEL_META[e.level].label), LEVEL_META[solution.level].label];
-
-  const sections: string[] = [];
-
-  // Context (at the beginning, mirroring the [Product Agent Context] anchor)
-  sections.push([
-    `[Product Agent Context]`,
-    `Product Line: ${productLine.name} (id: ${productLine.id})`,
-    `Path: ${pathLabels.join(" > ")}`,
-    `Entity: "${solution.title}" (${solution.id})`,
-    `Codebase: ${settings.codebasePath} — locate this folder in the working directory before acting on any other path.`,
-    `Data: pa_get_entity("${entityId}")`,
-  ].join("\n"));
-
-  // Opportunity section
-  if (opportunity) {
-    const oppLines: string[] = [
-      `## Opportunity (Why)`,
-      ``,
-      `**"${opportunity.title}"**`,
-    ];
-    if (opportunity.description) oppLines.push(opportunity.description);
-
-    // Persona
-    const persona = opportunity.personaId
-      ? (productLine.personas ?? []).find((p) => p.id === opportunity.personaId)
-      : undefined;
-    if (persona) {
-      oppLines.push(`\n**Persona:** ${persona.name} — ${persona.description}`);
-    }
-
-    const oppBlocks = serializeBlocksToText(opportunity.blocks);
-    if (oppBlocks) oppLines.push(`\n${oppBlocks}`);
-
-    sections.push(oppLines.join("\n"));
-  } else {
-    sections.push(`## Opportunity (Why)\n\n*No parent opportunity found — this solution may be at the top of the tree.*`);
-  }
-
-  // Solution section
-  const solLines: string[] = [
-    `## Solution (What)`,
-    ``,
-    `**"${solution.title}"**`,
-  ];
-  if (solution.description) solLines.push(solution.description);
-
-  const solBlocks = serializeBlocksToText(solution.blocks);
-  if (solBlocks) solLines.push(`\n${solBlocks}`);
-
-  sections.push(solLines.join("\n"));
-
-  // Instructions (parametrized, mirroring the standard plan-and-implement flow)
-  const steps: string[] = [];
-  steps.push(`Plan the implementation of this solution.`);
-  if (settings.storyMap.enabled) {
-    const s = storyMapStep(productLine.id);
-    if (s) steps.push(s);
-  }
-  steps.push(`Ask clarifying questions before proceeding if anything is unclear.`);
-  steps.push(designSystemInstruction(settings.designSystem));
-  steps.push(`Follow existing patterns and conventions in the codebase.`);
-  steps.push(`After the plan is ready, dispatch Sonnet subagents to implement the mechanical work.`);
-  const analytics = analyticsPlatformLabel(settings.analyticsPlatform);
-  if (analytics) {
-    steps.push(`Instrument analytics using ${analytics} (the product line's configured platform).`);
-  }
-  sections.push([`## Instructions`, ``, ...steps.map((s, i) => `${i + 1}. ${s}`)].join("\n"));
-
-  return sections.join("\n\n---\n\n");
 }
 
 export function buildAssumptionTesterPrompt(
@@ -673,75 +582,60 @@ export function buildWriteAcStoryPrompt(
   return anchor ? sections.join("\n\n---\n\n") : sections.slice(1).join("\n\n---\n\n");
 }
 
-// ── Plan & implement story prompt for AI agents ──────────────────────────
+// ── Build prompt for AI agents ───────────────────────────────────────────
 
-export function buildPlanImplementStoryPrompt(
-  store: EntityStore,
-  productLine: ProductLine,
-  solutionId: string,
-  storyId: string,
-  storyTitle: string,
-): string {
-  const solution = store[solutionId];
+/** What to build: one story, the unfinished stories of one slice, or a solution whose slice is still to be picked. */
+export type BuildScope =
+  | { kind: "story"; story: { id: string; title: string } }
+  | { kind: "slice"; label: string; stories: { id: string; title: string }[] }
+  | { kind: "solution" };
+
+/**
+ * One prompt for every build button. It says what to build and with which settings;
+ * how to build it lives in the spec-to-build skill.
+ */
+export function buildSpecToBuildPrompt(productLine: ProductLine, solutionId: string, scope: BuildScope): string {
+  const solution = productLine.entities[solutionId];
   if (!solution) return "";
 
-  const settings = productLine.settings;
-  const chain = getParentChain(store, solutionId);
-  const pathLabels = [...chain.map((e) => LEVEL_META[e.level].label), LEVEL_META[solution.level].label];
-
-  const contextBlock = [
-    `[Product Agent Context]`,
-    `Product Line: ${productLine.name} (id: ${productLine.id})`,
-    `Path: ${pathLabels.join(" > ")}`,
-    `Entity: "${solution.title}" (${solution.id})`,
-    `Codebase: ${settings.codebasePath} — locate this folder in the working directory before acting on any other path.`,
-    `Data: pa_get_story("${solutionId}", "${storyId}")`,
-    `Story: ${storyId} — "${storyTitle}"`,
-  ].join("\n");
-
-  const steps: string[] = [];
-  steps.push(`Read story id ${storyId} from pa_get_story above — read its acceptanceCriteria, context, outOfScope, dependencies, and humanVerification in full before doing anything else`);
-  steps.push(`Plan the implementation of that story`);
-  if (settings.storyMap.enabled) {
-    const s = storyMapStep(productLine.id);
-    if (s) steps.push(s);
-  }
-  steps.push(`Ask clarifying questions before proceeding`);
-  steps.push(designSystemInstruction(settings.designSystem));
-  steps.push(`Follow existing patterns and conventions`);
-  steps.push(`After the plan is ready, dispatch Sonnet subagents to implement the mechanical work`);
-  const analytics = analyticsPlatformLabel(settings.analyticsPlatform);
-  if (analytics) {
-    steps.push(`Instrument analytics using ${analytics} (the product line's configured platform).`);
-  }
-
-  const numberedSteps = steps.map((s, i) => `${i + 1}. ${s}`).join("\n");
-  return `${contextBlock}\n\n${numberedSteps}`;
-}
-
-export function buildPlanImplementIterationPrompt(
-  store: EntityStore,
-  productLineName: string,
-  productLineId: string,
-  solutionId: string,
-  iterationLabel: string,
-  stories: { id: string; title: string }[],
-): string {
-  const anchor = buildEntityAnchor(store, productLineName, solutionId);
-  const storyLines = stories.map((s) => `- ${s.id} — "${s.title}"`).join("\n");
-  const header = anchor
-    ? `${anchor}\nIteration: ${iterationLabel}\nStories:\n${storyLines}`
-    : `Iteration: ${iterationLabel}\nStories:\n${storyLines}`;
-  const smStep = storyMapStep(productLineId);
-  const instructionLines = [
-    `1. Plan the implementation of the stories above`,
+  const { codebasePath, designSystem, analyticsPlatform, storyMap } = productLine.settings;
+  const designSystemLine = designSystem.mode === "skill"
+    ? (designSystem.skillName ? `the \`${designSystem.skillName}\` skill` : "not set")
+    : `the text in this product line's settings, read it with pa_get_product_line("${productLine.id}")`;
+  const settingsLines = [
+    `- Main codebase: ${codebasePath || "not set"}`,
+    `- Design system: ${designSystemLine}`,
+    `- Analytics: ${analyticsPlatformLabel(analyticsPlatform) ?? "not set"}`,
   ];
-  if (smStep) instructionLines.push(`${instructionLines.length + 1}. ${smStep}`);
-  instructionLines.push(`${instructionLines.length + 1}. Ask clarifying questions before proceeding`);
-  instructionLines.push(`${instructionLines.length + 1}. Use the .claude/skills/product-agent-design skill for frontend`);
-  instructionLines.push(`${instructionLines.length + 1}. Follow existing patterns and conventions`);
-  instructionLines.push(`${instructionLines.length + 1}. After plan is ready, dispatch sonnet subagents`);
-  return `${header}\n\n${instructionLines.join("\n")}`;
+  const map = storyMap.enabled ? getStoryMapConfig(productLine.id) : null;
+  if (map) {
+    settingsLines.push(`- Story map: \`${map.jsonPath}\` and \`${map.mdPath}\`, regenerate with \`${map.generateCommand}\``);
+  }
+
+  const buildLines =
+    scope.kind === "story"
+      ? [`Build: story "${scope.story.title}" (${scope.story.id})`]
+      : scope.kind === "slice"
+      ? [
+          `Build: the slice "${scope.label}", with these unfinished stories:`,
+          ...scope.stories.map((s) => `- "${s.title}" (${s.id})`),
+        ]
+      : [`Build: one slice of this solution. Ask me which one.`];
+
+  const data = scope.kind === "story"
+    ? `pa_get_story("${solutionId}", "${scope.story.id}")`
+    : `pa_get_entity("${solutionId}")`;
+
+  return [
+    `Use skill: ProductSkills/spec-to-build/SKILL.md\n(If you can't open it, ask me where the Product Agent folder is.)`,
+    [
+      `Product Line: ${productLine.name} (id: ${productLine.id})`,
+      `Solution: "${solution.title}" (id: ${solutionId})`,
+      ...buildLines,
+    ].join("\n"),
+    [`From settings, confirm with me before planning:`, ...settingsLines].join("\n"),
+    `Data: ${data}`,
+  ].join("\n\n");
 }
 
 // ── WIP briefing prompt for AI agents ────────────────────────────────────

@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { analyticsEmitter } from "@/app/lib/analytics-events";
-import { buildPlanImplementStoryPrompt, buildRefineStoryPrompt, buildWriteAcStoryPrompt } from "@/app/lib/utils";
+import { buildSpecToBuildPrompt, buildRefineStoryPrompt, buildWriteAcStoryPrompt } from "@/app/lib/utils";
 import { runGatedAIAction } from "@/app/lib/ai-action-gate";
 import { isSettingsFieldFilled, type SettingsFieldKey } from "@/app/lib/settings-redirect";
 import { trackEvent } from "@/app/lib/analytics";
@@ -150,7 +150,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       actionName: "Plan & Implement (Stories tab)",
       returnEntityId: solutionId,
       scope: "story",
-      buildPrompt: () => buildPlanImplementStoryPrompt(entityStore, productLine, solutionId, story.id, story.title),
+      buildPrompt: () => buildSpecToBuildPrompt(productLine, solutionId, { kind: "story", story }),
       openSettingsWithRedirect,
     });
     if (copied) {
