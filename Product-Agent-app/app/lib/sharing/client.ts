@@ -32,5 +32,5 @@ export const openFromRepo = (repoUrl: string, productLineId: string) =>
 export const pushToRepo = (productLineId: string, startRepo: boolean) =>
   post<PushReply>("push", { productLineId, startRepo });
 
-export const pullFromRepo = (productLineId: string, replaceChanges: boolean) =>
-  post<PullReply>("pull", { productLineId, replaceChanges });
+export const pullFromRepo = (productLineId: string) =>
+  post<PullReply>("pull", { productLineId });

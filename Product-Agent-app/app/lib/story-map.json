@@ -217,16 +217,15 @@
           "title": "Pull the approved version",
           "stories": [
             {
-              "action": "Replace the local copy of a linked product line with the latest approved version",
+              "action": "Get the latest approved version of a linked product line, with own unsent changes kept",
               "components": [
                 "RepoPanel"
               ]
             },
             {
-              "action": "Decide whether to replace own changes, with a copy of the old version saved first",
+              "action": "See what clashes when two people changed the same thing, with nothing pulled",
               "components": [
-                "RepoPanel",
-                "ConfirmDialog"
+                "RepoPanel"
               ]
             }
           ]

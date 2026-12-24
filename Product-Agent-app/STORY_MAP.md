@@ -56,8 +56,8 @@
 | **Push changes for approval** | Send a linked product line to its repo and open the page where the request is created | `RepoPanel` |
 |  | Confirm the first push to an empty repo, which goes straight to its default branch without approval | `RepoPanel` · `ConfirmDialog` |
 |  | Return to the request page from the app after a push | `RepoPanel` |
-| **Pull the approved version** | Replace the local copy of a linked product line with the latest approved version | `RepoPanel` |
-|  | Decide whether to replace own changes, with a copy of the old version saved first | `RepoPanel` · `ConfirmDialog` |
+| **Pull the approved version** | Get the latest approved version of a linked product line, with own unsent changes kept | `RepoPanel` |
+|  | See what clashes when two people changed the same thing, with nothing pulled | `RepoPanel` |
 
 
 ### Activity 3: Define Personas
