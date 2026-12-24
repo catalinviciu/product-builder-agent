@@ -1,10 +1,15 @@
 "use client";
 
 import React from "react";
-import { ArrowDownToLine, ArrowUpFromLine, ExternalLink, GitBranch, Loader2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, ExternalLink, GitBranch, Loader2, X } from "lucide-react";
 import { requestName, useAppStore, type RepoNote } from "@/app/lib/store";
-import type { SharingInfo } from "@/app/lib/sharing/types";
+import type { ClashBoxState } from "@/app/lib/sharing/clash-memory";
+import { buildClashPrompt } from "@/app/lib/sharing/clash-prompt";
+import { isAboutDeleted } from "@/app/lib/sharing/clashes";
+import { buildSummaryPrompt } from "@/app/lib/sharing/summary-prompt";
+import type { PushedBox, SharingInfo } from "@/app/lib/sharing/types";
 import { cn } from "@/app/lib/utils";
+import { showToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 const FOCUS_CLASS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
@@ -27,6 +32,192 @@ function requestLinkLabel(host: SharingInfo["host"]): string {
   return name;
 }
 
+const NOTE_BOX_CLASS = "flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11px]";
+const LINK_CLASS = cn("cursor-pointer self-start rounded-md text-[11px] underline underline-offset-2", FOCUS_CLASS);
+
+function DismissButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label="Dismiss"
+      className={cn("cursor-pointer shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active transition-colors", FOCUS_CLASS)}
+    >
+      <X size={12} />
+    </button>
+  );
+}
+
+/** Copies a prompt for the coding agent. False when the browser refuses. */
+async function copyPrompt(prompt: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(prompt);
+  } catch {
+    showToast({ message: "The prompt couldn't be copied. Try again.", tone: "error" });
+    return false;
+  }
+  showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
+  return true;
+}
+
+/** What the check found when the product line was opened. */
+function NewerNote({ id }: { id: string }) {
+  const newer = useAppStore((s) => s.newerNotes[id]);
+  // The box about the clashes is about a newer version already
+  const hasClashes = useAppStore((s) => !!s.clashLists[id] && !s.clashLists[id].isHidden);
+  const dismissNewerNote = useAppStore((s) => s.dismissNewerNote);
+  if (!newer || hasClashes) return null;
+  return (
+    <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
+      <p className="min-w-0 flex-1">
+        {newer === "newer"
+          ? "A newer version is approved. Pull it before you start editing."
+          : "Git isn't signed in, so the app can't check for a newer version. Open Git and sign in."}
+      </p>
+      <DismissButton onClick={() => dismissNewerNote(id)} />
+    </div>
+  );
+}
+
+/** What to do after a push: get a summary from the coding agent, then create the request. */
+function PushedNote({ id, name, sharing, busy }: { id: string; name: string; sharing: SharingInfo; busy: boolean }) {
+  const markSummaryPromptCopied = useAppStore((s) => s.markSummaryPromptCopied);
+  const closePushedBox = useAppStore((s) => s.closePushedBox);
+  const { pushed, requestUrl, host } = sharing;
+  if (!pushed) return null;
+
+  const onCopy = async () => {
+    if (await copyPrompt(buildSummaryPrompt({ id, name }, pushed))) markSummaryPromptCopied(id);
+  };
+  const onCreate = () => {
+    window.open(requestUrl, "_blank", "noopener,noreferrer");
+    closePushedBox(id);
+  };
+  return (
+    <PushedBoxNote
+      box={pushed}
+      host={host}
+      busy={busy}
+      onCopy={onCopy}
+      onCreate={requestUrl ? onCreate : undefined}
+      onClose={() => closePushedBox(id)}
+    />
+  );
+}
+
+function pushedTitle({ isNew, changes }: PushedBox): string {
+  if (isNew) return "Pushed: a new product line to approve";
+  if (changes === undefined) return "Pushed: changes to approve";
+  return `Pushed: ${changes === 1 ? "1 change" : `${changes} changes`} to approve`;
+}
+
+interface PushedBoxNoteProps {
+  box: PushedBox;
+  host: SharingInfo["host"];
+  busy: boolean;
+  onCopy: () => void;
+  /** Missing when the page for creating the request isn't known. */
+  onCreate?: () => void;
+  onClose: () => void;
+}
+
+export function PushedBoxNote({ box, host, busy, onCopy, onCreate, onClose }: PushedBoxNoteProps) {
+  const text = box.promptCopied
+    ? box.isSameBranch
+      ? "Prompt copied. If your request is still open, it already has these changes, so paste the new summary there. If not, create a new one."
+      : "Prompt copied. When you have the summary, create the request and paste it there."
+    : "Copy the prompt, and your coding agent shows you what changed and writes a summary for the reviewer.";
+  return (
+    <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div>
+          <p className="font-medium">{pushedTitle(box)}</p>
+          <p className="mt-1">{text}</p>
+        </div>
+        {box.promptCopied ? (
+          <>
+            {onCreate && (
+              <button onClick={onCreate} disabled={busy} className={ACTION_CLASS}>
+                <ExternalLink size={12} />
+                {`Create the ${requestName(host)}`}
+              </button>
+            )}
+            <button onClick={onCopy} className={LINK_CLASS}>Copy the prompt again</button>
+          </>
+        ) : (
+          <button onClick={onCopy} disabled={busy} className={ACTION_CLASS}>
+            <Copy size={12} />
+            Copy prompt
+          </button>
+        )}
+      </div>
+      {box.promptCopied && <DismissButton onClick={onClose} />}
+    </div>
+  );
+}
+
+const clashCount = (count: number) => (count === 1 ? "1 clash" : `${count} clashes`);
+
+/** Clashes of the last Pull. The coding agent gets them through the prompt, so they aren't listed here. */
+function ClashNote({ id, name, busy }: { id: string; name: string; busy: boolean }) {
+  const list = useAppStore((s) => s.clashLists[id]);
+  const finishPull = useAppStore((s) => s.finishPull);
+  const markClashPromptCopied = useAppStore((s) => s.markClashPromptCopied);
+  const hideClashes = useAppStore((s) => s.hideClashes);
+  if (!list || list.isHidden) return null;
+
+  const onCopy = async () => {
+    if (await copyPrompt(buildClashPrompt({ id, name }, list))) markClashPromptCopied(id);
+  };
+
+  return <ClashBox box={list} busy={busy} onCopy={onCopy} onFinish={() => finishPull(id)} onHide={() => hideClashes(id)} />;
+}
+
+interface ClashBoxProps {
+  box: ClashBoxState;
+  busy: boolean;
+  onCopy: () => void;
+  onFinish: () => void;
+  onHide: () => void;
+}
+
+export function ClashBox({ box, busy, onCopy, onFinish, onHide }: ClashBoxProps) {
+  const left = box.clashes.filter((clash) => !clash.isSettled);
+  // There is nothing to settle about a deleted thing, so it doesn't keep the rest open
+  const isDone = left.length < box.clashes.length && left.every(isAboutDeleted);
+  const nothingYet = box.sentBlob ? "Nothing was changed yet." : "Nothing was pulled yet.";
+  const isOne = left.length === 1;
+  const text = isDone
+    ? `${nothingYet} Finish the pull to get the approved version.`
+    : box.promptCopied
+      ? `Prompt copied. When the ${isOne ? "clash is" : "clashes are"} settled, finish the pull.`
+      : `${nothingYet} Copy the prompt, and your coding agent goes through ${isOne ? "it" : "them"} with you.`;
+  return (
+    <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div>
+          <p className="font-medium">{isDone ? (box.clashes.length === 1 ? "The clash is settled" : "All clashes are settled") : `${clashCount(left.length)} to settle`}</p>
+          <p className="mt-1">{text}</p>
+        </div>
+        {box.promptCopied || isDone ? (
+          <>
+            <button onClick={onFinish} disabled={busy} className={ACTION_CLASS}>
+              <Check size={12} />
+              Finish pull
+            </button>
+            <button onClick={onCopy} className={LINK_CLASS}>{box.promptCopied ? "Copy the prompt again" : "Copy prompt"}</button>
+          </>
+        ) : (
+          <button onClick={onCopy} disabled={busy} className={ACTION_CLASS}>
+            <Copy size={12} />
+            Copy prompt
+          </button>
+        )}
+      </div>
+      <DismissButton onClick={onHide} />
+    </div>
+  );
+}
+
 /** Repo, Push and Pull for the product line on screen. Nothing for one without a repo link. */
 export function RepoPanel() {
   const id = useAppStore((s) => s.currentProductLineId);
@@ -37,10 +228,16 @@ export function RepoPanel() {
   const starting = useAppStore((s) => (s.startConfirm?.id === s.currentProductLineId ? s.startConfirm : null));
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
+  const goBack = useAppStore((s) => s.goBack);
   const cancelStart = useAppStore((s) => s.cancelStart);
+  const finishing = useAppStore((s) => (s.finishConfirm?.id === s.currentProductLineId ? s.finishConfirm : null));
+  const finishPull = useAppStore((s) => s.finishPull);
+  const cancelFinish = useAppStore((s) => s.cancelFinish);
   const dismissRepoNote = useAppStore((s) => s.dismissRepoNote);
 
   if (!sharing || name === undefined) return null;
+
+  const unsettled = finishing?.unsettled ?? 0;
 
   return (
     <div className="px-2 mb-3 flex flex-col gap-2">
@@ -63,7 +260,9 @@ export function RepoPanel() {
           {busy === "pull" ? "Pulling" : "Pull"}
         </button>
       </div>
-      {sharing.requestUrl && (
+      <NewerNote id={id} />
+      <PushedNote id={id} name={name} sharing={sharing} busy={!!busy} />
+      {sharing.requestUrl && !sharing.pushed && (
         <a
           href={sharing.requestUrl}
           target="_blank"
@@ -74,29 +273,37 @@ export function RepoPanel() {
           {requestLinkLabel(sharing.host)}
         </a>
       )}
+      {sharing.canGoBack && !sharing.pushed && (
+        <button onClick={() => goBack(id)} disabled={!!busy} className={cn(LINK_CLASS, "disabled:opacity-40 disabled:cursor-not-allowed")}>
+          Go back to the approved version
+        </button>
+      )}
       {note && (
         <div
           role={note.tone === "error" ? "alert" : "status"}
-          className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11px]", NOTE_CLASS[note.tone])}
+          className={cn(NOTE_BOX_CLASS, NOTE_CLASS[note.tone])}
         >
           <div className="min-w-0 flex-1 break-words">
             <p>{note.text}</p>
             {note.path && <p className="mt-1 font-mono break-all">{note.path}</p>}
-            {note.clashes && (
-              <ul className="mt-2 flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-4">
-                {note.clashes.map((clash) => <li key={clash}>{clash}</li>)}
-              </ul>
+            {note.link && (
+              <a href={note.link.url} target="_blank" rel="noopener noreferrer" className={cn(LINK_CLASS, "mt-1 inline-block")}>{note.link.label}</a>
             )}
           </div>
-          <button
-            onClick={() => dismissRepoNote(id)}
-            aria-label="Dismiss"
-            className={cn("cursor-pointer shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active transition-colors", FOCUS_CLASS)}
-          >
-            <X size={12} />
-          </button>
+          <DismissButton onClick={() => dismissRepoNote(id)} />
         </div>
       )}
+      <ClashNote id={id} name={name} busy={!!busy} />
+      <ConfirmDialog
+        open={!!finishing}
+        title={`Keep your version of ${clashCount(unsettled)}?`}
+        message={unsettled === 1
+          ? "1 clash hasn't been settled. If you finish now, it keeps what's in your tree."
+          : `${clashCount(unsettled)} haven't been settled. If you finish now, they keep what's in your tree.`}
+        confirmLabel="Finish pull"
+        onConfirm={() => finishPull(id, true)}
+        onCancel={cancelFinish}
+      />
       <ConfirmDialog
         open={!!starting}
         title="Push without approval?"

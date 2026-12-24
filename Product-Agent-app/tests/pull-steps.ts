@@ -3,7 +3,7 @@
  * imports it runs on its own, with its own temporary folder and Git repo.
  */
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { after, before, beforeEach } from 'node:test';
 // Before any app code, so nothing touches the app's own data
 import { openSandbox, type Sandbox } from './sandbox';
@@ -17,6 +17,8 @@ before(async () => { box = await openSandbox(); });
 after(() => box?.close());
 beforeEach(() => {
   rmSync(box.file('saved-copies'), { recursive: true, force: true });
+  // What earlier tests pushed
+  rmSync(box.file('sharing/sent'), { recursive: true, force: true });
   // The app's own copy of the repo. The empty one it only asks questions with can stay.
   const copies = box.file('sharing/repos');
   for (const name of existsSync(copies) ? readdirSync(copies) : []) {
@@ -47,9 +49,10 @@ function openLocally(mine: ProductLine, url: string, approved: { seq: number; ba
 const sampleAsShared = () => parseSharedFile(serializeSharedFile(sample()), 'shop')!;
 
 /** Both people start from the same approved version. Theirs is approved, mine is only on this computer. */
-export function start(mine: Edit, theirs: Edit | null, url = box.url) {
+export function start(mine: Edit, theirs: Edit | null, url = box.url, before = nothing) {
   box.repo.reset();
   const base = sampleAsShared();
+  before(base);
   const blob = box.repo.approve('shop', serializeSharedFile(base));
   if (theirs) {
     const approved = structuredClone(base);
@@ -59,6 +62,23 @@ export function start(mine: Edit, theirs: Edit | null, url = box.url) {
   const local = structuredClone(base);
   mine(local);
   openLocally(local, url, { seq: 1, base: { blob, hash: localHash(base), seq: 1 } });
+}
+
+/**
+ * An approved version, and a push of mine on top that waits for approval. Leaves the same as `start` and a
+ * real push, without the slow push. open-request.test.ts compares the two.
+ */
+export function startPushed(edit: Edit) {
+  start(edit, null);
+  const [mine, linked, branch] = [store(), links(), 'product-agent/shop-1'];
+  const content = serializeSharedFile(mine);
+  const blob = box.repo.commit(branch, 'shop', content);
+  linked.shop.seq = 2;
+  linked.shop.sent.push({ blob, hash: localHash(mine), seq: 2, branch, isClosed: false });
+  box.writeLinks(linked);
+  mkdirSync(box.file('sharing/sent'), { recursive: true });
+  writeFileSync(box.file('sharing/sent/shop.json'), JSON.stringify({ blob, content }));
+  return branch;
 }
 
 /** The pull fails with this message and changes nothing. */
@@ -107,7 +127,7 @@ export function asIfPushed(edits: Edit[]): string[] {
     const file = serializeSharedFile(store(), hash);
     const branch = `product-agent/shop-${i + 1}`;
     linked.shop.seq = i + 1;
-    linked.shop.sent.push({ blob: box.repo.commit(branch, 'shop', file), hash, seq: i + 1, branch });
+    linked.shop.sent.push({ blob: box.repo.commit(branch, 'shop', file), hash, seq: i + 1, branch, isClosed: false });
     return file;
   });
   box.writeLinks(linked);

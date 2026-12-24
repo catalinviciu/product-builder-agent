@@ -49,15 +49,15 @@ test('without changes of my own, the approved version arrives and no copy is mad
   assert.deepEqual(copies(), []);
 });
 
-test('a clash is named and nothing changes', async () => {
+test('a clash is named, and only a copy is saved', async () => {
   start(title('opp1', 'Mine'), (pl) => { title('opp1', 'Theirs')(pl); title('opp2', 'Also theirs')(pl); });
   const before = box.storeText();
   const reply = await box.pull('shop');
   assert(reply.outcome === 'clashes');
   assert.equal(reply.clashes.length, 1);
-  assert.match(reply.clashes[0], /title/);
+  assert.match(reply.clashes[0].text, /title/);
   assert.equal(box.storeText(), before);
-  assert.deepEqual(copies(), []);
+  assert.equal(copies().length, 1);
 });
 
 test('a damaged approved file changes nothing', async () => {

@@ -193,7 +193,13 @@
           "title": "Push changes for approval",
           "stories": [
             {
-              "action": "Send a linked product line to its repo and open the page where the request is created",
+              "action": "Send a linked product line to its repo and see how many changes need approval",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
+              "action": "Push again while the request waits, so the same request has every change",
               "components": [
                 "RepoPanel"
               ]
@@ -206,7 +212,13 @@
               ]
             },
             {
-              "action": "Return to the request page from the app after a push",
+              "action": "Copy a prompt after a push, so a coding agent shows what changed and writes a summary for the reviewer",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
+              "action": "Create the request from the app once the prompt is copied, and return to its page later",
               "components": [
                 "RepoPanel"
               ]
@@ -217,15 +229,34 @@
           "title": "Pull the approved version",
           "stories": [
             {
+              "action": "See that a newer version is approved when opening a linked product line",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
+              "action": "Go back to the approved version after a decline, with everything changed after the push kept",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
               "action": "Get the latest approved version of a linked product line, with own unsent changes kept",
               "components": [
                 "RepoPanel"
               ]
             },
             {
-              "action": "See what clashes when two people changed the same thing, with nothing pulled",
+              "action": "See how many changes clash when two people changed the same thing, and copy a prompt to settle them with a coding agent",
               "components": [
                 "RepoPanel"
+              ]
+            },
+            {
+              "action": "Finish a pull with clashes, after confirming how many keep the own version",
+              "components": [
+                "RepoPanel",
+                "ConfirmDialog"
               ]
             }
           ]

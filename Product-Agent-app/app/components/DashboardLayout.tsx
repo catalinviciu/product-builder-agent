@@ -38,6 +38,12 @@ export function DashboardLayout() {
     (s) => Boolean(s.productLines[s.currentProductLineId] ?? Object.values(s.productLines)[0])
   );
   const isMobile = useIsMobile();
+  const openLinkedId = useAppStore((s) => (s.isHydrated && s.sharing[s.currentProductLineId] ? s.currentProductLineId : null));
+  const checkForNewer = useAppStore((s) => s.checkForNewer);
+
+  useEffect(() => {
+    if (openLinkedId) void checkForNewer(openLinkedId);
+  }, [openLinkedId, checkForNewer]);
 
   useEffect(() => {
     hydrate().then(() => {

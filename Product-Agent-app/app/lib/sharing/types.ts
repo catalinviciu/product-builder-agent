@@ -1,4 +1,5 @@
 import type { ProductLine, ProductLineStatus } from "@/app/lib/schemas";
+import type { Clash, ListedClash, Returned } from "./clashes";
 import type { RenumberedStory } from "./combine-stories";
 
 /** Which service hosts the repo. "other" when neither the link nor Git's reply tells. */
@@ -20,6 +21,27 @@ export interface SharingInfo {
   revision: number;
   /** Page for creating the request of the last push. Gone once that version is approved. */
   requestUrl?: string;
+  /** The box about the last push. Gone once the request page was opened, the box was closed or that version was approved. */
+  pushed?: PushedBox;
+  /** The last push can still be taken out of the tree, for when its request was declined. */
+  canGoBack?: true;
+}
+
+/** What the last push sent, for the box under Push and for the prompt that sums it up. */
+export interface PushedBox {
+  /** Number of the push, so a click in an old tab doesn't change the box of a newer push. */
+  seq: number;
+  /** Items that differ from the approved version the person started from. Missing when that isn't known. */
+  changes?: number;
+  /** The repo has no approved version yet, so all of it is new. */
+  isNew?: true;
+  /** Full path of the approved version the person started from. Missing when there is none, or it couldn't be read. */
+  approvedFile?: string;
+  /** Full path of the version that was pushed. */
+  pushedFile: string;
+  /** It went to the branch of the push before, where a request can already be open. */
+  isSameBranch?: true;
+  promptCopied?: true;
 }
 
 export type SharingMap = Record<string, SharingInfo>;
@@ -57,7 +79,10 @@ export interface LinkedProductLine {
 }
 
 export type PushReply =
-  | { outcome: "pushed"; sharing: SharingInfo; isFirstPush: boolean }
+  /** `earlier`: someone else changed the branch of the push before, so this one has a new branch. `url` is the old request page. */
+  | { outcome: "pushed"; earlier?: { url?: string }; sharing: SharingInfo }
+  /** The product line is as approved again, and the branch of the waiting request has that now. */
+  | { outcome: "taken-back"; sharing: SharingInfo }
   /** The repo was empty, so this version went straight to its default branch. */
   | { outcome: "started"; branch: string; sharing: SharingInfo }
   /** The repo is empty and nothing was sent. Starting it has to be confirmed first. */
@@ -65,6 +90,19 @@ export type PushReply =
   | { outcome: "nothing-to-send"; sharing: SharingInfo }
   | { outcome: "pull-first"; sharing: SharingInfo };
 
+/** The clashes of a pull, and what the page sends back to finish it. */
+export interface ClashList {
+  /** `isSettled`: listed before, and the person changed their text since. `copyPath`: the saved copy with their original text. */
+  clashes: (Clash & { isSettled?: true; copyPath: string })[];
+  /** Blob id of the approved version they are with. */
+  blob: string;
+  /** Every clash of this pull so far, also those that are gone by now. */
+  listed: ListedClash[];
+  /** Only for going back after a decline: blob id of the push that is taken out. */
+  sentBlob?: string;
+}
+
+/** Of Pull, of going back to the approved version, and of finishing either one with clashes. */
 export type PullReply =
   | ({
       outcome: "pulled";
@@ -73,12 +111,21 @@ export type PullReply =
       copyPath?: string;
       /** The person's new stories that got another number, because the approved version uses theirs. */
       renumbered: RenumberedStory[];
+      /** What one person deleted and is still there, because the other changed it or needs it. */
+      returned: Returned[];
     } & LinkedProductLine)
-  /** Two people changed the same thing. Nothing was changed. */
-  | { outcome: "clashes"; clashes: string[]; sharing: SharingInfo }
+  /** Two people changed the same thing. Nothing was changed, only a copy was saved. */
+  | ({ outcome: "clashes"; sharing: SharingInfo } & ClashList)
+  /** So many clashes would keep the person's version. Nothing was changed. That has to be confirmed first. */
+  | { outcome: "confirm-finish"; unsettled: number; sharing: SharingInfo }
   | { outcome: "up-to-date"; hasOwnChanges: boolean; sharing: SharingInfo }
   | { outcome: "not-approved-yet"; emptyRepo: boolean; sharing: SharingInfo }
-  | { outcome: "removed"; sharing: SharingInfo };
+  | { outcome: "removed"; sharing: SharingInfo }
+  /** Only for going back: the push was approved after all. Nothing was changed. */
+  | { outcome: "approved"; hasNewer: boolean; sharing: SharingInfo };
+
+/** Of the check when a linked product line is opened. */
+export type NewerReply = { outcome: "newer" | "nothing-newer" | "sign-in" };
 
 /** Every /api/sharing/* route answers with this shape. */
 export type SharingApiReply<T> = { ok: true; data: T } | { ok: false; error: string };

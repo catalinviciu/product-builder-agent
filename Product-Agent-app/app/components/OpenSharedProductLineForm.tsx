@@ -62,7 +62,7 @@ export function OpenSharedProductLineForm({ onClose }: { onClose: () => void }) 
     await flushSave();
     const reply = await openFromRepo(repoUrl.trim(), line.id);
     if (reply.ok) {
-      addSharedProductLine(reply.data, found.productLines.length);
+      addSharedProductLine(reply.data);
       onClose();
       return;
     }

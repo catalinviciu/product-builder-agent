@@ -7,7 +7,7 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import type { RepoLink } from "./repo-url";
-import type { SharingInfo, SharingMap } from "./types";
+import type { PushedBox, SharingInfo, SharingMap } from "./types";
 
 const LINKS_FILE = path.join(process.cwd(), "data", "sharing", "links.json");
 const SENT_KEPT = 50;
@@ -23,9 +23,15 @@ export interface Version {
 export interface SentVersion extends Version {
   branch: string;
   requestUrl?: string;
+  /** The box about this push, until it's closed. */
+  box?: PushedBox;
+  /** It had no changes, because the person had undone them. */
+  isEmpty?: true;
+  /** No request waits for this one: it was approved, taken back after a decline, or never needed approval. Older records don't have it. */
+  isClosed?: boolean;
 }
 
-export interface LinkRecord extends Omit<SharingInfo, "requestUrl"> {
+export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | "canGoBack"> {
   seq: number;
   /** The approved version the local copy started from. Null until there is one. */
   base: Version | null;
@@ -57,10 +63,23 @@ export async function writeLinks(links: Links): Promise<void> {
   await fs.rename(tmp, LINKS_FILE);
 }
 
+/** The last push, while its request can still be open. */
+export function waitingPush({ sent, base }: LinkRecord): SentVersion | undefined {
+  const last = sent.at(-1);
+  if (!last || last.seq === base?.seq) return undefined;
+  // Without isClosed: the app then only removed the link of an approved push, and a pull after it moved the base past it
+  const isClosed = last.isClosed ?? (!last.requestUrl && last.seq < (base?.seq ?? 0));
+  return isClosed ? undefined : last;
+}
+
 export function sharingInfo(record: LinkRecord): SharingInfo {
-  const { repoUrl, repoName, webUrl, host, revision, sent } = record;
-  const requestUrl = sent.at(-1)?.requestUrl;
-  return { repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}) };
+  const { repoUrl, repoName, webUrl, host, revision } = record;
+  const last = waitingPush(record);
+  const { requestUrl, box } = last ?? {};
+  return {
+    repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}), ...(box ? { pushed: box } : {}),
+    ...(record.base && last && !last.isEmpty ? { canGoBack: true } : {}),
+  };
 }
 
 export function sharingMap(links: Links, store: object): SharingMap {
@@ -84,7 +103,7 @@ export function advanceBase(record: LinkRecord, history: string[]): boolean {
     if (!match) continue;
     record.base = { blob: match.blob, hash: match.hash, seq: match.seq };
     for (const sent of record.sent) {
-      if (sent.seq <= match.seq) delete sent.requestUrl;
+      if (sent.seq <= match.seq) sent.isClosed = true;
     }
     return true;
   }

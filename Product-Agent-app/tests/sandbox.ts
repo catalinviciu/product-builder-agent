@@ -57,6 +57,10 @@ export async function openSandbox() {
     GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com',
   });
 
+  // On Windows, the `git` on the PATH can be a small program that starts the real one, which is slow
+  const realGit = execFileSync('git', ['--exec-path']).toString().trim();
+  process.env.PATH = `${path.normalize(realGit)}${path.delimiter}${process.env.PATH}`;
+
   const writeStore = (productLine: ProductLine) => writeFileSync(file('store.json'), JSON.stringify({ [productLine.id]: productLine }));
   const writeLinks = (links: object) => writeFileSync(file('sharing/links.json'), JSON.stringify(links));
 
@@ -69,12 +73,12 @@ export async function openSandbox() {
   const { readLinks } = await import('../app/lib/sharing/links');
   assert.deepEqual(Object.keys(await readStore()), [marker], wrongFolder);
   assert.deepEqual(Object.keys(await readLinks()), [marker], wrongFolder);
-  const { pull, push } = await import('../app/lib/sharing/actions');
+  const { changePushedBox, checkNewer, finishPull, goBack, pull, push } = await import('../app/lib/sharing/actions');
 
   const server = await serveRepos(root);
 
   return {
-    file, writeStore, writeLinks, pull, push,
+    file, writeStore, writeLinks, pull, push, finishPull, changePushedBox, checkNewer, goBack,
     url: `http://localhost:${(server.address() as AddressInfo).port}/acme/shop.git`,
     storeText: () => readFileSync(file('store.json'), 'utf-8'),
     /** Everyone else's side of the repo. */
@@ -93,9 +97,10 @@ function openRepo(gitDir: string) {
   const empty = `${gitDir}.empty`;
   cpSync(gitDir, empty, { recursive: true });
   let versions = 0;
-  const commit = (branch: string, id: string, content: string): string => {
+  const commit = (branch: string, id: string, content: string, from = 'main', merging = ''): string => {
     const size = Buffer.byteLength(content);
-    const parent = existsSync(path.join(gitDir, 'refs', 'heads', 'main')) ? 'from refs/heads/main^0\n' : '';
+    const parent = (existsSync(path.join(gitDir, 'refs', 'heads', from)) ? `from refs/heads/${from}^0\n` : '')
+      + (merging ? `merge refs/heads/${merging}^0\n` : '');
     // One Git command for the whole version, because starting Git is slow on Windows
     git(['fast-import', '--quiet'], `commit refs/heads/${branch}\ncommitter Test <test@example.com> ${++versions} +0000\ndata 8\nApproved\n${parent}M 100644 inline product-agent/${id}.json\ndata ${size}\n${content}\n`);
     return createHash('sha1').update(`blob ${size}\0${content}`).digest('hex');
@@ -116,6 +121,17 @@ function openRepo(gitDir: string) {
     approve: (id: string, content: string) => commit('main', id, content),
     /** Adds a version of the file on a branch of its own, on top of what is approved, the way a push does. */
     commit,
+    /** Someone else adds a version of a file to a branch that is there. `merging` brings another branch into its history. */
+    commitOn: (branch: string, id: string, content: string, merging = '') => commit(branch, id, content, branch, merging),
+    /** Approves a branch with a merge commit. Nothing else may have been approved since. */
+    merge: (branch: string) => {
+      const tree = git(['rev-parse', `${branch}^{tree}`]);
+      git(['update-ref', 'refs/heads/main', git(['commit-tree', tree, '-p', 'main', '-p', branch, '-m', 'Merge'])]);
+    },
+    deleteBranch: (branch: string) => { git(['update-ref', '-d', `refs/heads/${branch}`]); },
+    tip: (branch: string) => git(['rev-parse', branch]),
+    /** What a request for this branch shows. */
+    filesChangedOn: (branch: string) => git(['diff', '--name-only', `main...${branch}`]).split('\n'),
     branches: () => git(['for-each-ref', '--format=%(refname:short)', 'refs/heads']).split('\n'),
     read: (branch: string, id: string) => git(['show', `${branch}:product-agent/${id}.json`]),
   };
@@ -126,6 +142,8 @@ function openRepo(gitDir: string) {
  * server programs directly: `git http-backend` does the same, but starts three programs for every request.
  */
 async function serveRepos(root: string): Promise<http.Server> {
+  // What Git answers first in protocol 2: only what the server can do, nothing about the repo. So once is enough.
+  let greeting: Buffer | undefined;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
     const [, repo, action] = /^(\/.+\.git)\/(info\/refs|git-upload-pack|git-receive-pack)$/.exec(url.pathname) ?? [];
@@ -134,12 +152,19 @@ async function serveRepos(root: string): Promise<http.Server> {
     if (service !== 'git-upload-pack' && service !== 'git-receive-pack') return void res.writeHead(404).end();
 
     const protocol = String(req.headers['git-protocol'] ?? '');
+    const isGreeting = listing && service === 'git-upload-pack' && protocol.includes('version=2');
+    res.setHeader('Content-Type', `application/x-${service}-${listing ? 'advertisement' : 'result'}`);
+    if (isGreeting && greeting) return void res.end(greeting);
     const git = spawn('git', [
       service.slice('git-'.length), '--stateless-rpc', ...(listing ? ['--http-backend-info-refs'] : []), path.join(root, repo),
     ], { env: { ...process.env, GIT_PROTOCOL: protocol } });
     git.stdin.on('error', () => {});
     (req.headers['content-encoding'] === 'gzip' ? req.pipe(createGunzip()) : req).pipe(git.stdin);
-    res.setHeader('Content-Type', `application/x-${service}-${listing ? 'advertisement' : 'result'}`);
+    if (isGreeting) {
+      const parts: Buffer[] = [];
+      git.stdout.on('data', (part) => parts.push(part));
+      git.on('close', (code) => { if (code === 0) greeting = Buffer.concat(parts); });
+    }
     // Only the older protocol starts its list with the name of the service
     if (listing && !protocol.includes('version=2')) {
       const line = `# service=${service}\n`;

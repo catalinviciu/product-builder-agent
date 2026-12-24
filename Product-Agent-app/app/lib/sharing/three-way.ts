@@ -19,12 +19,15 @@ export function same(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 }
 
-/** Takes the side that changed. Calls `clash` when both changed it differently, and then keeps theirs. */
-export function pick<T>({ base, mine, theirs }: Three<T>, clash: () => void): T | undefined {
-  if (same(mine, theirs) || same(mine, base)) return theirs;
+/**
+ * Takes the side that changed. Calls `clash` when both changed it differently, and then keeps yours.
+ * One that was listed as a clash before keeps yours too, also when you set it back to the start.
+ */
+export function pick<T>({ base, mine, theirs }: Three<T>, clash: () => void, wasListed = false): T | undefined {
+  if (same(mine, theirs) || (!wasListed && same(mine, base))) return theirs;
   if (same(theirs, base)) return mine;
   clash();
-  return theirs;
+  return mine;
 }
 
 /** Combines two objects field by field, leaving out the fields in `skip`. */
@@ -32,12 +35,13 @@ export function pickFields<T extends object>(
   { base, mine, theirs }: { base: T | undefined; mine: T; theirs: T },
   skip: ReadonlyArray<string>,
   clash: (field: string) => void,
+  wasListed: (field: string) => boolean = () => false,
 ): T {
   const out: Record<string, unknown> = {};
   for (const key of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
     if (skip.includes(key)) continue;
     const field = key as keyof T;
-    const value = pick({ base: base?.[field], mine: mine[field], theirs: theirs[field] }, () => clash(key));
+    const value = pick({ base: base?.[field], mine: mine[field], theirs: theirs[field] }, () => clash(key), wasListed(key));
     if (value !== undefined) out[key] = value;
   }
   return out as T;
@@ -50,26 +54,29 @@ export function combineSet(base: string[], mine: string[], theirs: string[]): st
 }
 
 /** True when the items found in both lists come in the same order. */
-function sameOrder(a: string[], b: string[]): boolean {
+export function sameOrder(a: string[], b: string[]): boolean {
   return same(a.filter((id) => b.includes(id)), b.filter((id) => a.includes(id)));
 }
 
 /**
  * The order of a combined list. A reorder by one person is kept. When both
  * reordered it, theirs stays. Items only the other list has go after the item
- * they followed there, and yours go after theirs in the same spot.
+ * they followed there, and yours go after theirs in the same spot. One that was
+ * put back can be in neither, and then goes where it was at the start.
  */
 export function combineOrder(base: string[], mine: string[], theirs: string[], members: ReadonlySet<string>): string[] {
   const useMine = sameOrder(base, theirs) && !sameOrder(base, mine);
   const [first, second] = useMine ? [mine, theirs] : [theirs, mine];
   const out = first.filter((id) => members.has(id));
-  second.forEach((id, i) => {
-    if (!members.has(id) || out.includes(id)) return;
-    const before = second.slice(0, i).findLast((other) => out.includes(other));
-    let at = before === undefined ? 0 : out.indexOf(before) + 1;
-    while (at < out.length && !second.includes(out[at])) at++;
-    out.splice(at, 0, id);
-  });
+  for (const list of [second, base]) {
+    list.forEach((id, i) => {
+      if (!members.has(id) || out.includes(id)) return;
+      const before = list.slice(0, i).findLast((other) => out.includes(other));
+      let at = before === undefined ? 0 : out.indexOf(before) + 1;
+      while (at < out.length && !list.includes(out[at])) at++;
+      out.splice(at, 0, id);
+    });
+  }
   return out;
 }
 

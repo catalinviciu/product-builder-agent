@@ -6,17 +6,24 @@ import fs from "fs/promises";
 import path from "path";
 import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/storeAccess";
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
-import { BrokenTreeError, combine } from "./combine";
+import type { ListedClash } from "./clashes";
+import { BrokenTreeError } from "./combine";
+import type { RenumberedStory } from "./combine-stories";
+import { countChanges } from "./count-changes";
 import { SharingError } from "./errors";
-import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links, type Version } from "./links";
+import {
+  advanceBase, newLinkRecord, readLinks, sharingInfo, waitingPush, writeLinks, type LinkRecord, type Links, type SentVersion, type Version,
+} from "./links";
 import { shareInFlight } from "./locks";
 import {
   approvedBlob, approvedHistory, commitFile, listSharedFiles, pushBranch, readBlob,
-  readDefaultBranch, sharedPath, syncRepo, withRepoLock, writeBlob, type RepoCopy,
+  readDefaultBranch, readPushedBranch, sharedPath, syncRepo, withCheckedRepo, withRepoLock, writeBlob, type PushedBranch, type RepoCopy,
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
+import { carryForward, readSentFile, withPulledNumbers, writeCompared, writeSent } from "./sent";
+import { newList, settle, type Settled, type ShownList, type Versions } from "./settle";
 import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
-import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
+import type { FindReply, LinkedProductLine, NewerReply, PullReply, PushedBox, PushReply, RepoHost, SharingInfo } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
 const ALREADY_HERE = "This product line is already in the app.";
@@ -136,15 +143,65 @@ interface Approved {
 async function readApproved(link: RepoLink, id: string): Promise<Approved> {
   const copy = await syncRepo(link);
   const blob = await approvedBlob(copy, id);
-  const history = await approvedHistory(copy, id);
+  const history = await approvedHistory(copy, sharedPath(id));
   const record = await updateRecord(id, (r) => advanceBase(r, history));
-  return { copy, record, blob, history };
+  const approved = { copy, record, blob, history };
+  const own = await ownVersion(approved, id);
+  if (!own) return approved;
+  return { ...approved, record: await updateRecord(id, (r) => startFrom(r, own)) };
+}
+
+/**
+ * The newest approved version, when it is the last push with only what was pulled since. Git gives that
+ * another blob id than the push had, so `advanceBase` doesn't know it.
+ */
+async function ownVersion(approved: Approved, id: string): Promise<Omit<Version, "seq"> | null> {
+  const { copy, record, blob } = approved;
+  const last = waitingPush(record);
+  if (!last || blob === null || !isNewer(approved)) return null;
+  const [sent, newest] = [await readSent(copy, last, id), await readStart(copy, { blob }, id)];
+  if (!sent || !newest) return null;
+  const hash = localHash(newest);
+  return hash === localHash(sent) ? { blob, hash } : null;
+}
+
+/** The last push was approved, so the tree starts from there now. */
+function startFrom(record: LinkRecord, version: Omit<Version, "seq">): void {
+  record.seq += 1;
+  record.base = { ...version, seq: record.seq };
+  record.sent.at(-1)!.isClosed = true;
+}
+
+/** What the last push sent, with what was pulled since. Null when it can't be read. */
+async function readSent(copy: RepoCopy, last: SentVersion, id: string): Promise<ProductLine | null> {
+  return (await readSentFile(id, last.blob)) ?? readStart(copy, last, id);
 }
 
 const isNewer = ({ record, blob }: Approved) => blob !== null && blob !== record.base?.blob;
 
 async function linkOf(id: string): Promise<RepoLink> {
   return parseRepoUrl(linkedRecord(await readLinks(), id).repoUrl);
+}
+
+/** For when a product line is opened. Only looks: it writes nothing, and a push or pull never waits for it. */
+export async function checkNewer(productLineId: unknown): Promise<NewerReply> {
+  const id = String(productLineId);
+  return shareInFlight(`newer:${id}`, async () => {
+    const link = await linkOf(id);
+    try {
+      return await withCheckedRepo(link, async (copy) => {
+        const [blob, history] = [await approvedBlob(copy, id), await approvedHistory(copy, sharedPath(id))];
+        const record = linkedRecord(await readLinks(), id);
+        advanceBase(record, history);
+        const approved = { copy, record, blob, history };
+        const hasNewer = isNewer(approved) && !(await ownVersion(approved, id));
+        return { outcome: hasNewer ? "newer" : "nothing-newer" };
+      });
+    } catch (err) {
+      if (err instanceof SharingError && err.signIn) return { outcome: "sign-in" };
+      throw err;
+    }
+  });
 }
 
 /** `startRepo` allows a push without approval, and only into a repo that is still empty. */
@@ -168,22 +225,86 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
     return startEmptyRepo(copy, record, pl, hash);
   }
   if (isNewer(approved)) return { outcome: "pull-first", sharing: sharingInfo(record) };
-  if (approved.blob !== null && hash === record.base?.hash) {
-    return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
-  }
+  const isApproved = approved.blob !== null && hash === record.base?.hash;
+  const last = waitingPush(record);
+  if (isApproved && (!last || last.isEmpty)) return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
+  const earlier = last ? await earlierBranch(approved, last, id) : "gone";
+  const same = typeof earlier === "object" ? earlier : null;
+  // The waiting request still has what the person undid, so it gets the approved version. A new one would be empty.
+  if (isApproved && !same) return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
 
   const blob = await writeBlob(copy, serializeSharedFile(pl, record.base ? undefined : hash));
-  const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
-  const branch = newBranchName(record, id);
+  const commit = await commitFile(copy, sharedPath(id), blob, pl.name, same?.parents);
+  const branch = same ? last!.branch : newBranchName(record, id);
   const printed = await pushBranch(copy, commit, branch);
-  const { host, requestUrl } = requestPage(link, copy.branch, branch, pl.name, printed);
+  const page = requestPage(link, copy.branch, branch, pl.name, printed);
+  // Some servers name the page only for a new branch
+  const { host, requestUrl } = same && !page.requestUrl ? { host: record.host, requestUrl: last!.requestUrl } : page;
 
+  const compared = isApproved ? null : await compareWithApproved(copy, approved.blob, normalizedCopy(pl));
   const updated = await updateRecord(id, (r) => {
     r.seq += 1;
     r.host = host;
-    r.sent.push({ blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}) });
+    const box = compared && { seq: r.seq, ...compared, ...(same ? { isSameBranch: true as const } : {}) };
+    r.sent.push({
+      blob, hash, seq: r.seq, branch, isClosed: false, ...(requestUrl ? { requestUrl } : {}), ...(box ? { box } : {}), ...(isApproved ? { isEmpty: true } : {}),
+    });
   });
-  return { outcome: "pushed", sharing: sharingInfo(updated), isFirstPush: approved.blob === null };
+  // Without this file, going back reads the version from the app's copy of the repo
+  await writeSent(blob, pl).catch((err) => console.error("[sharing] sent version", err));
+  if (isApproved) return { outcome: "taken-back", sharing: sharingInfo(updated) };
+  return { outcome: "pushed", ...(earlier === "changed" ? { earlier: { url: last?.requestUrl } } : {}), sharing: sharingInfo(updated) };
+}
+
+/**
+ * The branch of the waiting push, when the next push can go on top of it. Only when it holds what this
+ * computer sent and nothing else, because the next push replaces everything on it.
+ */
+async function earlierBranch({ copy, history }: Approved, last: SentVersion, id: string): Promise<PushedBranch | "gone" | "changed"> {
+  // Never the approved version itself
+  if (last.branch === copy.branch) return "gone";
+  const branch = await readPushedBranch(copy, last.branch);
+  if (!branch || branch.isMerged) return "gone";
+  const { files } = branch;
+  if (files.length === 0) return last.isEmpty ? branch : "changed";
+  const isOurs = files.length === 1 && files[0].path === sharedPath(id);
+  if (isOurs && files[0].blob === last.blob) return branch;
+  // After a squash merge the branch doesn't look merged, but every file on it was approved as it is there
+  let allApproved = true;
+  for (const { path: file, blob } of files) {
+    allApproved = (file === sharedPath(id) ? history : await approvedHistory(copy, file)).includes(blob);
+    if (!allApproved) break;
+  }
+  if (allApproved) return "gone";
+  if (!isOurs) return "changed";
+  // Someone can have updated the branch with the approved version, which the person has pulled by now
+  const [there, sent] = [await readStart(copy, files[0], id), await readSent(copy, last, id)];
+  return there && sent && localHash(there) === localHash(sent) ? branch : "changed";
+}
+
+/** What the box about a push says. The push is done by now, so without the files there is only no box. */
+async function compareWithApproved(copy: RepoCopy, approvedBlob: string | null, pushed: ProductLine): Promise<Omit<PushedBox, "seq"> | null> {
+  const approved = approvedBlob === null ? null : await readStart(copy, { blob: approvedBlob }, pushed.id);
+  try {
+    return {
+      ...(approvedBlob === null ? { isNew: true as const } : approved ? { changes: countChanges(approved, pushed) } : {}),
+      ...(await writeCompared(approved, pushed)),
+    };
+  } catch (err) {
+    console.error("[sharing] files to compare", err);
+    return null;
+  }
+}
+
+/** The person copied the prompt about a push, or is done with its box. */
+export async function changePushedBox(productLineId: unknown, seq: unknown, change: unknown): Promise<{ sharing: SharingInfo }> {
+  const record = await updateRecord(String(productLineId), ({ sent }) => {
+    const last = sent.at(-1);
+    if (!last?.box || last.seq !== seq) return false;
+    if (change === "copied") last.box.promptCopied = true;
+    else delete last.box;
+  });
+  return { sharing: sharingInfo(record) };
 }
 
 /** Puts the first version on the default branch. There is nothing to approve it against yet. */
@@ -196,7 +317,7 @@ async function startEmptyRepo(copy: RepoCopy, record: LinkRecord, pl: ProductLin
   await updateRecord(id, (r) => {
     r.seq += 1;
     // The repo is still empty, so nothing sent earlier ever arrived
-    r.sent = [{ blob, hash, seq: r.seq, branch }];
+    r.sent = [{ blob, hash, seq: r.seq, branch, isClosed: true }];
   });
   try {
     // Git refuses this when the branch exists by now, so it never replaces anything
@@ -248,15 +369,55 @@ function requestPage(link: RepoLink, target: string, branch: string, title: stri
   return { host, requestUrl };
 }
 
-export async function pull(productLineId: unknown): Promise<PullReply> {
+/** `shown` is the list the page still has, if any. What was settled in it stays settled. */
+export async function pull(productLineId: unknown, shown?: unknown): Promise<PullReply> {
   const id = String(productLineId);
+  const list = shown == null ? undefined : readShownList(shown);
   return shareInFlight(`pull:${id}`, async () => {
     const link = await linkOf(id);
-    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id)));
+    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, list)));
   });
 }
 
-async function runPull(link: RepoLink, id: string): Promise<PullReply> {
+/** After a decline: takes what the last push sent out of the tree, and keeps what the person changed since. */
+export async function goBack(productLineId: unknown, shown?: unknown): Promise<PullReply> {
+  const id = String(productLineId);
+  const list = shown == null ? undefined : readShownList(shown);
+  return shareInFlight(`back:${id}`, async () => {
+    const link = await linkOf(id);
+    return failingWith("Going back failed.", () => withRepoLock(link, () => runGoBack(link, id, list)));
+  });
+}
+
+/**
+ * Pulls, or goes back, although there were clashes: they keep what the person has now.
+ * `confirmed` is true once they agreed to that for the ones that aren't settled.
+ */
+export async function finishPull(productLineId: unknown, shown: unknown, confirmed: boolean): Promise<PullReply> {
+  const id = String(productLineId);
+  const list = readShownList(shown);
+  return shareInFlight(`finish:${id}:${confirmed}:${list.sentBlob}`, async () => {
+    const link = await linkOf(id);
+    if (list.sentBlob) {
+      return failingWith("Going back failed.", () => withRepoLock(link, () => runGoBack(link, id, list, { confirmed })));
+    }
+    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, list, { confirmed })));
+  });
+}
+
+function readShownList(shown: unknown): ShownList {
+  const { blob, listed, sentBlob } = (shown ?? {}) as Partial<ShownList>;
+  const isBlob = (x: unknown) => /^[0-9a-f]{40,64}$/.test(String(x));
+  const isText = (x: unknown) => typeof x === "string";
+  const isListed = (x: ListedClash | null) =>
+    isText(x?.key) && isText(x?.copyPath) && [x?.mineHash, x?.theirsHash].every((hash) => hash === undefined || isText(hash));
+  if (!isBlob(blob) || (sentBlob !== undefined && !isBlob(sentBlob)) || !Array.isArray(listed) || !listed.every(isListed)) {
+    throw new SharingError("The list of clashes couldn't be read. Pull again to get a new one.");
+  }
+  return { blob: String(blob), listed, ...(sentBlob ? { sentBlob } : {}) };
+}
+
+async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { confirmed: boolean }): Promise<PullReply> {
   const approved = await readApproved(link, id);
   const { copy, record, blob, history } = approved;
   const sharing = sharingInfo(record);
@@ -269,20 +430,109 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
     return { outcome: "up-to-date", hasOwnChanges: localHash(pl) !== record.base?.hash, sharing };
   }
 
-  const incoming = parseSharedFile(await readBlob(copy, blob), id);
-  if (!incoming) throw new SharingError("The approved file is damaged, so nothing was replaced.");
+  const incoming = await readIncoming(copy, blob, id);
   const startVersion = await findStart(copy, record, history);
   const start = await readStart(copy, startVersion, id);
 
+  const incomingThen = await readIncomingThen(copy, list, { blob, incoming, start }, id);
+
+  const last = waitingPush(record);
+  const sent = last && (await readSent(copy, last, id));
+
+  return bringIn(id, { start, incoming, blob, incomingThen }, list, finish, {
+    // Undoing everything since an older approved version is a change too, when a later push was approved
+    // So is setting every clash back to the start
+    hasOwnChanges: (current, latest) =>
+      startVersion !== record.base || localHash(current) !== latest.base?.hash || !!list?.listed.length,
+    noteSent: async (latest, pulled, renumbered) => {
+      if (last && sent) await bringSentAlong(last, sent, { start, startVersion, incoming, pulled, renumbered }, latest);
+    },
+  });
+}
+
+/** The same steps as a pull, but from what was pushed instead of from the approved version the person had. */
+async function runGoBack(link: RepoLink, id: string, list?: ShownList, finish?: { confirmed: boolean }): Promise<PullReply> {
+  if (!sharingInfo(linkedRecord(await readLinks(), id)).canGoBack) {
+    throw new SharingError("There's no declined push to take out of your tree anymore. Reload the page.");
+  }
+  const approved = await readApproved(link, id);
+  const { copy, record, blob, history } = approved;
+  const sharing = sharingInfo(record);
+  if (blob === null) return { outcome: "removed", sharing };
+  const last = waitingPush(record);
+  if (!last) return { outcome: "approved", hasNewer: isNewer(approved), sharing };
+  if (finish && list?.sentBlob !== last.blob) {
+    throw new SharingError("You pushed again after this list of clashes was made. Go back again to get a new one.");
+  }
+
+  const sent = await readSent(copy, last, id);
+  if (!sent) throw new SharingError("The version you pushed couldn't be read, so nothing was changed.");
+  const incoming = await readIncoming(copy, blob, id);
+  if (isNewer(approved) && (await wasApproved(copy, record, history, { last, sent, incoming }, id))) {
+    const closed = await updateRecord(id, (r) => { r.sent.at(-1)!.isClosed = true; });
+    return { outcome: "approved", hasNewer: true, sharing: sharingInfo(closed) };
+  }
+
+  const shown = list?.sentBlob === last.blob ? list : undefined;
+  const incomingThen = await readIncomingThen(copy, shown, { blob, incoming, start: sent }, id);
+  const reply = await bringIn(id, { start: sent, incoming, blob, incomingThen }, shown, finish, {
+    // Always saves a copy: the declined changes are only in there from now on
+    hasOwnChanges: () => true,
+    noteSent: async (latest) => { latest.sent.at(-1)!.isClosed = true; },
+  });
+  return reply.outcome === "clashes" ? { ...reply, sentBlob: last.blob } : reply;
+}
+
+/** Whether a newer approved version has everything that was sent, although it isn't the file that was sent. */
+async function wasApproved(
+  copy: RepoCopy, record: LinkRecord, history: string[],
+  { last, sent, incoming }: { last: SentVersion; sent: ProductLine; incoming: ProductLine }, id: string,
+): Promise<boolean> {
+  const startVersion = await findStart(copy, record, history);
+  if (startVersion?.blob === last.blob) return true;
+  const start = await readStart(copy, startVersion, id);
+  const carried = start && carryForward(start, sent, incoming);
+  return !!carried && localHash(carried) === localHash(incoming);
+}
+
+async function readIncoming(copy: RepoCopy, blob: string, id: string): Promise<ProductLine> {
+  const incoming = parseSharedFile(await readBlob(copy, blob), id);
+  if (!incoming) throw new SharingError("The approved file is damaged, so nothing was replaced.");
+  return incoming;
+}
+
+/** The approved version the list was made with. When it can't be read, everything they changed counts as changed since. */
+async function readIncomingThen(
+  copy: RepoCopy, list: ShownList | undefined,
+  { blob, incoming, start }: { blob: string; incoming: ProductLine; start: ProductLine | null }, id: string,
+): Promise<ProductLine> {
+  return !list || list.blob === blob ? incoming : (await readStart(copy, list, id)) ?? start ?? incoming;
+}
+
+interface BringInSteps {
+  /** Whether the person has anything that isn't in the approved version. Without that, it just replaces theirs. */
+  hasOwnChanges: (current: ProductLine, record: LinkRecord) => boolean;
+  /** Updates what is known about the last push, once the product line is replaced. */
+  noteSent: (record: LinkRecord, pulled: ProductLine, renumbered: RenumberedStory[]) => Promise<void>;
+}
+
+/** Combines the tree with the approved version and saves the result, or says what has to be settled first. */
+async function bringIn(
+  id: string, { start, incoming, blob, incomingThen }: Omit<Versions, "start" | "mine"> & { start: ProductLine | null },
+  list: ShownList | undefined, finish: { confirmed: boolean } | undefined, steps: BringInSteps,
+): Promise<PullReply> {
   return withStoreLock(async (store): Promise<PullReply> => {
     const current = productLineIn(store, id);
     const links = await readLinks();
     const latest = linkedRecord(links, id);
-    // Undoing everything since an older approved version is a change too, when a later push was approved
-    const hasOwnChanges = startVersion !== record.base || localHash(current) !== latest.base?.hash;
-    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming) : null;
-    if (result && !result.ok) return { outcome: "clashes", clashes: result.clashes, sharing: sharingInfo(latest) };
+    const hasOwnChanges = steps.hasOwnChanges(current, latest);
+    const settled = hasOwnChanges ? settleOrFail({ start, mine: normalizedCopy(current), incoming, blob, incomingThen }, list, finish) : null;
+    if (settled?.outcome === "clashes") {
+      return { outcome: "clashes", ...(await newList(settled.clashes, list, copyFor(current))), blob, sharing: sharingInfo(latest) };
+    }
+    if (settled?.outcome === "confirm-finish") return { ...settled, sharing: sharingInfo(latest) };
 
+    const result = settled?.result;
     const pulled = result?.productLine ?? incoming;
     pulled.settings = current.settings ?? incoming.settings;
     pulled.codePath = current.codePath ?? "";
@@ -292,6 +542,7 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
     store[id] = pulled;
     // The store goes first: a base that runs ahead of the content could push old content over the approved one
     await writeStore(store);
+    await steps.noteSent(latest, pulled, result?.renumbered ?? []);
     latest.seq += 1;
     latest.revision += 1;
     latest.base = { blob, hash: localHash(incoming), seq: latest.seq };
@@ -301,10 +552,40 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
       keptChanges,
       ...(copyPath ? { copyPath } : {}),
       renumbered: result?.renumbered ?? [],
+      returned: result?.returned ?? [],
       productLine: pulled,
       sharing: sharingInfo(latest),
     };
   });
+}
+
+interface Pulled {
+  start: ProductLine | null;
+  startVersion: Version | undefined;
+  incoming: ProductLine;
+  pulled: ProductLine;
+  renumbered: RenumberedStory[];
+}
+
+/**
+ * The request of the last push can still be waiting. What it sent gets the approved version too, so going back
+ * later doesn't take what was pulled for an edit of the person. Notes it when that shows it was approved.
+ */
+async function bringSentAlong(
+  last: SentVersion, sent: ProductLine, { start, startVersion, incoming, pulled, renumbered }: Pulled, record: LinkRecord,
+): Promise<void> {
+  // It had nothing of the person's own to go back from
+  if (last.isEmpty) return;
+  try {
+    const carried = start && carryForward(start, withPulledNumbers(sent, pulled, renumbered), incoming);
+    // Either the approved version is that push with an edit, or it has everything that was sent
+    if (startVersion?.blob === last.blob || (carried && localHash(carried) === localHash(incoming))) {
+      record.sent.at(-1)!.isClosed = true;
+    } else if (carried) await writeSent(last.blob, carried);
+  } catch (err) {
+    // The pull itself is done
+    console.error("[sharing] sent version", err);
+  }
 }
 
 /**
@@ -327,7 +608,7 @@ async function findStart(copy: RepoCopy, { base, sent }: LinkRecord, history: st
 }
 
 /** Null when it can't be read, which only matters if the person changed something. */
-async function readStart(copy: RepoCopy, start: Version | undefined, id: string): Promise<ProductLine | null> {
+async function readStart(copy: RepoCopy, start: Pick<Version, "blob"> | undefined, id: string): Promise<ProductLine | null> {
   if (!start) return null;
   try {
     return parseSharedFile(await readBlob(copy, start.blob), id);
@@ -337,10 +618,17 @@ async function readStart(copy: RepoCopy, start: Version | undefined, id: string)
   }
 }
 
-function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: ProductLine) {
+/** The copy an earlier list has, or a new one when it's gone. */
+const copyFor = (current: ProductLine) => async (earlier: string | undefined): Promise<string> => {
+  const isThere = !!earlier && (await fs.access(earlier).then(() => true, () => false));
+  return isThere ? earlier : path.join(process.cwd(), await saveCopy(current));
+};
+
+function settleOrFail(versions: Omit<Versions, "start"> & { start: ProductLine | null }, list?: ShownList, finish?: { confirmed: boolean }): Settled {
+  const { start } = versions;
   if (!start) throw new SharingError("The version you started from couldn't be read, so nothing was changed.");
   try {
-    return combine(start, mine, theirs);
+    return settle({ ...versions, start }, list, finish);
   } catch (err) {
     if (!(err instanceof BrokenTreeError)) throw err;
     console.error("[sharing] combine", err);
@@ -348,12 +636,19 @@ function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: Pro
   }
 }
 
+/** Saves the product line next to the store. When the latest copy has the same content, that one is enough. */
 async function saveCopy(pl: ProductLine): Promise<string> {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const copyPath = `${SAVED_COPIES}/${pl.id}-${stamp}.json`;
+  const folder = path.join(process.cwd(), SAVED_COPIES);
+  const content = JSON.stringify(pl, null, 2);
   try {
-    await fs.mkdir(path.join(process.cwd(), SAVED_COPIES), { recursive: true });
-    await fs.writeFile(path.join(process.cwd(), copyPath), JSON.stringify(pl, null, 2), { flag: "wx" });
+    await fs.mkdir(folder, { recursive: true });
+    // Another id can start with this one, so what follows has to be a time
+    const isCopy = (name: string) => name.startsWith(`${pl.id}-`) && /^\d{4}-\d\d-\d\dT[\d-]+Z\.json$/.test(name.slice(pl.id.length + 1));
+    const latest = (await fs.readdir(folder)).filter(isCopy).sort().at(-1);
+    if (latest && (await fs.readFile(path.join(folder, latest), "utf-8")) === content) return `${SAVED_COPIES}/${latest}`;
+    await fs.writeFile(path.join(process.cwd(), copyPath), content, { flag: "wx" });
   } catch {
     throw new SharingError("The copy of your version could not be saved, so nothing was changed.");
   }

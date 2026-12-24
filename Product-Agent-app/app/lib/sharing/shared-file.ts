@@ -69,8 +69,13 @@ function canonical(value: unknown): unknown {
 export function localHash(pl: ProductLine): string {
   const content = sharedContent(pl);
   for (const entity of Object.values(content.entities)) delete entity.statusHistory;
+  return hashOf(content);
+}
+
+/** The same for the same data, whatever the order of its keys. */
+export function hashOf(value: unknown): string {
   // Through JSON first, so undefined values disappear as they do on disk
-  const plain = JSON.parse(JSON.stringify(content));
+  const plain = JSON.parse(JSON.stringify(value) ?? "null");
   return createHash("sha256").update(JSON.stringify(canonical(plain))).digest("hex");
 }
 
