@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import {
@@ -30,7 +30,9 @@ function EntityLink({ entityId, children }: { entityId: string; children: React.
   );
 }
 
-export function MarkdownBlock({ content, className }: { content: string; className?: string }) {
+export function MarkdownBlock({ content, className, components }: {
+  content: string; className?: string; components?: Components;
+}) {
   if (!content) return null;
   return (
     <article className={cn(`max-w-none text-[length:var(--text-body)] leading-[var(--text-body-leading)] text-foreground/80
@@ -52,6 +54,7 @@ export function MarkdownBlock({ content, className }: { content: string; classNa
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkBreaks]}
         components={{
+          ...components,
           a: ({ href, children }) => {
             if (href?.startsWith(ENTITY_LINK_PREFIX)) {
               return <EntityLink entityId={href.slice(ENTITY_LINK_PREFIX.length)}>{children}</EntityLink>;
