@@ -59,18 +59,19 @@ Return:
 
 ## Coder: fix brief
 
-Use it for failed scenarios, and for the bugs and security problems the builder chose. Send it to the same coder if your tool can continue an agent. If it can't, start a new one with the first brief, the list of what was changed so far, and this.
+Use it for failed scenarios, high-risk problems, and the medium and low-risk ones the builder chose. Send it to the same coder if your tool can continue an agent. If it can't, start a new one with the first brief, the list of what was changed so far, and this.
 
 ```markdown
 Fix the problems below and nothing else. The acceptance criteria haven't changed.
 
 **[Story] - [scenario or problem]**
 - Expected: [from the acceptance criteria, or what should happen]
-- What happened: [the checker's words]
+- What happened: [the checker's words, or "not seen happening" and how it could]
 - How to see it: [steps, data, page or command]
 
 [repeat for each]
 
+- If a problem is marked "not seen happening", make it happen first, in a safe copy with made-up data. If you can't, change nothing for it and say what you tried.
 - Find the cause before you change anything. Fix the cause, not only the example above.
 - If a saved test should have caught this, add or correct it. Confirm it fails without your fix.
 - Try again the scenarios that use the code you changed.
