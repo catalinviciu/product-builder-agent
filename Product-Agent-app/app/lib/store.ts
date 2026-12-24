@@ -26,7 +26,7 @@ import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
-import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo } from "./sharing/client";
+import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, shareInRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
   type LinkedProductLine,
@@ -86,6 +86,8 @@ export interface AppStore {
   /** Closes the box about the last push. The link for creating the request stays. */
   closePushedBox: (id: string) => void;
   addSharedProductLine: (linked: LinkedProductLine) => void;
+  /** Links a product line that is already here, then starts its first push. Returns why it wasn't linked, or null. */
+  shareProductLine: (id: string, repoUrl: string) => Promise<string | null>;
 
   // UI state
   currentProductLineId: string;
@@ -738,6 +740,17 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     get().switchProductLine(productLine.id);
     set({ settingsOpen: false, settingsRedirect: null });
     tabChannel?.postMessage("linked-changed");
+  },
+
+  shareProductLine: async (id, repoUrl) => {
+    if (!(await saveEverything())) return "Your latest edit couldn't be saved, so nothing was linked.";
+    const reply = await shareInRepo(repoUrl, id);
+    if (!reply.ok) return reply.error;
+    serverEpoch++;
+    set((draft) => { draft.sharing[id] = reply.data.sharing; });
+    tabChannel?.postMessage("linked-changed");
+    void get().pushProductLine(id);
+    return null;
   },
 
   currentProductLineId: DEFAULT_PRODUCT_LINE_ID,
