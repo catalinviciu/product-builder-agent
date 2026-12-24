@@ -274,7 +274,7 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
     const links = await readLinks();
     const latest = linkedRecord(links, id);
     const hasOwnChanges = localHash(current) !== latest.base?.hash;
-    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming) : null;
+    const result = null as ReturnType<typeof combineOrFail> | null;
     if (result && !result.ok) return { outcome: "clashes", clashes: result.clashes, sharing: sharingInfo(latest) };
 
     const pulled = result?.productLine ?? incoming;
