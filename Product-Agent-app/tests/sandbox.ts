@@ -57,6 +57,10 @@ export async function openSandbox() {
     GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@example.com',
   });
 
+  // On Windows, the `git` on the PATH can be a small program that starts the real one, which is slow
+  const realGit = execFileSync('git', ['--exec-path']).toString().trim();
+  process.env.PATH = `${path.normalize(realGit)}${path.delimiter}${process.env.PATH}`;
+
   const writeStore = (productLine: ProductLine) => writeFileSync(file('store.json'), JSON.stringify({ [productLine.id]: productLine }));
   const writeLinks = (links: object) => writeFileSync(file('sharing/links.json'), JSON.stringify(links));
 
@@ -138,6 +142,8 @@ function openRepo(gitDir: string) {
  * server programs directly: `git http-backend` does the same, but starts three programs for every request.
  */
 async function serveRepos(root: string): Promise<http.Server> {
+  // What Git answers first in protocol 2: only what the server can do, nothing about the repo. So once is enough.
+  let greeting: Buffer | undefined;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
     const [, repo, action] = /^(\/.+\.git)\/(info\/refs|git-upload-pack|git-receive-pack)$/.exec(url.pathname) ?? [];
@@ -146,12 +152,19 @@ async function serveRepos(root: string): Promise<http.Server> {
     if (service !== 'git-upload-pack' && service !== 'git-receive-pack') return void res.writeHead(404).end();
 
     const protocol = String(req.headers['git-protocol'] ?? '');
+    const isGreeting = listing && service === 'git-upload-pack' && protocol.includes('version=2');
+    res.setHeader('Content-Type', `application/x-${service}-${listing ? 'advertisement' : 'result'}`);
+    if (isGreeting && greeting) return void res.end(greeting);
     const git = spawn('git', [
       service.slice('git-'.length), '--stateless-rpc', ...(listing ? ['--http-backend-info-refs'] : []), path.join(root, repo),
     ], { env: { ...process.env, GIT_PROTOCOL: protocol } });
     git.stdin.on('error', () => {});
     (req.headers['content-encoding'] === 'gzip' ? req.pipe(createGunzip()) : req).pipe(git.stdin);
-    res.setHeader('Content-Type', `application/x-${service}-${listing ? 'advertisement' : 'result'}`);
+    if (isGreeting) {
+      const parts: Buffer[] = [];
+      git.stdout.on('data', (part) => parts.push(part));
+      git.on('close', (code) => { if (code === 0) greeting = Buffer.concat(parts); });
+    }
     // Only the older protocol starts its list with the name of the service
     if (listing && !protocol.includes('version=2')) {
       const line = `# service=${service}\n`;

@@ -1,8 +1,9 @@
 /** Pushing again while a request is open, merged, declined or changed by someone else. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 // Before any app code, so nothing touches the app's own data
-import { box, change, links, OLD_TITLE, start, store, title } from './pull-steps';
+import { box, change, links, OLD_TITLE, start, startPushed, store, title } from './pull-steps';
 import { parseSharedFile, serializeSharedFile } from '../app/lib/sharing/shared-file';
 import type { PushReply } from '../app/lib/sharing/types';
 import type { Edit } from './product-line';
@@ -23,14 +24,23 @@ const edited = (branch: string, edit: Edit) => {
 };
 
 /** Pushed once, and the request waits. */
-async function pushOnce() {
+const pushOnce = () => startPushed(title('opp1', 'First'));
+
+test('the quick set-up of these tests leaves the same as a real push', async () => {
+  const look = () => {
+    const [last] = links().shop.sent;
+    const sent = { ...last, branch: '', box: undefined };
+    return { store: store(), link: { ...links().shop, sent }, kept: readFileSync(box.file('sharing/sent/shop.json'), 'utf-8'), on: box.repo.read(last.branch, 'shop') };
+  };
   start(title('opp1', 'First'), null);
-  await push();
-  return lastBranch();
-}
+  assert.equal((await push()).sharing.canGoBack, true);
+  const real = look();
+  pushOnce();
+  assert.deepEqual(look(), real);
+});
 
 test('a second push goes to the same branch, also after someone else\'s version was pulled in between', async () => {
-  const branch = await pushOnce();
+  const branch = pushOnce();
   change(title('sol1', 'Second'));
   const reply = await push();
   assert.deepEqual([requests(), isSameBranch(reply), reply.sharing.pushed!.changes], [[branch], true, 2]);
@@ -48,7 +58,7 @@ test('a second push goes to the same branch, also after someone else\'s version 
 
 test('after the merge, the next push has a new branch, whatever kind of merge it was', async () => {
   for (const merge of ['merge', 'squash'] as const) {
-    const branch = await pushOnce();
+    const branch = pushOnce();
     if (merge === 'merge') box.repo.merge(branch);
     else box.repo.approve('shop', `${box.repo.read(branch, 'shop')}\n`);
     change(title('sol1', 'Second'));
@@ -59,7 +69,7 @@ test('after the merge, the next push has a new branch, whatever kind of merge it
 });
 
 test('after the branch was deleted, the push has a new branch', async () => {
-  const branch = await pushOnce();
+  const branch = pushOnce();
   box.repo.deleteBranch(branch);
   const reply = await push();
   assert.deepEqual([isSameBranch(reply), requests()], [false, [lastBranch()]]);
@@ -72,7 +82,7 @@ test('a branch that someone else changed is left alone, and the app says so', as
     ['another file', (branch) => box.repo.commitOn(branch, 'other', '{}')],
   ];
   for (const [what, changeIt] of theirs) {
-    const branch = await pushOnce();
+    const branch = pushOnce();
     changeIt(branch);
     const before = box.repo.tip(branch);
     change(title('sol1', 'Second'));
@@ -82,7 +92,7 @@ test('a branch that someone else changed is left alone, and the app says so', as
 });
 
 test('a branch that was brought up to date with the approved version is still the same request', async () => {
-  const branch = await pushOnce();
+  const branch = pushOnce();
   box.repo.approve('shop', edited('main', title('opp2', 'Ana')));
   // What the host's own button does
   box.repo.commitOn(branch, 'shop', edited(branch, title('opp2', 'Ana')), 'main');
@@ -93,7 +103,7 @@ test('a branch that was brought up to date with the approved version is still th
 });
 
 test('undoing everything empties the waiting request, and the next edit goes to it again', async () => {
-  const branch = await pushOnce();
+  const branch = pushOnce();
   change(title('opp1', OLD_TITLE));
   const reply = await box.push('shop', false);
   assert.deepEqual([reply.outcome, reply.sharing.pushed, on(branch).opp1.title], ['taken-back', undefined, OLD_TITLE]);

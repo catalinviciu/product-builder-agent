@@ -3,7 +3,7 @@
  * imports it runs on its own, with its own temporary folder and Git repo.
  */
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { after, before, beforeEach } from 'node:test';
 // Before any app code, so nothing touches the app's own data
 import { openSandbox, type Sandbox } from './sandbox';
@@ -62,6 +62,23 @@ export function start(mine: Edit, theirs: Edit | null, url = box.url, before = n
   const local = structuredClone(base);
   mine(local);
   openLocally(local, url, { seq: 1, base: { blob, hash: localHash(base), seq: 1 } });
+}
+
+/**
+ * An approved version, and a push of mine on top that waits for approval. Leaves the same as `start` and a
+ * real push, without the slow push. open-request.test.ts compares the two.
+ */
+export function startPushed(edit: Edit) {
+  start(edit, null);
+  const [mine, linked, branch] = [store(), links(), 'product-agent/shop-1'];
+  const content = serializeSharedFile(mine);
+  const blob = box.repo.commit(branch, 'shop', content);
+  linked.shop.seq = 2;
+  linked.shop.sent.push({ blob, hash: localHash(mine), seq: 2, branch });
+  box.writeLinks(linked);
+  mkdirSync(box.file('sharing/sent'), { recursive: true });
+  writeFileSync(box.file('sharing/sent/shop.json'), JSON.stringify({ blob, content }));
+  return branch;
 }
 
 /** The pull fails with this message and changes nothing. */

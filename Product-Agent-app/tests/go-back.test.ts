@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 // Before any app code, so nothing touches the app's own data
-import { addSolution, asIfPushed, box, change, links, nothing, OLD_TITLE, start, store, title } from './pull-steps';
+import { addSolution, asIfPushed, box, change, links, nothing, OLD_TITLE, start, startPushed, store, title } from './pull-steps';
 import { localHash, parseSharedFile, serializeSharedFile } from '../app/lib/sharing/shared-file';
 import type { PullReply } from '../app/lib/sharing/types';
 import type { Edit } from './product-line';
@@ -16,11 +16,7 @@ const approveMore = (edit: Edit) => {
   box.repo.approve('shop', serializeSharedFile(pl));
 };
 /** Pushed, and declined. The app can't see that, so nothing happens in the repo. */
-async function pushDeclined(edit: Edit = title('opp1', 'Declined')) {
-  start(edit, null);
-  const reply = await box.push('shop', false);
-  assert.equal(reply.sharing.canGoBack, true);
-}
+const pushDeclined = (edit: Edit = title('opp1', 'Declined')) => startPushed(edit);
 async function wentBack(): Promise<Extract<PullReply, { outcome: 'pulled' }>> {
   const reply = await box.goBack('shop');
   assert(reply.outcome === 'pulled', `expected to go back, got ${reply.outcome}`);
@@ -34,20 +30,20 @@ async function assertUnchanged(run: () => Promise<unknown>) {
 }
 
 test('with nothing changed after the push, the tree is the approved version again and a copy is saved', async () => {
-  await pushDeclined((pl) => { title('opp1', 'Declined')(pl); addSolution('declined')(pl); });
+  pushDeclined((pl) => { title('opp1', 'Declined')(pl); addSolution('declined')(pl); });
   const mine = store();
   const { revision } = links().shop;
   const reply = await wentBack();
   assert.deepEqual([localHash(store()), reply.keptChanges], [localHash(approved()), false]);
   assert.deepEqual(JSON.parse(readFileSync(box.file(reply.copyPath!.replace('data/', '')), 'utf-8')), mine);
   assert(reply.sharing.revision > revision);
-  // Only for what is on this computer
+  // What is only on this computer stays
   assert.equal(store().settings.codebasePath, 'C:/my/code');
   await assert.rejects(box.goBack('shop'), /no declined push to take out/);
 });
 
 test('later edits stay, and the next push has only those, on a new branch', async () => {
-  await pushDeclined();
+  pushDeclined();
   const declined = lastBranch();
   change(title('sol1', 'Later'));
   assert.equal((await wentBack()).keptChanges, true);
@@ -62,7 +58,7 @@ test('later edits stay, and the next push has only those, on a new branch', asyn
 });
 
 test('a declined text that was edited again is a clash, and finishing keeps what the person has', async () => {
-  await pushDeclined();
+  pushDeclined();
   change(title('opp1', 'Edited again'));
   await assertUnchanged(async () => {
     const reply = await box.goBack('shop');
@@ -81,7 +77,7 @@ test('a declined text that was edited again is a clash, and finishing keeps what
 });
 
 test('a list of clashes from before another push is refused', async () => {
-  await pushDeclined();
+  pushDeclined();
   change(title('opp1', 'Edited again'));
   const list = await box.goBack('shop');
   await box.push('shop', false);
@@ -90,7 +86,7 @@ test('a list of clashes from before another push is refused', async () => {
 
 test('someone else\'s approved change comes in, whether it was pulled before or not', async () => {
   for (const isPulled of [false, true]) {
-    await pushDeclined();
+    pushDeclined();
     approveMore(title('opp2', 'Ana'));
     if (isPulled) assert.equal((await box.pull('shop')).outcome, 'pulled');
     change(title('sol1', 'Later'));
@@ -106,7 +102,7 @@ test('a push that was approved after all changes nothing', async () => {
     ['together with a change of someone else', () => approveMore((pl) => { title('opp1', 'Declined')(pl); title('opp2', 'Ana')(pl); }), true],
   ];
   for (const [what, approve, hasNewer] of approvals) {
-    await pushDeclined();
+    pushDeclined();
     approve();
     await assertUnchanged(async () => {
       const reply = await box.goBack('shop');
@@ -117,7 +113,7 @@ test('a push that was approved after all changes nothing', async () => {
 });
 
 test('when the copy cannot be saved, or the pushed version cannot be read, nothing changes', async () => {
-  await pushDeclined();
+  pushDeclined();
   writeFileSync(box.file('saved-copies'), '');
   await assertUnchanged(() => assert.rejects(box.goBack('shop'), /could not be saved, so nothing was changed/));
   rmSync(box.file('saved-copies'));

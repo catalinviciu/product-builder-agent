@@ -5,7 +5,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 // Before any app code, so nothing touches the app's own data
-import { box, change, links, nothing, start, store, title } from './pull-steps';
+import { box, change, links, nothing, start, startPushed, store, title } from './pull-steps';
 import { serializeSharedFile } from '../app/lib/sharing/shared-file';
 import type { NewerReply, SharingApiReply, SharingInfo } from '../app/lib/sharing/types';
 import { sample, type Edit } from './product-line';
@@ -39,13 +39,11 @@ test('someone else\'s change is a newer version, until it is pulled', async () =
 });
 
 test('my own change that was approved is no news, also when I pulled in between', async () => {
-  start(title('opp1', 'Mine'), null);
-  await box.push('shop', false);
+  startPushed(title('opp1', 'Mine'));
   box.repo.approve('shop', `${box.repo.read(links().shop.sent[0].branch, 'shop')}\n`);
   assert.equal(await found(), 'nothing-newer');
 
-  start(title('opp1', 'Mine'), null);
-  await box.push('shop', false);
+  startPushed(title('opp1', 'Mine'));
   approveMore(title('opp2', 'Ana'));
   await box.pull('shop');
   change(title('sol1', 'Later'));
