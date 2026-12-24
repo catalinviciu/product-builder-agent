@@ -164,15 +164,46 @@ export async function writeBlob(copy: RepoCopy, content: string): Promise<string
   return text(copy, ["hash-object", "-w", "--stdin"], { input: content });
 }
 
-/** A commit on top of the approved version that changes only this one file. In an empty repo it is the first commit. */
-export async function commitFile(copy: RepoCopy, file: string, blob: string, message: string): Promise<string> {
+export interface PushedBranch {
+  tip: string;
+  /** Everything on it is approved, as it is after a merge. */
+  isMerged: boolean;
+  /** Files it changes, with their blob ids. */
+  files: { path: string; blob: string }[];
+  /** What the next commit on it needs as parents, so it also has everything that was approved since. */
+  parents: string[];
+}
+
+/** The branch of an earlier push, as it is in the repo now. Null when it was deleted, or has nothing in common with what's approved. */
+export async function readPushedBranch(copy: RepoCopy, branch: string): Promise<PushedBranch | null> {
+  // With a star, Git doesn't mind when the branch is gone, and removes the old one here
+  await git(copy, ["fetch", "--no-tags", "--prune", "--filter=blob:none", "--progress", "origin", `+refs/heads/${branch}*:refs/pa/pushed/${branch}*`]);
+  const tip = await text(copy, ["for-each-ref", "--format=%(objectname)", `refs/pa/pushed/${branch}`]);
+  if (!tip) return null;
+  const approved = await text(copy, ["rev-parse", APPROVED]);
+  const shared = await text(copy, ["merge-base", APPROVED, tip]).catch(() => null);
+  if (!shared) return null;
+  const { stdout } = await git(copy, ["diff-tree", "-r", "-z", "--no-renames", "--no-abbrev", shared, tip]);
+  // Each change is ":<modes> <old blob> <new blob> <status>", and then the path
+  const parts = stdout.toString("utf-8").split("\0").filter(Boolean);
+  const files = parts.flatMap((part, i) => (i % 2 === 0 ? [{ blob: part.split(" ")[3], path: parts[i + 1] }] : []));
+  return { tip, isMerged: shared === tip, files, parents: shared === approved ? [tip] : [tip, approved] };
+}
+
+/**
+ * A commit with the approved version of the repo and this one file. It goes on top of `parents`, or of the
+ * approved version. In an empty repo it is the first commit.
+ */
+export async function commitFile(
+  copy: RepoCopy, file: string, blob: string, message: string, parents = copy.empty ? [] : [APPROVED],
+): Promise<string> {
   const index = path.join(copy.gitDir, `pa-index-${randomUUID()}`);
   const env = { GIT_INDEX_FILE: index };
   try {
     if (!copy.empty) await git(copy, ["read-tree", APPROVED], { env });
     await git(copy, ["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`], { env });
     const tree = await text(copy, ["write-tree", "--missing-ok"], { env });
-    return await text(copy, ["commit-tree", tree, ...(copy.empty ? [] : ["-p", APPROVED]), "-F", "-"], { input: message });
+    return await text(copy, ["commit-tree", tree, ...parents.flatMap((parent) => ["-p", parent]), "-F", "-"], { input: message });
   } finally {
     await fs.rm(index, { force: true }).catch(() => {});
   }

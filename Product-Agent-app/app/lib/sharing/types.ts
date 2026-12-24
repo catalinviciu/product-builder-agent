@@ -37,6 +37,8 @@ export interface PushedBox {
   approvedFile?: string;
   /** Full path of the version that was pushed. */
   pushedFile: string;
+  /** It went to the branch of the push before, where a request can already be open. */
+  isSameBranch?: true;
   promptCopied?: true;
 }
 
@@ -75,7 +77,10 @@ export interface LinkedProductLine {
 }
 
 export type PushReply =
-  | { outcome: "pushed"; sharing: SharingInfo }
+  /** `earlier`: someone else changed the branch of the push before, so this one has a new branch. `url` is the old request page. */
+  | { outcome: "pushed"; earlier?: { url?: string }; sharing: SharingInfo }
+  /** The product line is as approved again, and the branch of the waiting request has that now. */
+  | { outcome: "taken-back"; sharing: SharingInfo }
   /** The repo was empty, so this version went straight to its default branch. */
   | { outcome: "started"; branch: string; sharing: SharingInfo }
   /** The repo is empty and nothing was sent. Starting it has to be confirmed first. */

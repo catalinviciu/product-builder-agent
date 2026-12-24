@@ -47,6 +47,7 @@ export interface RepoNote {
   text: string;
   /** Where Pull saved the earlier version. */
   path?: string;
+  link?: { url: string; label: string };
 }
 
 export interface AppStore {
@@ -631,11 +632,20 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       analyticsEmitter.emit("ProductLinePushed", {});
     } else if (data.outcome === "nothing-to-send") {
       setRepoNote(id, { tone: "info", text: "Nothing to push. This is the approved version." });
+    } else if (data.outcome === "taken-back") {
+      setRepoNote(id, { tone: "info", text: "Pushed. This is the approved version again, so your open request has no changes left." });
+      analyticsEmitter.emit("ProductLinePushed", {});
     } else if (data.outcome === "pull-first") {
       setRepoNote(id, { tone: "warning", text: "A newer version was approved. Pull it first, then push." });
     } else {
       // Normally the box about the push says what to do next
-      if (!data.sharing.pushed) setRepoNote(id, { tone: "info", text: `Pushed. Create the ${requestName(data.sharing.host)} to get it approved.` });
+      if (data.earlier) {
+        setRepoNote(id, {
+          tone: "warning",
+          text: "Someone else changed your earlier request, so this push has a branch of its own. What they changed there isn't in it.",
+          ...(data.earlier.url ? { link: { url: data.earlier.url, label: "Open the earlier request" } } : {}),
+        });
+      } else if (!data.sharing.pushed) setRepoNote(id, { tone: "info", text: `Pushed. Create the ${requestName(data.sharing.host)} to get it approved.` });
       analyticsEmitter.emit("ProductLinePushed", {});
     }
   }),

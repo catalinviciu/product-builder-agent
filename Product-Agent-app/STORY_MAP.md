@@ -54,6 +54,7 @@
 |:-----|:------|:-----------|
 | **Open a shared product line** | Find the approved product lines in a repo from its link and open one in the app | `Product Line Selector` · `OpenSharedProductLineForm` |
 | **Push changes for approval** | Send a linked product line to its repo and see how many changes need approval | `RepoPanel` |
+|  | Push again while the request waits, so the same request has every change | `RepoPanel` |
 |  | Confirm the first push to an empty repo, which goes straight to its default branch without approval | `RepoPanel` · `ConfirmDialog` |
 |  | Copy a prompt after a push, so a coding agent shows what changed and writes a summary for the reviewer | `RepoPanel` |
 |  | Create the request from the app once the prompt is copied, and return to its page later | `RepoPanel` |

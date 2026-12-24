@@ -122,7 +122,9 @@ interface PushedBoxNoteProps {
 
 export function PushedBoxNote({ box, host, busy, onCopy, onCreate, onClose }: PushedBoxNoteProps) {
   const text = box.promptCopied
-    ? "Prompt copied. When you have the summary, create the request and paste it there."
+    ? box.isSameBranch
+      ? "Prompt copied. If your request is still open, it already has these changes, so paste the new summary there. If not, create a new one."
+      : "Prompt copied. When you have the summary, create the request and paste it there."
     : "Copy the prompt, and your coding agent shows you what changed and writes a summary for the reviewer.";
   return (
     <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
@@ -276,6 +278,9 @@ export function RepoPanel() {
           <div className="min-w-0 flex-1 break-words">
             <p>{note.text}</p>
             {note.path && <p className="mt-1 font-mono break-all">{note.path}</p>}
+            {note.link && (
+              <a href={note.link.url} target="_blank" rel="noopener noreferrer" className={cn(LINK_CLASS, "mt-1 inline-block")}>{note.link.label}</a>
+            )}
           </div>
           <DismissButton onClick={() => dismissRepoNote(id)} />
         </div>

@@ -93,9 +93,10 @@ function openRepo(gitDir: string) {
   const empty = `${gitDir}.empty`;
   cpSync(gitDir, empty, { recursive: true });
   let versions = 0;
-  const commit = (branch: string, id: string, content: string): string => {
+  const commit = (branch: string, id: string, content: string, from = 'main', merging = ''): string => {
     const size = Buffer.byteLength(content);
-    const parent = existsSync(path.join(gitDir, 'refs', 'heads', 'main')) ? 'from refs/heads/main^0\n' : '';
+    const parent = (existsSync(path.join(gitDir, 'refs', 'heads', from)) ? `from refs/heads/${from}^0\n` : '')
+      + (merging ? `merge refs/heads/${merging}^0\n` : '');
     // One Git command for the whole version, because starting Git is slow on Windows
     git(['fast-import', '--quiet'], `commit refs/heads/${branch}\ncommitter Test <test@example.com> ${++versions} +0000\ndata 8\nApproved\n${parent}M 100644 inline product-agent/${id}.json\ndata ${size}\n${content}\n`);
     return createHash('sha1').update(`blob ${size}\0${content}`).digest('hex');
@@ -116,6 +117,17 @@ function openRepo(gitDir: string) {
     approve: (id: string, content: string) => commit('main', id, content),
     /** Adds a version of the file on a branch of its own, on top of what is approved, the way a push does. */
     commit,
+    /** Someone else adds a version of a file to a branch that is there. `merging` brings another branch into its history. */
+    commitOn: (branch: string, id: string, content: string, merging = '') => commit(branch, id, content, branch, merging),
+    /** Approves a branch with a merge commit. Nothing else may have been approved since. */
+    merge: (branch: string) => {
+      const tree = git(['rev-parse', `${branch}^{tree}`]);
+      git(['update-ref', 'refs/heads/main', git(['commit-tree', tree, '-p', 'main', '-p', branch, '-m', 'Merge'])]);
+    },
+    deleteBranch: (branch: string) => { git(['update-ref', '-d', `refs/heads/${branch}`]); },
+    tip: (branch: string) => git(['rev-parse', branch]),
+    /** What a request for this branch shows. */
+    filesChangedOn: (branch: string) => git(['diff', '--name-only', `main...${branch}`]).split('\n'),
     branches: () => git(['for-each-ref', '--format=%(refname:short)', 'refs/heads']).split('\n'),
     read: (branch: string, id: string) => git(['show', `${branch}:product-agent/${id}.json`]),
   };

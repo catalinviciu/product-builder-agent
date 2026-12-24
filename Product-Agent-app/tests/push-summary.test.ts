@@ -136,5 +136,6 @@ test('the box offers only the prompt first, and the request once it is copied', 
   assert.match(copied.text, /\|Pushed: 1 change to approve\|.*create the request and paste it there/);
   assert.deepEqual([copied.buttons, copied.canClose], [['Create the merge request', 'Copy the prompt again'], true]);
   assert.equal(shown({ promptCopied: true }, 'github').buttons[0], 'Create the pull request');
+  assert.match(shown({ promptCopied: true, isSameBranch: true }).text, /it already has these changes, so paste the new summary there/);
   assert.match(shown({ isNew: true }).text, /a new product line to approve/);
 });

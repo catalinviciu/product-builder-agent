@@ -25,6 +25,8 @@ export interface SentVersion extends Version {
   requestUrl?: string;
   /** The box about this push, until it's closed. */
   box?: PushedBox;
+  /** It had no changes, because the person had undone them. */
+  isEmpty?: true;
   /** No request waits for this one: it was approved, or never needed that. */
   isClosed?: true;
 }

@@ -199,6 +199,12 @@
               ]
             },
             {
+              "action": "Push again while the request waits, so the same request has every change",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
               "action": "Confirm the first push to an empty repo, which goes straight to its default branch without approval",
               "components": [
                 "RepoPanel",

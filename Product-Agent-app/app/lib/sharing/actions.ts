@@ -17,7 +17,7 @@ import {
 import { shareInFlight } from "./locks";
 import {
   approvedBlob, approvedHistory, commitFile, listSharedFiles, pushBranch, readBlob,
-  readDefaultBranch, sharedPath, syncRepo, withCheckedRepo, withRepoLock, writeBlob, type RepoCopy,
+  readDefaultBranch, readPushedBranch, sharedPath, syncRepo, withCheckedRepo, withRepoLock, writeBlob, type PushedBranch, type RepoCopy,
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
 import { carryForward, readSentFile, withPulledNumbers, writeCompared, writeSent } from "./sent";
@@ -225,26 +225,53 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
     return startEmptyRepo(copy, record, pl, hash);
   }
   if (isNewer(approved)) return { outcome: "pull-first", sharing: sharingInfo(record) };
-  if (approved.blob !== null && hash === record.base?.hash) {
-    return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
-  }
+  const isApproved = approved.blob !== null && hash === record.base?.hash;
+  const last = waitingPush(record);
+  if (isApproved && (!last || last.isEmpty)) return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
+  const earlier = last ? await earlierBranch(copy, last, id) : "gone";
+  const same = typeof earlier === "object" ? earlier : null;
+  // The waiting request still has what the person undid, so it gets the approved version. A new one would be empty.
+  if (isApproved && !same) return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
 
   const blob = await writeBlob(copy, serializeSharedFile(pl, record.base ? undefined : hash));
-  const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
-  const branch = newBranchName(record, id);
+  const commit = await commitFile(copy, sharedPath(id), blob, pl.name, same?.parents);
+  const branch = same ? last!.branch : newBranchName(record, id);
   const printed = await pushBranch(copy, commit, branch);
-  const { host, requestUrl } = requestPage(link, copy.branch, branch, pl.name, printed);
+  const page = requestPage(link, copy.branch, branch, pl.name, printed);
+  // Some servers name the page only for a new branch
+  const { host, requestUrl } = same && !page.requestUrl ? { host: record.host, requestUrl: last!.requestUrl } : page;
 
-  const compared = await compareWithApproved(copy, approved.blob, normalizedCopy(pl));
+  const compared = isApproved ? null : await compareWithApproved(copy, approved.blob, normalizedCopy(pl));
   const updated = await updateRecord(id, (r) => {
     r.seq += 1;
     r.host = host;
-    const box = compared && { seq: r.seq, ...compared };
-    r.sent.push({ blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}), ...(box ? { box } : {}) });
+    const box = compared && { seq: r.seq, ...compared, ...(same ? { isSameBranch: true as const } : {}) };
+    r.sent.push({
+      blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}), ...(box ? { box } : {}), ...(isApproved ? { isEmpty: true } : {}),
+    });
   });
   // Without this file, going back reads the version from the app's copy of the repo
   await writeSent(blob, pl).catch((err) => console.error("[sharing] sent version", err));
-  return { outcome: "pushed", sharing: sharingInfo(updated) };
+  if (isApproved) return { outcome: "taken-back", sharing: sharingInfo(updated) };
+  return { outcome: "pushed", ...(earlier === "changed" ? { earlier: { url: last?.requestUrl } } : {}), sharing: sharingInfo(updated) };
+}
+
+/**
+ * The branch of the waiting push, when the next push can go on top of it. Only when it holds what this
+ * computer sent and nothing else, because the next push replaces everything on it.
+ */
+async function earlierBranch(copy: RepoCopy, last: SentVersion, id: string): Promise<PushedBranch | "gone" | "changed"> {
+  // Never the approved version itself
+  if (last.branch === copy.branch) return "gone";
+  const branch = await readPushedBranch(copy, last.branch);
+  if (!branch || branch.isMerged) return "gone";
+  const { files } = branch;
+  if (files.length === 0) return last.isEmpty ? branch : "changed";
+  if (files.length > 1 || files[0].path !== sharedPath(id)) return "changed";
+  if (files[0].blob === last.blob) return branch;
+  // Someone can have updated the branch with the approved version, which the person has pulled by now
+  const [there, sent] = [await readStart(copy, files[0], id), await readSent(copy, last, id)];
+  return there && sent && localHash(there) === localHash(sent) ? branch : "changed";
 }
 
 /** What the box about a push says. The push is done by now, so without the files there is only no box. */
@@ -447,6 +474,8 @@ interface Pulled {
 async function bringSentAlong(
   last: SentVersion, sent: ProductLine, { start, startVersion, incoming, pulled, renumbered }: Pulled, record: LinkRecord,
 ): Promise<void> {
+  // It had nothing of the person's own to go back from
+  if (last.isEmpty) return;
   try {
     const carried = start && carryForward(start, withPulledNumbers(sent, pulled, renumbered), incoming);
     // Either the approved version is that push with an edit, or it has everything that was sent
