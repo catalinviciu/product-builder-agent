@@ -1,4 +1,5 @@
 /** What a clash is: the same thing changed by two people. Used by the server, the page and the prompt. */
+import type { ProductLine } from "@/app/lib/schemas";
 
 /** Where a clash is. Its values joined together are the clash's key. */
 export interface ClashPlace {
@@ -35,27 +36,50 @@ export type AddClash = (clash: Omit<Clash, "key">) => void;
 export interface Returned {
   name: string;
   deletedBy: "mine" | "theirs";
+  /** Only here because it was deleted together with something that stays. */
+  isAlong?: true;
 }
 
 export function clashKey({ kind, id, part, field }: ClashPlace): string {
   return [kind, id, part, field].filter((x) => x !== undefined).join(":");
 }
 
-/** A clash as the page sends it back: its key, and a hash of the person's version when it was listed. */
+/** One person deleted it. It stays, and there is nothing to settle about that. */
+export const isAboutDeleted = (clash: Clash) => clash.place.field.endsWith("deleted");
+
+/** A clash the person was shown, with hashes of both versions at that time. */
 export interface ListedClash {
   key: string;
-  mineHash: string;
+  /** Missing when they had already deleted it. */
+  mineHash?: string;
+  theirsHash?: string;
+  /** Full path of the saved copy with their text from before it was settled. */
+  copyPath: string;
+}
+
+/** What the person was shown before. What they have now in those places was decided by them. */
+export interface Shown {
+  listed: ReadonlyMap<string, Pick<ListedClash, "mineHash">>;
+  /** The approved version the clashes were with. */
+  theirs: ProductLine;
+}
+
+/** True when the person still had the thing when a clash in it was listed. If it's gone now, they deleted it to settle that. */
+export function hadThing(listed: Shown["listed"], ...places: string[]): boolean {
+  return [...listed].some(([key, { mineHash }]) => mineHash !== undefined && places.some((place) => key.startsWith(`${place}:`)));
 }
 
 /** What to tell the person about deleted things that are still there after the pull. Empty when there are none. */
 export function returnedText(returned: Returned[]): string {
   const sentence = (deletedBy: Returned["deletedBy"], one: string, more: string) => {
-    const names = returned.filter((r) => r.deletedBy === deletedBy).map((r) => r.name);
+    const all = returned.filter((r) => r.deletedBy === deletedBy);
+    const names = all.filter((r) => !r.isAlong).map((r) => r.name);
     if (names.length === 0) return [];
     const shown = names.length > 3 ? [...names.slice(0, 3), `${names.length - 3} more`] : names;
     const list = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0];
     const text = (names.length > 1 ? more : one).replace("{}", () => list);
-    return [text[0].toUpperCase() + text.slice(1)];
+    const along = `What was deleted along with ${names.length > 1 ? "them" : "it"} is ${deletedBy === "mine" ? "back" : "still here"} too.`;
+    return [text[0].toUpperCase() + text.slice(1), ...(all.length > names.length ? [along] : [])];
   };
   return [
     ...sentence("mine", "{} is back, because someone else changed or used it. You can delete it again.",

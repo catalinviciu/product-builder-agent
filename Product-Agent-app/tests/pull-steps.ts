@@ -47,9 +47,10 @@ function openLocally(mine: ProductLine, url: string, approved: { seq: number; ba
 const sampleAsShared = () => parseSharedFile(serializeSharedFile(sample()), 'shop')!;
 
 /** Both people start from the same approved version. Theirs is approved, mine is only on this computer. */
-export function start(mine: Edit, theirs: Edit | null, url = box.url) {
+export function start(mine: Edit, theirs: Edit | null, url = box.url, before = nothing) {
   box.repo.reset();
   const base = sampleAsShared();
+  before(base);
   const blob = box.repo.approve('shop', serializeSharedFile(base));
   if (theirs) {
     const approved = structuredClone(base);

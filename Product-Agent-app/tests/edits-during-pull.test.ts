@@ -39,9 +39,9 @@ before(async () => {
     }
     if (input === '/api/store') return route.GET();
     await during.beforeServer();
-    const { productLineId, blob, clashes, confirmed } = JSON.parse(String(init?.body));
+    const { shown: list, confirmed } = JSON.parse(String(init?.body));
     if (input !== '/api/sharing/finish-pull') assert.equal(input, '/api/sharing/pull');
-    const data = input === '/api/sharing/pull' ? await box.pull('shop') : await box.finishPull(productLineId, blob, clashes, confirmed);
+    const data = input === '/api/sharing/pull' ? await box.pull('shop', list) : await box.finishPull('shop', list, confirmed);
     await during.afterServer();
     return Response.json({ ok: true, data });
   };
@@ -305,4 +305,63 @@ test('when finishing fails, it can be tried again', async () => {
   }
   assert.equal(note(), 'No connection');
   assert.deepEqual([state().clashLists.shop, shown().entities.opp1.description], [list, 'Mine']);
+});
+
+/** Runs with a localStorage, which the page keeps the clash box in. Gives it back what a reload does. */
+async function withStorage(run: (reload: () => Promise<void>) => Promise<void>) {
+  const saved = new Map<string, string>();
+  const localStorage = {
+    getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => void saved.set(key, value), removeItem: (key: string) => void saved.delete(key),
+  };
+  Object.assign(globalThis, { window: { localStorage }, localStorage });
+  try {
+    await run(async () => {
+      page.useAppStore.setState({ clashLists: {}, isHydrated: false });
+      await state().hydrate();
+    });
+    assert.deepEqual([...saved.keys()].filter((key) => key.startsWith('pa-clashes')), [], 'the box is not kept after the pull');
+  } finally {
+    Reflect.deleteProperty(globalThis, 'window');
+    Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+}
+
+test('after a reload the clash box is the same, and a settled clash stays settled', () => withStorage(async (reload) => {
+  await openPage(describe('Mine'), describe('Theirs'));
+  await state().pullProductLine('shop');
+  state().markClashPromptCopied('shop');
+  const list = state().clashLists.shop;
+  await reload();
+  assert.deepEqual(state().clashLists.shop, list);
+  state().updateEntity('opp1', { description: 'Both' });
+  await state().pullProductLine('shop');
+  const again = state().clashLists.shop;
+  assert.deepEqual([again.promptCopied, again.clashes[0].isSettled, again.clashes[0].copyPath], [true, true, list.clashes[0].copyPath]);
+  await state().finishPull('shop');
+  assert.deepEqual([state().finishConfirm, state().clashLists.shop, shown().entities.opp1.description], [null, undefined, 'Both']);
+}));
+
+test('closing the box only hides it, and a second pull that fails keeps it', async () => {
+  await openPage(describe('Mine'), describe('Theirs'));
+  await state().pullProductLine('shop');
+  state().hideClashes('shop');
+  assert.equal(state().clashLists.shop.isHidden, true);
+  await state().pullProductLine('shop');
+  const list = state().clashLists.shop;
+  assert.equal(!!list.isHidden, false);
+  during.beforeServer = async () => { throw new Error('offline'); };
+  await state().pullProductLine('shop');
+  assert.deepEqual([state().clashLists.shop, state().repoNotes.shop.tone], [list, 'error']);
+});
+
+test('a finish that brings a new list asks for the new prompt first', async () => {
+  await openPage(describe('Mine'), describe('Theirs'));
+  await state().pullProductLine('shop');
+  state().markClashPromptCopied('shop');
+  const approved = parseSharedFile(box.repo.read('main', 'shop'), 'shop')!;
+  describe('Newest')(approved);
+  box.repo.approve('shop', serializeSharedFile(approved));
+  await state().finishPull('shop', true);
+  const { promptCopied, clashes } = state().clashLists.shop;
+  assert.deepEqual([promptCopied, clashes[0].theirs], [false, 'Newest']);
 });

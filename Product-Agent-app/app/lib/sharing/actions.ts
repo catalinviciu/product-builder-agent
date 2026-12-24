@@ -6,7 +6,7 @@ import fs from "fs/promises";
 import path from "path";
 import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/storeAccess";
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
-import type { Clash, ListedClash } from "./clashes";
+import { isAboutDeleted, type Clash, type ListedClash, type Shown } from "./clashes";
 import { BrokenTreeError, combine } from "./combine";
 import { SharingError } from "./errors";
 import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links, type Version } from "./links";
@@ -17,7 +17,7 @@ import {
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
 import { hashOf, localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
-import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
+import type { ClashList, FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
 const ALREADY_HERE = "This product line is already in the app.";
@@ -249,38 +249,44 @@ function requestPage(link: RepoLink, target: string, branch: string, title: stri
   return { host, requestUrl };
 }
 
-export async function pull(productLineId: unknown): Promise<PullReply> {
+/** The clash list the page got from an earlier pull that wasn't finished. */
+type ShownList = Pick<ClashList, "blob" | "listed">;
+
+/** `shown` is the list the page still has, if any. What was settled in it stays settled. */
+export async function pull(productLineId: unknown, shown?: unknown): Promise<PullReply> {
   const id = String(productLineId);
+  const list = shown == null ? undefined : readShownList(shown);
   return shareInFlight(`pull:${id}`, async () => {
     const link = await linkOf(id);
-    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id)));
+    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, list)));
   });
 }
 
-/** What the person was shown before they chose to finish a pull with clashes. */
-interface Finish {
-  /** Blob id of the approved version the clashes were with. */
-  blob: string;
-  listed: ListedClash[];
-  /** True once they agreed to keep their version of what isn't settled. */
-  confirmed: boolean;
-}
-
-/** Pulls although there were clashes: what is left of them keeps the person's version. */
-export async function finishPull(productLineId: unknown, blob: unknown, listed: unknown, confirmed: boolean): Promise<PullReply> {
+/**
+ * Pulls although there were clashes: they keep what the person has now.
+ * `confirmed` is true once they agreed to that for the ones that aren't settled.
+ */
+export async function finishPull(productLineId: unknown, shown: unknown, confirmed: boolean): Promise<PullReply> {
   const id = String(productLineId);
-  const isListed = (x: unknown): x is ListedClash =>
-    typeof (x as ListedClash | null)?.key === "string" && typeof (x as ListedClash).mineHash === "string";
-  if (typeof blob !== "string" || !Array.isArray(listed) || !listed.every(isListed)) {
-    throw new SharingError("The list of clashes couldn't be read. Pull again to get a new one.");
-  }
+  const list = readShownList(shown);
   return shareInFlight(`finish:${id}:${confirmed}`, async () => {
     const link = await linkOf(id);
-    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, { blob, listed, confirmed })));
+    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, list, { confirmed })));
   });
 }
 
-async function runPull(link: RepoLink, id: string, finish?: Finish): Promise<PullReply> {
+function readShownList(shown: unknown): ShownList {
+  const { blob, listed } = (shown ?? {}) as Partial<ShownList>;
+  const isText = (x: unknown) => typeof x === "string";
+  const isListed = (x: ListedClash | null) =>
+    isText(x?.key) && isText(x?.copyPath) && [x?.mineHash, x?.theirsHash].every((hash) => hash === undefined || isText(hash));
+  if (!/^[0-9a-f]{40,64}$/.test(String(blob)) || !Array.isArray(listed) || !listed.every(isListed)) {
+    throw new SharingError("The list of clashes couldn't be read. Pull again to get a new one.");
+  }
+  return { blob: String(blob), listed };
+}
+
+async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { confirmed: boolean }): Promise<PullReply> {
   const approved = await readApproved(link, id);
   const { copy, record, blob, history } = approved;
   const sharing = sharingInfo(record);
@@ -298,22 +304,30 @@ async function runPull(link: RepoLink, id: string, finish?: Finish): Promise<Pul
   const startVersion = await findStart(copy, record, history);
   const start = await readStart(copy, startVersion, id);
 
+  const shown: Shown = {
+    listed: new Map(list?.listed.map((clash) => [clash.key, clash])),
+    // When that version can't be read, everything they changed counts as changed since
+    theirs: !list || list.blob === blob ? incoming : (await readStart(copy, list, id)) ?? start ?? incoming,
+  };
+
   return withStoreLock(async (store): Promise<PullReply> => {
     const current = productLineIn(store, id);
     const links = await readLinks();
     const latest = linkedRecord(links, id);
     // Undoing everything since an older approved version is a change too, when a later push was approved
-    const hasOwnChanges = startVersion !== record.base || localHash(current) !== latest.base?.hash;
-    const listed = new Map(finish?.listed.map((clash) => [clash.key, clash.mineHash]));
-    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming, new Set(listed.keys())) : null;
+    // So is setting every clash back to the start
+    const hasOwnChanges = startVersion !== record.base || localHash(current) !== latest.base?.hash || !!list?.listed.length;
+    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming, shown) : null;
+    const clashes = (result?.ok ? result.settled : result?.clashes ?? []).map((clash) => compare(clash, list));
+    const unsettled = clashes.filter((clash) => !clash.isSettled && !isAboutDeleted(clash)).length;
     // The person decides about each clash with the version they saw, so a newer one gives them a new list
-    if (result && (!result.ok || (result.settled.length > 0 && finish?.blob !== blob))) {
-      const clashes = withHashes(result.ok ? result.settled : result.clashes);
-      const copyPath = path.join(process.cwd(), await saveCopy(current));
-      return { outcome: "clashes", clashes, blob, copyPath, sharing: sharingInfo(latest) };
+    const isNews = !result?.ok || clashes.some((clash) => clash.isNew) || (unsettled > 0 && list?.blob !== blob);
+    if (clashes.length > 0 && (!finish || isNews)) {
+      return { outcome: "clashes", ...(await newList(current, clashes, list)), blob, sharing: sharingInfo(latest) };
     }
-    const unsettled = withHashes(result?.settled ?? []).filter((clash) => clash.mineHash === listed.get(clash.key)).length;
     if (unsettled > 0 && !finish?.confirmed) return { outcome: "confirm-finish", unsettled, sharing: sharingInfo(latest) };
+    // Only with clashes left is there a productLine missing, and those were just returned
+    if (result && !result.ok) throw new Error("The clashes are missing");
 
     const pulled = result?.productLine ?? incoming;
     pulled.settings = current.settings ?? incoming.settings;
@@ -360,7 +374,7 @@ async function findStart(copy: RepoCopy, { base, sent }: LinkRecord, history: st
 }
 
 /** Null when it can't be read, which only matters if the person changed something. */
-async function readStart(copy: RepoCopy, start: Version | undefined, id: string): Promise<ProductLine | null> {
+async function readStart(copy: RepoCopy, start: Pick<Version, "blob"> | undefined, id: string): Promise<ProductLine | null> {
   if (!start) return null;
   try {
     return parseSharedFile(await readBlob(copy, start.blob), id);
@@ -370,12 +384,46 @@ async function readStart(copy: RepoCopy, start: Version | undefined, id: string)
   }
 }
 
-const withHashes = (clashes: Clash[]) => clashes.map((clash) => ({ ...clash, mineHash: hashOf(clash.mine) }));
+type ComparedClash = Clash & Pick<ListedClash, "mineHash" | "theirsHash"> & { isNew: boolean; isSettled: boolean };
 
-function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: ProductLine, listed: ReadonlySet<string>) {
+/** Whether the person was shown this clash with the same approved text, and changed theirs since. */
+function compare(clash: Clash, list: ShownList | undefined): ComparedClash {
+  const hash = (value: unknown) => (value === undefined ? undefined : hashOf(value));
+  const [mineHash, theirsHash] = [hash(clash.mine), hash(clash.theirs)];
+  const before = list?.listed.find((x) => x.key === clash.key);
+  const isNew = !before || before.theirsHash !== theirsHash;
+  const isSettled = !isNew && !clash.needsChange && !isAboutDeleted(clash) && before.mineHash !== mineHash;
+  return { ...clash, mineHash, theirsHash, isNew, isSettled };
+}
+
+/** The list for the page. Clashes from an earlier list keep the copy with the person's original text. */
+async function newList(current: ProductLine, clashes: ComparedClash[], list: ShownList | undefined): Promise<Pick<ClashList, "clashes" | "listed">> {
+  const listed = new Map(list?.listed.map((x) => [x.key, x]));
+  const isThere = async (copyPath: string | undefined) => !!copyPath && fs.access(copyPath).then(() => true, () => false);
+  const out: ClashList["clashes"] = [];
+  for (const { isNew, isSettled, mineHash, theirsHash, ...clash } of clashes) {
+    let before = listed.get(clash.key);
+    if (isNew && mineHash === undefined) {
+      // They deleted it, and it changed again since. From now on it comes back, like anything else they had deleted.
+      const place = clash.key.slice(0, clash.key.lastIndexOf(":"));
+      const places = [place, ...(place.startsWith("item:") ? [place.replace("item", "story"), place.replace("item", "story-map")] : [])];
+      for (const [key, old] of listed) {
+        if (!places.some((p) => key.startsWith(`${p}:`))) continue;
+        before ??= old;
+        listed.delete(key);
+      }
+    }
+    const copyPath = before && (await isThere(before.copyPath)) ? before.copyPath : path.join(process.cwd(), await saveCopy(current));
+    listed.set(clash.key, before && !isNew ? { ...before, copyPath } : { key: clash.key, mineHash, theirsHash, copyPath });
+    out.push({ ...clash, copyPath, ...(isSettled ? { isSettled: true as const } : {}) });
+  }
+  return { clashes: out, listed: [...listed.values()] };
+}
+
+function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: ProductLine, shown: Shown) {
   if (!start) throw new SharingError("The version you started from couldn't be read, so nothing was changed.");
   try {
-    return combine(start, mine, theirs, listed);
+    return combine(start, mine, theirs, shown);
   } catch (err) {
     if (!(err instanceof BrokenTreeError)) throw err;
     console.error("[sharing] combine", err);

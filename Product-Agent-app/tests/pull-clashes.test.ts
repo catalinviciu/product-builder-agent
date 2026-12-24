@@ -23,7 +23,8 @@ function listOf(reply: PullReply): ClashList {
   return reply;
 }
 const pullList = async () => listOf(await box.pull('shop'));
-const finish = ({ blob, clashes }: ClashList, confirmed = false) => box.finishPull('shop', blob, clashes, confirmed);
+const finish = (list: ClashList, confirmed = false) => box.finishPull('shop', list, confirmed);
+const copyOf = (list: ClashList) => list.clashes[0].copyPath;
 
 /** Someone else gets another version approved, on top of the last one. */
 function approveMore(edit: Edit) {
@@ -44,18 +45,18 @@ test('a pull with clashes lists them and saves a copy, and changes nothing else'
   await assertUnchanged(async () => {
     const list = await pullList();
     assert.deepEqual(list.clashes.map((c) => c.key).sort(), ['item:opp1:description', 'item:opp1:title', 'item:sol1:title']);
-    assert(path.isAbsolute(list.copyPath));
-    assert.deepEqual(JSON.parse(readFileSync(list.copyPath, 'utf-8')), mine);
+    assert(path.isAbsolute(copyOf(list)));
+    assert.deepEqual(JSON.parse(readFileSync(copyOf(list), 'utf-8')), mine);
   });
 });
 
 test('pulling again reuses the copy until something changes', async () => {
   startWithThree();
   const first = await pullList();
-  assert.equal((await pullList()).copyPath, first.copyPath);
+  assert.equal(copyOf(await pullList()), copyOf(first));
   assert.equal(copies().length, 1);
   change(title('sol2', 'Changed'));
-  assert.notEqual((await pullList()).copyPath, first.copyPath);
+  assert.notEqual(copyOf(await pullList()), copyOf(first));
   assert.equal(copies().length, 2);
 });
 
@@ -172,6 +173,6 @@ test('a pull finished somewhere else is not done twice', async () => {
 
 test('a finish without a proper list is refused', async () => {
   startWithThree();
-  await assertUnchanged(() => assert.rejects(box.finishPull('shop', undefined, [{ key: 'x' }], true), /Pull again/));
+  await assertUnchanged(() => assert.rejects(box.finishPull('shop', { listed: [{ key: 'x' }] }, true), /Pull again/));
   assert.equal(store().entities.opp1.id, sample().entities.opp1.id);
 });

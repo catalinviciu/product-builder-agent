@@ -18,7 +18,7 @@ import {
   type ProductLine,
   type StatusHistoryEntry,
 } from "@/app/lib/schemas";
-import { clashKey, type AddClash, type Clash, type Returned } from "./clashes";
+import { clashKey, hadThing, type AddClash, type Clash, type ClashPlace, type Returned, type Shown } from "./clashes";
 import { combineStories, type RenumberedStory } from "./combine-stories";
 import { combineOrder, combineSet, pick, pickFields, same } from "./three-way";
 
@@ -44,6 +44,8 @@ interface Versions<T> {
   mine: T;
   theirs: T;
 }
+/** Also has the approved version the person was shown before. */
+type WithShown<T> = Versions<T> & { shown: T };
 
 const FIELD_NAMES: Record<string, string> = {
   title: "title",
@@ -72,21 +74,24 @@ const METRIC_FIELD_NAMES: Record<string, string> = {
 
 /**
  * Combines a list of things that each have an id. A thing one person deleted is
- * gone, unless the other changed it.
+ * gone, unless the other changed it. `had` tells for which ones the person was
+ * shown a clash. Those are the way the person has them now, also when deleted.
  */
 function combineList<T extends { id: string }>(
-  { base, mine, theirs }: Versions<T[]>,
+  { base, mine, theirs, shown }: WithShown<T[]>,
   each: (base: T | undefined, mine: T, theirs: T) => T,
   onDeletedAndChanged: (item: T, before: T, deletedBy: Side) => void,
+  had: (id: string) => boolean,
 ): T[] {
-  const [b, m, t] = [base, mine, theirs].map((list) => new Map(list.map((item) => [item.id, item])));
+  const [b, m, t, s] = [base, mine, theirs, shown].map((list) => new Map(list.map((item) => [item.id, item])));
   const kept = new Map<string, T>();
   for (const id of new Set([...t.keys(), ...m.keys()])) {
     const [before, yours, other] = [b.get(id), m.get(id), t.get(id)];
     const left = (yours ?? other)!;
     if (yours && other) kept.set(id, each(before, yours, other));
+    else if (!yours && had(id) && same(other, s.get(id))) continue;
     else if (!before) kept.set(id, left);
-    else if (!same(left, before)) {
+    else if (!same(left, before) || (yours && had(id))) {
       kept.set(id, left);
       onDeletedAndChanged(left, before, yours ? "theirs" : "mine");
     }
@@ -97,6 +102,7 @@ function combineList<T extends { id: string }>(
 
 /** Adds the status changes only your version has, without repeating a status that is already the latest. */
 function combineHistory({ base, mine, theirs }: Versions<StatusHistoryEntry[]>): StatusHistoryEntry[] {
+  if (same(base, theirs)) return mine;
   const isIn = (list: StatusHistoryEntry[], entry: StatusHistoryEntry) => list.some((e) => same(e, entry));
   const added = mine.filter((e) => !isIn(base, e) && !isIn(theirs, e));
   if (added.length === 0) return theirs;
@@ -107,13 +113,15 @@ function combineHistory({ base, mine, theirs }: Versions<StatusHistoryEntry[]>):
 function combineSeries(
   { base, mine, theirs }: Versions<MetricDataPoint[]>,
   clash: (date: string, values: { before?: number; mine?: number; theirs?: number }) => void,
+  had: (date: string) => boolean,
 ): MetricDataPoint[] {
   const [b, m, t] = [base, mine, theirs].map((list) => new Map(list.map((p) => [p.date, p.value])));
   const out: MetricDataPoint[] = [];
   for (const date of new Set([...t.keys(), ...m.keys()])) {
     const values = { before: b.get(date), mine: m.get(date), theirs: t.get(date) };
+    if (values.mine === undefined && had(date)) continue;
     let clashed = false;
-    const picked = pick({ base: values.before, mine: values.mine, theirs: values.theirs }, () => { clashed = true; });
+    const picked = pick({ base: values.before, mine: values.mine, theirs: values.theirs }, () => { clashed = true; }, had(date));
     if (clashed) clash(date, values);
     // A value you deleted and they changed stays, like anything else
     const value = clashed ? values.mine ?? values.theirs : picked;
@@ -206,15 +214,15 @@ const metricWhere = (m: Metric) => `metric "${m.name}" (id: ${m.id})`;
 /** What to say when one person deleted something the other changed or needs. */
 const people = (deletedBy: Side) => (deletedBy === "mine" ? ["You", "someone else"] : ["Someone else", "you"]);
 
-/** Things one person deleted that have to stay. */
-type Gone = Record<"entities" | "metrics" | "personas", Set<string>>;
+/** Things one person deleted that have to stay. True for those that are only here because of another one. */
+type Gone = Record<"entities" | "metrics" | "personas", Map<string, boolean>>;
 
 /**
- * `listed` holds the keys of the clashes the person was shown, once they choose
- * to finish. A clash that isn't in it is new to them, so nothing is combined.
+ * `shown` holds the clashes the person was shown. A clash that isn't in it is
+ * new to them, so nothing is combined.
  */
 export function combine(
-  base: ProductLine, mine: ProductLine, theirs: ProductLine, listed: ReadonlySet<string> = new Set(),
+  base: ProductLine, mine: ProductLine, theirs: ProductLine, shown: Shown = { listed: new Map(), theirs },
 ): Combined {
   /** Clashes about deleted things. Once the thing is put back, they can't be found any more. */
   const aboutDeleted = new Map<string, Clash>();
@@ -223,10 +231,11 @@ export function combine(
   const wasPutBack = (kind: keyof Gone, id: string) => returned.has(`${kind}:${id}`);
 
   for (;;) {
-    const gone: Gone = { entities: new Set(), metrics: new Set(), personas: new Set() };
-    const pass = combineOnce(versions, { base, mine, theirs }, aboutDeleted, listed, gone, wasPutBack);
+    const gone: Gone = { entities: new Map(), metrics: new Map(), personas: new Map() };
+    const pass = combineOnce(versions, { base, mine, theirs }, aboutDeleted, shown, gone, wasPutBack);
     if (gone.entities.size + gone.metrics.size + gone.personas.size > 0) {
       // As if that person had not deleted it. Then it combines like everything else.
+      addWhatWasBelow(versions, gone.entities);
       noteReturned({ base, mine, theirs }, gone, returned);
       versions.mine = putBack(base, versions.mine, gone);
       versions.theirs = putBack(base, versions.theirs, gone);
@@ -234,7 +243,7 @@ export function combine(
     }
 
     const clashes = [...aboutDeleted, ...pass.clashes].map(([, clash]) => clash);
-    if (clashes.some((clash) => clash.needsChange || !listed.has(clash.key))) return { ok: false, clashes };
+    if (clashes.some((clash) => clash.needsChange || !shown.listed.has(clash.key))) return { ok: false, clashes };
 
     const { productLine, renumbered } = pass;
     const known = new Set([...brokenLinks(mine), ...brokenLinks(theirs)]);
@@ -244,18 +253,36 @@ export function combine(
   }
 }
 
+/**
+ * Deleting an item deletes everything below it, so that comes back with it.
+ * What the other person doesn't have either was deleted by both.
+ */
+function addWhatWasBelow({ base, mine, theirs }: Versions<ProductLine>, gone: Gone["entities"]): void {
+  // What is added on the way gets its turn too
+  for (const id of gone.keys()) {
+    for (const [deleter, other] of [[mine, theirs], [theirs, mine]]) {
+      if (deleter.entities[id]) continue;
+      for (const child of base.entities[id].children) {
+        if (!deleter.entities[child] && other.entities[child] && !gone.has(child)) gone.set(child, true);
+      }
+    }
+  }
+}
+
 function noteReturned({ base, mine, theirs }: Versions<ProductLine>, gone: Gone, into: Map<string, Returned>): void {
-  const note = (kind: keyof Gone, id: string, name: string, isInMine: boolean) =>
-    void into.set(`${kind}:${id}`, { name: `"${name}"`, deletedBy: isInMine ? "theirs" : "mine" });
-  for (const id of gone.entities) note("entities", id, (mine.entities[id] ?? theirs.entities[id] ?? base.entities[id]).title, !!mine.entities[id]);
-  for (const id of gone.metrics) note("metrics", id, (metricIn(mine, id) ?? metricIn(theirs, id) ?? metricIn(base, id))!.name, !!metricIn(mine, id));
-  for (const id of gone.personas) note("personas", id, (personaIn(mine, id) ?? personaIn(theirs, id) ?? personaIn(base, id))!.name, !!personaIn(mine, id));
+  const note = (kind: keyof Gone, id: string, name: string, isInMine: boolean) => {
+    const isAlong = gone[kind].get(id) ? { isAlong: true as const } : {};
+    into.set(`${kind}:${id}`, { name: `"${name}"`, deletedBy: isInMine ? "theirs" : "mine", ...isAlong });
+  };
+  for (const id of gone.entities.keys()) note("entities", id, (mine.entities[id] ?? theirs.entities[id] ?? base.entities[id]).title, !!mine.entities[id]);
+  for (const id of gone.metrics.keys()) note("metrics", id, (metricIn(mine, id) ?? metricIn(theirs, id) ?? metricIn(base, id))!.name, !!metricIn(mine, id));
+  for (const id of gone.personas.keys()) note("personas", id, (personaIn(mine, id) ?? personaIn(theirs, id) ?? personaIn(base, id))!.name, !!personaIn(mine, id));
 }
 
 /** `pl` as if these things had not been deleted from it, together with what deleting them changed elsewhere. */
 function putBack(base: ProductLine, pl: ProductLine, gone: Gone): ProductLine {
   const out = structuredClone(pl);
-  const listWith = <T extends { id: string }>(before: T[], now: T[], ids: Set<string>): T[] => {
+  const listWith = <T extends { id: string }>(before: T[], now: T[], ids: Map<string, boolean>): T[] => {
     const missing = before.filter((x) => ids.has(x.id) && !now.some((y) => y.id === x.id));
     if (missing.length === 0) return now;
     const all = new Map([...now, ...structuredClone(missing)].map((x) => [x.id, x]));
@@ -263,7 +290,7 @@ function putBack(base: ProductLine, pl: ProductLine, gone: Gone): ProductLine {
     return combineOrder(start, now.map((x) => x.id), start, new Set(all.keys())).map((id) => all.get(id)!);
   };
 
-  const metricsGone = [...gone.metrics].filter((id) => !metricIn(pl, id));
+  const metricsGone = [...gone.metrics.keys()].filter((id) => !metricIn(pl, id));
   out.metrics = listWith(base.metrics ?? [], out.metrics ?? [], gone.metrics);
   for (const id of metricsGone) {
     // Its child metrics had moved up, and its outcomes had lost it
@@ -276,7 +303,7 @@ function putBack(base: ProductLine, pl: ProductLine, gone: Gone): ProductLine {
     }
   }
 
-  const personasGone = [...gone.personas].filter((id) => !personaIn(pl, id));
+  const personasGone = [...gone.personas.keys()].filter((id) => !personaIn(pl, id));
   out.personas = listWith(base.personas ?? [], out.personas ?? [], gone.personas);
   for (const id of personasGone) {
     for (const entity of Object.values(out.entities)) {
@@ -288,7 +315,7 @@ function putBack(base: ProductLine, pl: ProductLine, gone: Gone): ProductLine {
     }
   }
 
-  for (const id of gone.entities) {
+  for (const id of gone.entities.keys()) {
     if (out.entities[id]) continue;
     const entity = (out.entities[id] = structuredClone(base.entities[id]));
     const metric = entity.metricId && metricIn(out, entity.metricId);
@@ -341,7 +368,7 @@ function combineOnce(
   versions: Versions<ProductLine>,
   original: Versions<ProductLine>,
   aboutDeleted: Map<string, Clash>,
-  listed: ReadonlySet<string>,
+  shown: Shown,
   gone: Gone,
   wasPutBack: (kind: keyof Gone, id: string) => boolean,
 ): Pass {
@@ -350,26 +377,41 @@ function combineOnce(
   const returned: Returned[] = [];
   const addTo = (map: Map<string, Clash>): AddClash => (clash) => {
     const key = clashKey(clash.place);
-    if (!map.has(key)) map.set(key, { key, ...clash });
+    if (map.has(key)) return;
+    const { kind, id, field } = clash.place;
+    const { mine: before } = original;
+    // Some clashes tell how the tree around a thing looks, also for one you don't have
+    const isMine = !id || field === "loop"
+      || !!(kind === "metric" ? metricIn(before, id) : kind === "persona" ? personaIn(before, id) : before.entities[id]);
+    map.set(key, { key, ...clash, ...(isMine ? {} : { mine: undefined }) });
   };
   const add = addTo(clashes);
   const addDeleted = addTo(aboutDeleted);
   const bothChanged = (what: string) => `You and someone else changed ${what}.`;
-  const from = <T>(read: (pl: ProductLine) => T): Versions<T> => ({ base: read(base), mine: read(mine), theirs: read(theirs) });
+  // What came back in this pass is no change of theirs
+  const theirsThen = shown.theirs === original.theirs ? theirs : shown.theirs;
+  const from = <T>(read: (pl: ProductLine) => T): WithShown<T> =>
+    ({ base: read(base), mine: read(mine), theirs: read(theirs), shown: read(theirsThen) });
+  const wasListed = (place: ClashPlace) => shown.listed.has(clashKey(place));
+  const had = (...places: string[]) => hadThing(shown.listed, ...places);
   /** The three versions of one thing, with the deleted one left out. */
   const deletedValues = (before: unknown, left: unknown, by: Side) =>
     by === "mine" ? { before, theirs: left } : { before, mine: left };
 
-  const blocks = (lists: Versions<Block[]>, inText: string, owner?: Entity) => {
+  /** `isMine` is false for an item you had deleted, because its texts aren't yours then. */
+  const blocks = (lists: WithShown<Block[]>, inText: string, owner?: Entity, isMine = true) => {
+    const place = (id: string, field: string): ClashPlace =>
+      ({ kind: owner ? "item" : "product-line", ...(owner ? { id: owner.id } : {}), part: id, field });
     const about = (block: Block, field: string) => ({
-      place: { kind: owner ? "item" as const : "product-line" as const, ...(owner ? { id: owner.id } : {}), part: block.id, field },
-      where: `${owner ? itemWhere(owner) : "product line"}, ${blockName(block)} (${block.type} block, id: ${block.id})`,
+      place: place(block.id, field),
+      where: `${owner ? itemWhere(owner) : "product line"}, ${blockName(block)} (${block.type} block, id: ${block.id})${field === "deleted" ? "" : `, ${field}`}`,
       ...(block.type === "quote" || owner?.level === "test" ? { exactWords: true as const } : {}),
     });
     return combineList<Block>(
       lists,
-      (b, m, t) => pickFields<Block>({ base: b, mine: m, theirs: t }, [], () =>
-        add({ ...about(m, "block"), text: bothChanged(`${blockName(m)} ${inText}`), before: b, mine: m, theirs: t })
+      (b, m, t) => pickFields<Block>({ base: b, mine: m, theirs: t }, [], (field) =>
+        add({ ...about(m, field), text: bothChanged(`${blockName(m)} ${inText}`), ...fieldValues(b, m, t, field) }),
+        (field) => isMine && wasListed(place(m.id, field)),
       ),
       (block, before, by) => {
         const [who, other] = people(by);
@@ -380,48 +422,62 @@ function combineOnce(
         });
         returned.push({ name: `${blockName(block)} ${inText}`, deletedBy: by });
       },
+      (id) => isMine && had(owner ? `item:${owner.id}:${id}` : `product-line:${id}`),
     );
   };
 
   // ── Product line ──
   const plFields = ["id", "personas", "blocks", "tree", "entities", "metrics", "settings", "codePath", "schemaVersion"];
+  const linePlace = (field: string): ClashPlace => ({ kind: "product-line", field: FIELD_NAMES[field] ?? field });
   const lineClash = (field: string, values: Versions<unknown>) => {
     const name = FIELD_NAMES[field] ?? field;
     add({
-      place: { kind: "product-line", field: name },
+      place: linePlace(field),
       text: bothChanged(`the ${name} of the product line`),
       where: `product line, ${name}`,
       before: values.base, mine: values.mine, theirs: values.theirs,
     });
   };
-  const line = pickFields(versions, plFields, (field) => lineClash(field, from((pl) => pl[field as keyof ProductLine])));
+  const line = pickFields(
+    versions, plFields, (field) => lineClash(field, from((pl) => pl[field as keyof ProductLine])), (field) => wasListed(linePlace(field)),
+  );
   // The tree repeats the name and description
-  const tree = pickFields(from((pl) => pl.tree), ["rootChildren"], (field) =>
-    lineClash(field === "title" ? "name" : field, from((pl) => pl.tree[field as keyof ProductLine["tree"]]))
+  const nameInLine = (field: string) => (field === "title" ? "name" : field);
+  const tree = pickFields(
+    from((pl) => pl.tree), ["rootChildren"],
+    (field) => lineClash(nameInLine(field), from((pl) => pl.tree[field as keyof ProductLine["tree"]])),
+    (field) => wasListed(linePlace(nameInLine(field))),
   );
   const personaPlace = (persona: Persona, field: string) => ({
     place: { kind: "persona" as const, id: persona.id, field }, where: `persona "${persona.name}" (id: ${persona.id})`,
   });
   const personas = combineList<Persona>(
     from((pl) => pl.personas ?? []),
-    (b, m, t) => pickFields({ base: b, mine: m, theirs: t }, [], () =>
-      add({ ...personaPlace(m, "changed"), text: bothChanged(`the persona "${m.name}"`), before: b, mine: m, theirs: t })
+    (b, m, t) => pickFields(
+      { base: b, mine: m, theirs: t }, [],
+      (field) => {
+        const { place, where } = personaPlace(m, field);
+        add({ place, where: `${where}, ${field}`, text: bothChanged(`the persona "${m.name}"`), ...fieldValues(b, m, t, field) });
+      },
+      (field) => !!personaIn(original.mine, m.id) && wasListed(personaPlace(m, field).place),
     ),
     (persona, before, by) => {
       const [who, other] = people(by);
-      gone.personas.add(persona.id);
+      gone.personas.set(persona.id, false);
       addDeleted({
         ...personaPlace(persona, "deleted"),
         text: `${who} deleted the persona "${persona.name}", and ${other} changed it.`,
         ...deletedValues(before, persona, by),
       });
     },
+    (id) => had(`persona:${id}`),
   );
 
   // ── Metrics ──
   const metrics = combineList<Metric>(
     from((pl) => pl.metrics ?? []),
     (b, m, t) => {
+      const isMine = !!metricIn(original.mine, m.id);
       const fields = pickFields({ base: b, mine: m, theirs: t }, ["dataSeries"], (field) => {
         const key = field as keyof Metric;
         const name = METRIC_FIELD_NAMES[field] ?? "details";
@@ -434,25 +490,25 @@ function combineOnce(
           where: `${metricWhere(m)}, ${isMove ? "its parent metric" : field}`,
           before: value(b, base), mine: value(m, mine), theirs: value(t, theirs),
         });
-      });
+      }, (field) => isMine && wasListed({ kind: "metric", id: m.id, field }));
       const series = { base: b?.dataSeries ?? [], mine: m.dataSeries, theirs: t.dataSeries };
       return {
         ...fields,
         dataSeries: combineSeries(series, (date, values) => {
+          const deletedBy = values.mine === undefined ? "mine" : values.theirs === undefined ? "theirs" : null;
           add({
-            place: { kind: "metric", id: m.id, part: date, field: "value" },
+            place: { kind: "metric", id: m.id, part: date, field: deletedBy ? "value-deleted" : "value" },
             text: `You and someone else recorded different values for the metric "${m.name}" on ${date}.`,
             where: `${metricWhere(m)}, value on ${date}`,
             ...values,
           });
-          const deletedBy = values.mine === undefined ? "mine" : values.theirs === undefined ? "theirs" : null;
           if (deletedBy) returned.push({ name: `the value of "${m.name}" on ${date}`, deletedBy });
-        }),
+        }, (date) => isMine && had(`metric:${m.id}:${date}`)),
       };
     },
     (metric, before, by) => {
       const [who, other] = people(by);
-      gone.metrics.add(metric.id);
+      gone.metrics.set(metric.id, false);
       addDeleted({
         place: { kind: "metric", id: metric.id, field: "deleted" },
         text: `${who} deleted the metric "${metric.name}", and ${other} changed it.`,
@@ -460,6 +516,7 @@ function combineOnce(
         ...deletedValues(before, metric, by),
       });
     },
+    (id) => had(`metric:${id}`),
   );
 
   // ── Items ──
@@ -469,12 +526,15 @@ function combineOnce(
     const [b, m, t] = [base.entities[id], mine.entities[id], theirs.entities[id]];
     if (!m || !t) {
       const left = m ?? t;
+      const wasShown = had(`item:${id}`, `story:${id}`, `story-map:${id}`);
+      const before = theirsThen.entities[id];
+      if (!m && wasShown && before && same(content(t), content(before))) continue;
       if (!b) entities[id] = structuredClone(left);
-      else if (!same(content(left), content(withoutDeletedPersonas(b, m ? mine : theirs)))) {
+      else if ((m && wasShown) || !same(content(left), content(withoutDeletedPersonas(b, m ? mine : theirs)))) {
         const by = m ? "theirs" : "mine";
         const [who, other] = people(by);
         const did = (left.parentId ?? null) !== (b.parentId ?? null) ? "moved" : "changed";
-        gone.entities.add(id);
+        gone.entities.set(id, false);
         addDeleted({
           place: { kind: "item", id, field: "deleted" },
           text: `${who} deleted "${left.title}", and ${other} ${did} it.`,
@@ -485,6 +545,7 @@ function combineOnce(
       }
       continue;
     }
+    const isMine = !!original.mine.entities[id];
     const name = `"${m.title}"`;
     const special = ["children", "blocks", "statusHistory", "stories", "backbone", "secondaryPersonaIds"];
     let statusClashed = false;
@@ -498,7 +559,10 @@ function combineOnce(
       };
       if (field === "status") statusClashed = true;
       if (field === "metricId") {
-        const value = (e: Entity | undefined, pl: ProductLine) => e?.metricId && metricWhere(metricIn(pl, e.metricId)!);
+        const value = (e: Entity | undefined, pl: ProductLine) => {
+          const metric = e?.metricId && metricIn(pl, e.metricId);
+          return metric ? metricWhere(metric) : e?.metricId && `a metric that does not exist (id: ${e.metricId})`;
+        };
         add({
           ...about, text: `You and someone else attached ${name} to different metrics.`,
           before: value(b, base), mine: value(m, mine), theirs: value(t, theirs),
@@ -509,9 +573,9 @@ function combineOnce(
         // Outcomes follow their metrics, where a clashing move is already reported
         add({ ...about, ...placesOf(versions, id), text: `You and someone else moved ${name} to different places.` });
       }
-    }));
+    }, (field) => isMine && wasListed({ kind: "item", id, field })));
     entity.children = [];
-    entity.blocks = structuredClone(blocks({ base: b?.blocks ?? [], mine: m.blocks, theirs: t.blocks }, `in ${name}`, m));
+    entity.blocks = structuredClone(blocks(from((pl) => pl.entities[id]?.blocks ?? []), `in ${name}`, m, isMine));
     if (m.statusHistory || t.statusHistory) {
       entity.statusHistory = structuredClone(combineHistory({
         base: b?.statusHistory ?? [], mine: m.statusHistory ?? [], theirs: t.statusHistory ?? [],
@@ -523,8 +587,11 @@ function combineOnce(
     if (m.secondaryPersonaIds || t.secondaryPersonaIds) {
       entity.secondaryPersonaIds = combineSet(b?.secondaryPersonaIds ?? [], m.secondaryPersonaIds ?? [], t.secondaryPersonaIds ?? []);
     }
-    const before = b ?? { ...t, stories: [], backbone: [] };
-    const combinedStories = combineStories({ base: before, mine: m, theirs: t }, entity, add, listed);
+    const nothing = { ...t, stories: [], backbone: [] };
+    const combinedStories = combineStories(
+      { base: b ?? nothing, mine: m, theirs: t }, entity, add,
+      { listed: isMine ? shown.listed : new Map(), theirs: theirsThen.entities[id] ?? nothing },
+    );
     renumbered.push(...combinedStories.renumbered);
     returned.push(...combinedStories.returned);
     entities[id] = entity;
@@ -554,7 +621,7 @@ function combineOnce(
   // One person's own moves already line up. Two people's may not.
   const start = shape(base);
   if (!same(shape(mine), start) && !same(shape(theirs), start)) {
-    lineUpOutcomes(versions, productLine, add);
+    lineUpOutcomes(versions, productLine, add, (id) => !!original.mine.entities[id] && wasListed({ kind: "item", id, field: "parentId" }));
     findLevelClashes(original, productLine, add);
   }
   return pass;
@@ -564,6 +631,11 @@ function placeOfMetric(pl: ProductLine, metric: Metric): string {
   const parent = metric.parentMetricId && metricIn(pl, metric.parentMetricId);
   return parent ? `under the ${metricWhere(parent)}` : "at the top";
 }
+
+const fieldValues = (before: object | undefined, mine: object, theirs: object, field: string) => {
+  const value = (x: object | undefined) => (x as Record<string, unknown> | undefined)?.[field];
+  return { before: value(before), mine: value(mine), theirs: value(theirs) };
+};
 
 /** Where an item sits in each version, by name. */
 function placesOf({ base, mine, theirs }: Versions<ProductLine>, id: string) {
@@ -607,22 +679,25 @@ function findMissing(
     const isIn = (line: ProductLine) =>
       !!(kind === "entities" ? line.entities[id] : kind === "metrics" ? metricIn(line, id) : personaIn(line, id));
     if (isIn(pl) || !isIn(base)) return;
-    gone[kind].add(id);
     // It only came back itself, so its own parent, metric or persona comes along
     const itemKind = item.place === "item" ? "entities" : "metrics";
-    if (before === id && (gone[itemKind].has(item.id) || wasPutBack(itemKind, item.id))) return;
+    const isAlong = before === id && (gone[itemKind].has(item.id) || wasPutBack(itemKind, item.id));
+    gone[kind].set(id, isAlong && gone[kind].get(id) !== false);
+    if (isAlong) return;
     const deletedBy = isIn(mine) ? "theirs" : "mine";
     const [who, other] = people(deletedBy);
-    const left = deletedBy === "mine" ? theirs : mine;
-    const now = item.place === "item"
-      ? { title: left.entities[item.id]?.title, link: item.what }
-      : { name: metricIn(left, item.id)?.name, link: item.what };
+    /** What is linked, in the version that needs it. The other one can have it too, without the link. */
+    const linked = (line: ProductLine, isNeeded: boolean) => {
+      const name = item.place === "item" ? line.entities[item.id]?.title : metricIn(line, item.id)?.name;
+      return name === undefined ? undefined : { [item.place === "item" ? "title" : "name"]: name, link: isNeeded ? item.what : "(deleted)" };
+    };
     add({
       place: { kind: item.place, id: item.id, part: id, field },
       text: `${who} deleted ${item.what}, and ${other} ${did}.`,
       where: `${item.where}, which needs ${item.what} (id: ${id})`,
       before: item.what,
-      ...(deletedBy === "mine" ? { theirs: now } : { mine: now }),
+      mine: linked(mine, deletedBy === "theirs"),
+      theirs: linked(theirs, deletedBy === "mine"),
     });
   };
 
@@ -693,7 +768,9 @@ function findMisfits({ base, mine, theirs }: Versions<ProductLine>, pl: ProductL
  * already has the same outcome above it, its place there is kept: an outcome
  * can also sit under a Business Outcome without a metric, which metrics don't show.
  */
-function lineUpOutcomes(versions: Versions<ProductLine>, pl: ProductLine, add: AddClash): void {
+function lineUpOutcomes(
+  versions: Versions<ProductLine>, pl: ProductLine, add: AddClash, wasListed: (id: string) => boolean,
+): void {
   const { base, mine, theirs } = versions;
   for (const entity of Object.values(pl.entities)) {
     if (!entity.metricId) continue;
@@ -719,7 +796,7 @@ function lineUpOutcomes(versions: Versions<ProductLine>, pl: ProductLine, add: A
           where: `${itemWhere(entity)}, its place in the tree`,
           ...placesOf(versions, entity.id),
         });
-      });
+      }, wasListed(entity.id));
     } else {
       placeOutcome(pl, entity, settled.length === 1 ? placeIn(settled[0]) : above);
     }

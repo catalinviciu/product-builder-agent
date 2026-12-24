@@ -3,7 +3,9 @@
 import React from "react";
 import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, ExternalLink, GitBranch, Loader2, X } from "lucide-react";
 import { requestName, useAppStore, type RepoNote } from "@/app/lib/store";
+import type { ClashBoxState } from "@/app/lib/sharing/clash-memory";
 import { buildClashPrompt } from "@/app/lib/sharing/clash-prompt";
+import { isAboutDeleted } from "@/app/lib/sharing/clashes";
 import type { SharingInfo } from "@/app/lib/sharing/types";
 import { cn } from "@/app/lib/utils";
 import { showToast } from "@/components/ui/toast";
@@ -51,8 +53,8 @@ function ClashNote({ id, name, busy }: { id: string; name: string; busy: boolean
   const list = useAppStore((s) => s.clashLists[id]);
   const finishPull = useAppStore((s) => s.finishPull);
   const markClashPromptCopied = useAppStore((s) => s.markClashPromptCopied);
-  const dismissClashes = useAppStore((s) => s.dismissClashes);
-  if (!list) return null;
+  const hideClashes = useAppStore((s) => s.hideClashes);
+  if (!list || list.isHidden) return null;
 
   const copyPrompt = async () => {
     try {
@@ -65,33 +67,49 @@ function ClashNote({ id, name, busy }: { id: string; name: string; busy: boolean
     showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   };
 
+  return <ClashBox box={list} busy={busy} onCopy={copyPrompt} onFinish={() => finishPull(id)} onHide={() => hideClashes(id)} />;
+}
+
+interface ClashBoxProps {
+  box: ClashBoxState;
+  busy: boolean;
+  onCopy: () => void;
+  onFinish: () => void;
+  onHide: () => void;
+}
+
+export function ClashBox({ box, busy, onCopy, onFinish, onHide }: ClashBoxProps) {
+  const left = box.clashes.filter((clash) => !clash.isSettled);
+  // There is nothing to settle about a deleted thing, so it doesn't keep the rest open
+  const isDone = left.length < box.clashes.length && left.every(isAboutDeleted);
+  const text = isDone
+    ? "Nothing was pulled yet. Finish the pull to get the approved version."
+    : box.promptCopied
+      ? "Prompt copied. When the clashes are settled, finish the pull."
+      : "Nothing was pulled yet. Copy the prompt, and your coding agent goes through them with you.";
   return (
     <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div>
-          <p className="font-medium">{clashCount(list.clashes.length)} to settle</p>
-          <p className="mt-1">
-            {list.promptCopied
-              ? "Prompt copied. When the clashes are settled, finish the pull."
-              : "Nothing was pulled yet. Copy the prompt, and your coding agent goes through them with you."}
-          </p>
+          <p className="font-medium">{isDone ? "All clashes are settled" : `${clashCount(left.length)} to settle`}</p>
+          <p className="mt-1">{text}</p>
         </div>
-        {list.promptCopied ? (
+        {box.promptCopied || isDone ? (
           <>
-            <button onClick={() => finishPull(id)} disabled={busy} className={ACTION_CLASS}>
+            <button onClick={onFinish} disabled={busy} className={ACTION_CLASS}>
               <Check size={12} />
               Finish pull
             </button>
-            <button onClick={copyPrompt} className={LINK_CLASS}>Copy the prompt again</button>
+            <button onClick={onCopy} className={LINK_CLASS}>{box.promptCopied ? "Copy the prompt again" : "Copy prompt"}</button>
           </>
         ) : (
-          <button onClick={copyPrompt} disabled={busy} className={ACTION_CLASS}>
+          <button onClick={onCopy} disabled={busy} className={ACTION_CLASS}>
             <Copy size={12} />
             Copy prompt
           </button>
         )}
       </div>
-      <DismissButton onClick={() => dismissClashes(id)} />
+      <DismissButton onClick={onHide} />
     </div>
   );
 }

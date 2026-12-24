@@ -24,11 +24,11 @@ import { normalizeProductLine } from "./normalize-product-line";
 import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
-import { returnedText } from "./sharing/clashes";
+import { returnedText, type ListedClash } from "./sharing/clashes";
+import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
 import { finishPullFromRepo, pullFromRepo, pushToRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
-  type ClashList,
   type LinkedProductLine,
   type PullReply,
   type RepoHost,
@@ -57,8 +57,8 @@ export interface AppStore {
   sharing: SharingMap;
   repoBusy: Record<string, "push" | "pull">;
   repoNotes: Record<string, RepoNote>;
-  /** Clashes of the last Pull, until the pull is finished or they are dismissed. */
-  clashLists: Record<string, ClashList & { promptCopied: boolean }>;
+  /** Clashes of the last Pull, until the pull is finished. Also kept in localStorage. */
+  clashLists: Record<string, ClashBoxState>;
   /** Product line whose pull would keep the person's version of this many clashes, waiting for them to confirm. */
   finishConfirm: { id: string; unsettled: number } | null;
   /** Product line whose first Push would start an empty repo, waiting for the person to confirm. */
@@ -70,7 +70,8 @@ export interface AppStore {
   cancelStart: () => void;
   cancelFinish: () => void;
   markClashPromptCopied: (id: string) => void;
-  dismissClashes: (id: string) => void;
+  /** Only hides the box. The next Pull shows it again. */
+  hideClashes: (id: string) => void;
   dismissRepoNote: (id: string) => void;
   addSharedProductLine: (linked: LinkedProductLine) => void;
 
@@ -355,6 +356,8 @@ function applyLinked(lines: LinkedProductLine[], unsaved = false) {
     if (id === state.currentProductLineId) patch = missingSelection(state, linked.productLine);
   }
   cameFromServer = !unsaved;
+  // Whatever clashed was with the version before
+  for (const { productLine } of lines) setClashBox(productLine.id, undefined);
   useAppStore.setState({ ...patch, productLines, sharing });
 }
 
@@ -459,8 +462,23 @@ async function runRepoAction(id: string, kind: "push" | "pull", action: () => Pr
   }
 }
 
+function setClashBox(id: string, box: ClashBoxState | undefined) {
+  writeClashBox(id, box);
+  useAppStore.setState((draft) => {
+    if (box) draft.clashLists[id] = box;
+    else delete draft.clashLists[id];
+  });
+}
+
+function changeClashBox(id: string, change: Partial<ClashBoxState>) {
+  const box = useAppStore.getState().clashLists[id];
+  if (box) setClashBox(id, { ...box, ...change });
+}
+
 /** Pull and Finish pull: the same steps around a different request. */
-async function runPull(id: string, request: () => Promise<SharingApiReply<PullReply>>): Promise<void> {
+async function runPull(
+  id: string, request: () => Promise<SharingApiReply<PullReply>>, keepsPrompt: (listed: ListedClash[]) => boolean,
+): Promise<void> {
   do {
     if (!(await flushSave())) {
       setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
@@ -483,8 +501,7 @@ async function runPull(id: string, request: () => Promise<SharingApiReply<PullRe
     useAppStore.setState({ finishConfirm: { id, unsettled: data.unsettled } });
     return;
   }
-  // Any other answer replaces the list
-  useAppStore.getState().dismissClashes(id);
+  if (data.outcome !== "clashes") setClashBox(id, undefined);
   if (data.outcome === "pulled") {
     const { productLines, sharing } = useAppStore.getState();
     if (!productLines[id]) return;
@@ -509,8 +526,8 @@ async function runPull(id: string, request: () => Promise<SharingApiReply<PullRe
   }
   await applySharing(id, data.sharing);
   if (data.outcome === "clashes") {
-    const { clashes, blob, copyPath } = data;
-    useAppStore.setState((draft) => { draft.clashLists[id] = { clashes, blob, copyPath, promptCopied: false }; });
+    const { clashes, blob, listed } = data;
+    setClashBox(id, { clashes, blob, listed, promptCopied: keepsPrompt(listed) });
   } else if (data.outcome === "up-to-date") {
     setRepoNote(id, {
       tone: "info",
@@ -591,19 +608,21 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   }),
 
   pullProductLine: (id) => runRepoAction(id, "pull", async () => {
-    get().dismissClashes(id);
-    await runPull(id, () => pullFromRepo(id));
+    const box = get().clashLists[id];
+    // The prompt copied before still holds when it had all of these clashes
+    const isInPrompt = (clash: ListedClash) => box?.listed.some((x) => x.key === clash.key && x.theirsHash === clash.theirsHash);
+    await runPull(id, () => pullFromRepo(id, box), (listed) => !!box?.promptCopied && listed.every(isInPrompt));
   }),
 
   finishPull: (id, confirmed = false) => runRepoAction(id, "pull", async () => {
     const list = get().clashLists[id];
-    if (list) await runPull(id, () => finishPullFromRepo(id, list, confirmed));
+    if (list) await runPull(id, () => finishPullFromRepo(id, list, confirmed), () => false);
   }),
 
   cancelStart: () => set({ startConfirm: null }),
   cancelFinish: () => set({ finishConfirm: null }),
-  markClashPromptCopied: (id) => set((draft) => { if (draft.clashLists[id]) draft.clashLists[id].promptCopied = true; }),
-  dismissClashes: (id) => set((draft) => { delete draft.clashLists[id]; }),
+  markClashPromptCopied: (id) => changeClashBox(id, { promptCopied: true }),
+  hideClashes: (id) => changeClashBox(id, { isHidden: true }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
 
   addSharedProductLine: ({ productLine, sharing }) => {
@@ -794,12 +813,15 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
           const currentProductLineId = state.isHydrated && data[state.currentProductLineId] ? state.currentProductLineId : fallbackId;
           if (json.mtime) lastSavedAt = json.mtime;
           const received = state.isHydrated ? JSON.stringify(data) : null;
+          const clashLists: Record<string, ClashBoxState> = {};
           for (const [id, pl] of Object.entries(data)) {
             normalizeProductLine(pl);
             syncedLines.add(pl);
             const current = state.productLines[id];
             const pulledElsewhere = sharing[id] && state.sharing[id] && sharing[id].revision !== state.sharing[id].revision;
             if (pulledElsewhere && current && !syncedLines.has(current)) warnEditLost(current.name);
+            const box = sharing[id] && !pulledElsewhere ? state.clashLists[id] ?? readClashBox(id) : undefined;
+            if (box) clashLists[id] = box;
           }
           const shown = data[currentProductLineId];
           // A first load is always saved, and so is one the upgrade changed
@@ -808,6 +830,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
             ...(state.isHydrated && shown ? missingSelection(state, shown) : {}),
             productLines: data,
             sharing,
+            clashLists,
             currentProductLineId,
             isHydrated: true,
           });

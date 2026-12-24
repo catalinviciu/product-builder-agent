@@ -33,10 +33,9 @@ export const pushToRepo = (productLineId: string, startRepo: boolean) =>
   post<PushReply>("push", { productLineId, startRepo });
 
 /** Finishes a pull with the clashes it listed. */
-export const finishPullFromRepo = (productLineId: string, { blob, clashes }: ClashList, confirmed: boolean) =>
-  post<PullReply>("finish-pull", {
-    productLineId, blob, confirmed, clashes: clashes.map(({ key, mineHash }) => ({ key, mineHash })),
-  });
+export const finishPullFromRepo = (productLineId: string, { blob, listed }: ClashList, confirmed: boolean) =>
+  post<PullReply>("finish-pull", { productLineId, shown: { blob, listed }, confirmed });
 
-export const pullFromRepo = (productLineId: string) =>
-  post<PullReply>("pull", { productLineId });
+/** `list` is what an earlier pull listed, if it wasn't finished. */
+export const pullFromRepo = (productLineId: string, list?: ClashList) =>
+  post<PullReply>("pull", { productLineId, shown: list && { blob: list.blob, listed: list.listed } });

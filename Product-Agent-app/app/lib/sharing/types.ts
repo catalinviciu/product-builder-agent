@@ -68,11 +68,12 @@ export type PushReply =
 
 /** The clashes of a pull, and what the page sends back to finish it. */
 export interface ClashList {
-  clashes: (Clash & ListedClash)[];
+  /** `isSettled`: listed before, and the person changed their text since. `copyPath`: the saved copy with their original text. */
+  clashes: (Clash & { isSettled?: true; copyPath: string })[];
   /** Blob id of the approved version they are with. */
   blob: string;
-  /** Full path of the saved copy of the person's version. */
-  copyPath: string;
+  /** Every clash of this pull so far, also those that are gone by now. */
+  listed: ListedClash[];
 }
 
 /** Of Pull, and of finishing a pull with clashes. */

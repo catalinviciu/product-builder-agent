@@ -5,8 +5,8 @@ import { runInNewContext } from 'node:vm';
 import { getMetric, upsertDataPoint } from '../app/lib/metrics';
 import type { ProductLine } from '../app/lib/schemas';
 import { combine } from '../app/lib/sharing/combine';
-import { deleteStep, resolveBackbone, updateStep } from '../app/lib/story-backbone';
-import { finishAndCheck } from './finish-checks';
+import { addStep, deleteStep, resolveBackbone, updateStep } from '../app/lib/story-backbone';
+import { asShown, finishAndCheck } from './finish-checks';
 import { add, attach, deleteItem, deleteMetric, deletePersona, item, moveMetric, sample, story, type Edit } from './product-line';
 
 const edited = (start: ProductLine, edit: Edit) => { const pl = structuredClone(start); edit(pl); return pl; };
@@ -60,14 +60,16 @@ test('customer quotes and texts in tests are marked', () => {
   };
   const found = clashes(edit('Mine'), edit('Theirs'), start);
   assert.deepEqual(found.map((c) => [c.key, !!c.exactWords]).sort(), [
-    ['item:opp1:opp1-one:block', false], ['item:opp1:q:block', true], ['item:t1:description', true], ['item:t1:t1-one:block', true],
+    ['item:opp1:opp1-one:content', false], ['item:opp1:q:content', true], ['item:t1:description', true], ['item:t1:t1-one:content', true],
   ]);
 });
 
 test('a clash the person has not seen stops the finish', () => {
   const start = sample();
   const [mine, theirs] = [describe('opp1', 'Mine'), describe('opp1', 'Theirs')].map((edit) => edited(start, edit));
-  const listed = new Set(['item:opp1:description']);
+  const first = combine(start, mine, theirs);
+  assert(!first.ok);
+  const listed = asShown(first.clashes, theirs);
   assert(combine(start, mine, theirs, listed).ok);
   for (const [pl, title] of [[mine, 'M'], [theirs, 'T']] as const) pl.entities.opp2.title = title;
   const result = combine(start, mine, theirs, listed);
@@ -139,10 +141,17 @@ test('an item, a block, a story and a persona stay with the change, whoever dele
   }
 });
 
-test('an item that stays brings back its parents, but not what else was deleted with them', () => {
+test('an item that stays brings back its parents, and everything else that was deleted with them', () => {
   const { pl, back } = finish((p) => deleteItem(p, 'po1'), describe('sol2', 'Theirs'));
-  assert.deepEqual(Object.keys(pl.entities).sort(), ['bo', 'opp1', 'po1', 'po2', 'sol2']);
-  assert.deepEqual(back.sort(), ['"I forget what I bought" mine', '"More repeat orders" mine', '"Weekly list" mine']);
+  assert.deepEqual(Object.keys(pl.entities).sort(), Object.keys(sample().entities).sort());
+  assert.equal(pl.entities.sol1.stories!.length, 2);
+  assert.deepEqual(back.sort(), ['"I forget what I bought" mine', '"I miss offers" mine', '"More repeat orders" mine', '"People reorder" mine', '"Reorder in one tap" mine', '"Weekly list" mine']);
+});
+
+test('a change of two fields of one text is two clashes, so both stay', () => {
+  const both = (to: string): Edit => (pl) => { Object.assign(pl.entities.opp1.blocks[0], { label: to, content: to }); };
+  const { pl } = finish(both('Mine'), both('Theirs'));
+  assert.deepEqual(pl.entities.opp1.blocks[0], { id: 'opp1-one', type: 'accordion', label: 'Mine', content: 'Mine' });
 });
 
 test('a metric that stays brings back its parent metric, without a clash of its own', () => {
@@ -203,7 +212,11 @@ test('metrics that were already under each other do not stop the pull', () => {
   const mine = edited(start, (p) => { p.metrics = p.metrics.filter((m) => m.id !== 'm-free' && m.id !== 'm-side'); });
   const theirs = edited(start, (p) => { getMetric(p, 'm-free')!.name = 'Changed'; });
   // A test's own time limit can't stop a loop that never ends. This one can.
-  const result = runInNewContext('run()', { run: () => combine(start, mine, theirs, new Set(['metric:m-free:deleted'])) }, { timeout: 5000 });
+  const run = () => {
+    const first = combine(start, mine, theirs);
+    return !first.ok && combine(start, mine, theirs, asShown(first.clashes, theirs));
+  };
+  const result = runInNewContext('run()', { run }, { timeout: 5000 });
   assert(result.ok);
   assert.equal(getMetric(result.productLine, 'm-free')!.name, 'Changed');
 });
@@ -235,7 +248,88 @@ test('a settled story is still the same story after a new title', () => {
   const first = combine(start, mine, theirs);
   assert(!first.ok);
   Object.assign(mine.entities.sol1.stories![0], { title: 'Reorder faster', context: 'mine and theirs' });
-  const result = combine(start, mine, theirs, new Set(first.clashes.map((c) => c.key)));
+  const result = combine(start, mine, theirs, asShown(first.clashes, theirs));
   assert(result.ok);
   assert.deepEqual(result.productLine.entities.sol1.stories!.map((s) => [s.title, s.context]), [['Reorder faster', 'mine and theirs'], ['See past orders', 'Why See past orders']]);
+});
+
+// ── What the person has at the end stays, also in a story map ─────────────
+
+test('a story and a step that are set back to the start stay that way', () => {
+  const both = (to: string): Edit => (pl) => {
+    inStory({ context: to, acceptanceCriteria: to })(pl);
+    updateStep(pl.entities.sol1, step(pl, 'Pay').id, { name: to });
+  };
+  const [start, theirs] = [sample(), edited(sample(), both('Theirs'))];
+  const result = finishAndCheck(start, edited(start, both('Mine')), theirs, (pl) => { pl.entities.sol1 = structuredClone(start.entities.sol1); });
+  assert(result);
+  assert.deepEqual(result.productLine.entities.sol1.stories, start.entities.sol1.stories);
+  assert.deepEqual(result.productLine.entities.sol1.backbone, start.entities.sol1.backbone);
+});
+
+test('a story, a step, a metric and a persona that are deleted to settle a clash stay deleted', () => {
+  const both = (to: string): Edit => (pl) => {
+    pl.entities.sol1.stories![1].context = to;
+    updateStep(pl.entities.sol1, step(pl, 'Ask a friend').id, { description: to });
+    getMetric(pl, 'm-free')!.name = to;
+    pl.personas![1].name = to;
+  };
+  const start = sample();
+  const result = finishAndCheck(start, edited(start, both('Mine')), edited(start, both('Theirs')), (pl) => {
+    pl.entities.sol1.stories!.pop();
+    deleteStep(pl.entities.sol1, step(pl, 'Ask a friend').id);
+    deleteMetric(pl, 'm-free');
+    deletePersona(pl, 'p2');
+  });
+  assert(result);
+  const { productLine: pl, returned } = result;
+  assert.deepEqual([pl.entities.sol1.stories!.length, step(pl, 'Ask a friend'), getMetric(pl, 'm-free'), pl.personas!.length], [1, undefined, undefined, 1]);
+  assert.deepEqual(returned, []);
+});
+
+test('a step added after deleting a story stays when the other person deletes that story too', () => {
+  const start = sample();
+  const mine = edited(start, (pl) => { pl.entities.sol1.stories!.pop(); });
+  // Without its story the step is gone. With the last step gone too, the new one gets its number.
+  const theirs = edited(mine, (pl) => {
+    deleteStep(pl.entities.sol1, step(pl, 'Ask a friend').id);
+    assert.equal(addStep(pl.entities.sol1, { activity: 'Buy', name: 'Scan', status: 'in_product' }).id, 'step-2');
+  });
+  for (const [a, b] of [[mine, theirs], [theirs, mine]]) {
+    const result = combine(start, a, b);
+    assert(result.ok);
+    assert.equal(step(result.productLine, 'Scan')?.status, 'in_product');
+    assert.equal(result.productLine.entities.sol1.stories!.length, 1);
+  }
+});
+
+// ── Cases the random test found ───────────────────────────────────────────
+
+test('an outcome they added stays when I undo the move it clashed with', () => {
+  const start = sample();
+  const mine = edited(start, (pl) => moveMetric(pl, 'm-side', 'm-po1'));
+  const theirs = edited(start, (pl) => attach(pl, 'm-side', 'new', 'New'));
+  const result = finishAndCheck(start, mine, theirs, (pl) => moveMetric(pl, 'm-side', undefined));
+  assert(result);
+  assert(result.productLine.entities.new);
+});
+
+test('an outcome I delete to settle a clash stays deleted when its metric comes back', () => {
+  const both = (to: string): Edit => (pl) => { pl.entities.po1.title = to; };
+  const start = sample();
+  const mine = edited(start, (pl) => { both('Mine')(pl); getMetric(pl, 'm-po1')!.name = 'Mine'; });
+  const theirs = edited(start, (pl) => { both('Theirs')(pl); deleteMetric(pl, 'm-po1'); });
+  const result = finishAndCheck(start, mine, theirs, (pl) => deleteItem(pl, 'po1'));
+  assert(result);
+  assert.equal(result.productLine.entities.po1, undefined);
+  assert.equal(getMetric(result.productLine, 'm-po1')?.name, 'Mine');
+});
+
+test('a status history that only one side changed is kept as it is', () => {
+  const start = sample();
+  const history = [['done', '2026-02-07'], ['commit', '2026-02-04'], ['done', '2026-02-04']] as const;
+  const mine = edited(start, (pl) => pl.entities.opp1.statusHistory!.push(...history.map(([status, date]) => ({ status, date }))));
+  const result = combine(start, mine, start);
+  assert(result.ok);
+  assert.deepEqual(result.productLine.entities.opp1.statusHistory, mine.entities.opp1.statusHistory);
 });
