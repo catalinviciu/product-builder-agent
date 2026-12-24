@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { X, ChevronRight, ChevronLeft, CheckCircle2, Circle, User, Server } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "next/navigation";
+import type { Components } from "react-markdown";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { analyticsEmitter } from "@/app/lib/analytics-events";
@@ -67,6 +68,52 @@ function renderGherkinLine(line: string, key: number) {
 function renderGherkin(src: string) {
   return src.split(/(\r?\n)/).map((seg, i) =>
     seg === "\n" || seg === "\r\n" ? <span key={i}>{seg}</span> : renderGherkinLine(seg, i)
+  );
+}
+
+// Criteria written by the AC writer are markdown; older ones are plain Gherkin, where
+// indentation and `#` comments would be misread as markdown.
+const MARKDOWN_CRITERIA = /^\s*(#{2,6} |[-*] )|\*\*[^*\n]+\*\*/m;
+
+const GHERKIN_LABEL = /^(Scenario|Feature|Background|Given|When|Then|And|But|Examples|Prerequisites):?$/;
+const ANALYTICS_LABEL = /^(Mixpanel|Pendo|Amplitude|Google Analytics):?$/;
+
+const CRITERIA_TEXT = `text-[12px] leading-[1.7] text-foreground [&>*:first-child]:mt-0 [&>*:last-child]:mb-0
+  [&_h1]:text-[12px] [&_h2]:text-[12px] [&_h3]:text-[12px] [&_h4]:text-[12px]
+  [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_h4]:text-foreground
+  [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_h4]:font-semibold
+  [&_h1]:mt-5 [&_h2]:mt-5 [&_h3]:mt-5 [&_h4]:mt-5
+  [&_code]:break-words
+  [&_table]:my-2 [&_th]:text-left [&_th]:font-semibold
+  [&_th]:border [&_td]:border [&_th]:border-border-default [&_td]:border-border-default
+  [&_th]:px-2 [&_td]:px-2 [&_th]:py-1 [&_td]:py-1`;
+
+const CRITERIA_COMPONENTS: Components = {
+  strong: ({ children }) => {
+    const label = typeof children === "string" ? children : "";
+    if (GHERKIN_LABEL.test(label)) {
+      return <span className="text-violet-600 dark:text-violet-400 font-medium">{children}</span>;
+    }
+    if (ANALYTICS_LABEL.test(label)) {
+      return <span className="text-amber-600 dark:text-amber-400 font-medium">{children}</span>;
+    }
+    return <strong>{children}</strong>;
+  },
+};
+
+function AcceptanceCriteria({ content }: { content: string }) {
+  const box = "bg-surface-2 border border-border-subtle rounded-md px-3.5 py-3";
+  if (MARKDOWN_CRITERIA.test(content)) {
+    return (
+      <div className={box}>
+        <MarkdownBlock content={content} className={CRITERIA_TEXT} components={CRITERIA_COMPONENTS} />
+      </div>
+    );
+  }
+  return (
+    <div className={`${box} font-mono text-[12px] leading-[1.7] text-foreground whitespace-pre-wrap`}>
+      {renderGherkin(content)}
+    </div>
   );
 }
 
@@ -531,9 +578,7 @@ export function StoryDetailSlideOver() {
                   Acceptance Criteria
                 </span>
                 {story.acceptanceCriteria ? (
-                  <div className="bg-surface-2 border border-border-subtle rounded-md px-3.5 py-3 font-mono text-[12px] leading-[1.7] text-foreground whitespace-pre-wrap">
-                    {renderGherkin(story.acceptanceCriteria)}
-                  </div>
+                  <AcceptanceCriteria content={story.acceptanceCriteria} />
                 ) : (
                   <div className="text-[12px] text-muted-foreground/70 italic px-3 py-2.5 border border-dashed border-border-default rounded-md bg-surface-1">
                     No acceptance criteria yet
