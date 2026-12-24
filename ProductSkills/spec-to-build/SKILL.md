@@ -125,6 +125,8 @@ Write a plan that someone who hasn't seen this conversation could build from:
 Rules for the plan:
 
 - Every acceptance scenario appears in the check table. A step that covers no scenario needs a reason.
+- The check table says which scenarios get a saved test and which you check by hand. Save a test for rules, calculations, saved data and failures. Check layout and wording by hand.
+- If a codebase has no tests, ask the builder before adding a test tool. If they say no, check every scenario by hand and say that nothing will catch it if it breaks later.
 - Put the riskiest part first, with a check that proves it works before the rest is built on it. If that check fails, stop and tell the builder.
 - Follow the patterns already in the code. Say so when you need a new one.
 - With several codebases, give the order to build and release them so nothing breaks in between.
@@ -141,15 +143,19 @@ Present the plan and wait. Start building only after the builder approves it. If
    - Use a cheaper model such as Sonnet for mechanical work, and a stronger one such as Opus for design decisions, difficult bugs and reviewing the result.
    - Give each helper the files, the pattern to follow and the check to run. Read what it changed before you call it done.
    - If your tool can't use helpers, do the work yourself.
-3. If the build has to move away from the plan, update the plan and tell the builder why.
-4. If it would change what the spec says, stop and ask. The builder changes the spec first, in Product Agent.
-5. Don't fix unrelated problems you find on the way. List them for the builder.
+3. Write the saved tests along with the code, in the codebase's own test setup.
+   - For a bug fix, write the test first. Run it and confirm it fails because of the bug, then fix the bug.
+   - Never weaken, skip or delete a test to make it pass. Change an existing test only when the spec changes what it checks.
+   - Tests use made-up data in a temporary place, never the builder's real data.
+4. If the build has to move away from the plan, update the plan and tell the builder why.
+5. If it would change what the spec says, stop and ask. The builder changes the spec first, in Product Agent.
+6. Don't fix unrelated problems you find on the way. List them for the builder.
 
 ---
 
 # PHASE 5: CHECK
 
-1. **Automatic checks.** Run what each codebase uses: tests, lint, type check, build. Find the commands in its instruction files or its build configuration.
+1. **Automatic checks.** Run what each codebase uses: tests, lint, type check, build. Find the commands in its instruction files or its build configuration. If one command runs them all, use that. Show the builder the result, not only that it passed.
 2. **Scenarios.** Go through every row of the check table. For anything a user sees, use the running product in a browser, with whichever browser tool you have (for example Chrome DevTools or a built-in browser). Do what the scenario says, look at the result, and check the browser console for errors.
    - Use test data. Before a check that would send, delete or publish something real, ask the builder.
    - If a page needs a sign-in, ask the builder to sign in. Never type their password.
@@ -170,7 +176,7 @@ Fix what fails and check it again. If you couldn't check something, say so. Neve
    | Story | Scenario | Result | How it was checked |
    |---|---|---|---|
 
-   Then list what they should look at themselves, from each story's Human Verification, and the scenarios in other stories that are now out of date.
+   List every existing test you changed, and why. Then list what they should look at themselves, from each story's Human Verification, and the scenarios in other stories that are now out of date.
 2. When the builder asks for a pull or merge request, open one per codebase, using its template if it has one. Include the final plan and the results table, link the related requests, and say in which order to merge them.
 3. If the repository is public, or people outside the team can read it, leave out private product data: metrics, customer names, evidence and strategy.
 4. Once the pull or merge requests are open, mark each story they complete as done: `pa_update_story({ entityId, storyId, patch: { done: true } })`. The app fills in the date.

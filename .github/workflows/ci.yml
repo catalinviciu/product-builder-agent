@@ -23,13 +23,30 @@ jobs:
         working-directory: Product-Agent-app
         run: npm ci
 
-      - name: Lint
-        working-directory: Product-Agent-app
-        run: npm run lint
-
       - name: Build
         working-directory: Product-Agent-app
         run: npm run build
+
+  tests:
+    runs-on: ubuntu-latest
+    # Types, lint and the saved tests. The same command runs on your computer.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: Product-Agent-app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: Product-Agent-app
+        run: npm ci
+
+      - name: Types, lint and tests
+        working-directory: Product-Agent-app
+        run: npm test
 
   build-mcp:
     runs-on: ubuntu-latest
