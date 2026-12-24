@@ -37,6 +37,9 @@ yarn-error.log*
 /data/store.json
 /data/.backups/
 
+# agent workflow scratch (plans, review verdicts)
+/.agents/
+
 # prototypes
 /Prototypes
 /public/prototypes

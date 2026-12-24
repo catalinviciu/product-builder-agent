@@ -12,12 +12,17 @@ import { runGatedAIAction } from "@/app/lib/ai-action-gate";
 import { isSettingsFieldFilled, type SettingsFieldKey } from "@/app/lib/settings-redirect";
 import { trackEvent } from "@/app/lib/analytics";
 import { showToast } from "@/components/ui/toast";
+import { MarkdownBlock } from "@/app/components/MarkdownToolbar";
 import {
   filterStoriesForPersona,
   orderStoriesForTraversal,
   resolvePrimaryPersona,
 } from "@/app/lib/story-map-utils";
 import { resolveBackbone } from "@/app/lib/story-backbone";
+
+// Keeps the panel's compact text size and list spacing when text fields render as markdown
+const STORY_TEXT =
+  "text-[13px] leading-relaxed text-foreground/85 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0";
 
 // ── Gherkin keyword highlighter ────────────────────────────────────────────
 const GHERKIN_KEYWORDS =
@@ -478,9 +483,7 @@ export function StoryDetailSlideOver() {
                   <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
                     Context
                   </span>
-                  <div className="text-[13px] leading-relaxed text-foreground/85 whitespace-pre-line">
-                    {story.context}
-                  </div>
+                  <MarkdownBlock content={story.context} className={STORY_TEXT} />
                 </section>
               )}
 
@@ -492,7 +495,7 @@ export function StoryDetailSlideOver() {
                   </span>
                   <ul className="list-disc pl-5 text-[13px] leading-relaxed text-foreground/85 flex flex-col gap-1">
                     {story.outOfScope.map((item, i) => (
-                      <li key={i}>{item}</li>
+                      <li key={i}><MarkdownBlock content={item} className={STORY_TEXT} /></li>
                     ))}
                   </ul>
                 </section>
@@ -506,7 +509,7 @@ export function StoryDetailSlideOver() {
                   </span>
                   <ul className="list-disc pl-5 text-[13px] leading-relaxed text-foreground/85 flex flex-col gap-1">
                     {story.dependencies.map((item, i) => (
-                      <li key={i}>{item}</li>
+                      <li key={i}><MarkdownBlock content={item} className={STORY_TEXT} /></li>
                     ))}
                   </ul>
                 </section>
@@ -518,9 +521,7 @@ export function StoryDetailSlideOver() {
                   <span className="text-[10px] font-semibold uppercase tracking-[0.09em] text-muted-foreground">
                     Human Verification
                   </span>
-                  <div className="text-[13px] leading-relaxed text-foreground/85 whitespace-pre-line">
-                    {story.humanVerification}
-                  </div>
+                  <MarkdownBlock content={story.humanVerification} className={STORY_TEXT} />
                 </section>
               )}
 

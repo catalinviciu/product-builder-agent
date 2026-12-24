@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkBreaks from "remark-breaks";
 import {
   Bold, Italic, Link, List, ListOrdered, Eye, EyeOff,
 } from "lucide-react";
@@ -29,10 +30,10 @@ function EntityLink({ entityId, children }: { entityId: string; children: React.
   );
 }
 
-export function MarkdownBlock({ content }: { content: string }) {
+export function MarkdownBlock({ content, className }: { content: string; className?: string }) {
   if (!content) return null;
   return (
-    <article className="max-w-none text-[length:var(--text-body)] leading-[var(--text-body-leading)] text-foreground/80
+    <article className={cn(`max-w-none text-[length:var(--text-body)] leading-[var(--text-body-leading)] text-foreground/80
       [&_h1]:text-[length:var(--text-body)] [&_h2]:text-[length:var(--text-body)] [&_h3]:text-[length:var(--text-body)] [&_h4]:text-[length:var(--text-body)]
       [&_h1]:font-medium [&_h2]:font-medium [&_h3]:font-medium [&_h4]:font-medium
       [&_h1]:text-foreground/70 [&_h2]:text-foreground/70 [&_h3]:text-foreground/70 [&_h4]:text-foreground/70
@@ -46,10 +47,10 @@ export function MarkdownBlock({ content }: { content: string }) {
       [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline
       [&_code]:text-blue-600 dark:[&_code]:text-blue-300 [&_code]:text-xs [&_code]:bg-surface-hover [&_code]:px-1 [&_code]:rounded
       [&_blockquote]:text-muted-foreground/70 [&_blockquote]:border-l-2 [&_blockquote]:border-border-strong
-      [&_blockquote]:pl-4 [&_blockquote]:text-[13px] [&_blockquote]:italic [&_blockquote]:my-2"
+      [&_blockquote]:pl-4 [&_blockquote]:text-[13px] [&_blockquote]:italic [&_blockquote]:my-2`, className)}
     >
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkBreaks]}
         components={{
           a: ({ href, children }) => {
             if (href?.startsWith(ENTITY_LINK_PREFIX)) {
