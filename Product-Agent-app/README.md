@@ -94,6 +94,7 @@ Run these from the `Product-Agent-app/` folder:
 | `npm run dev` | Build the MCP server if it changed, then start the dev server (auto-reloads on code changes) |
 | `npm run build` | Build the MCP server if it changed, then create a production build (use to verify everything compiles) |
 | `npm start` | Serve the production build (run `npm run build` first) |
+| `npm test` | Check types, lint and the saved tests, all at once. GitHub runs it on every pull request |
 | `npm run lint` | Run the linter to check for code issues |
 
 Changed only the MCP server? Run `npm run build` here too, then restart your AI agent so it loads the new version.
