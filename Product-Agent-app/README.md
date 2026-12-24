@@ -95,6 +95,7 @@ Run these from the `Product-Agent-app/` folder:
 | `npm run build` | Build the MCP server if it changed, then create a production build (use to verify everything compiles) |
 | `npm start` | Serve the production build (run `npm run build` first) |
 | `npm test` | Check types, lint and the saved tests, all at once. GitHub runs it on every pull request |
+| `npm run test:browser` | Open the app in Chrome or Edge with made-up data and try the main sharing steps. Builds first if the code changed. Nothing is sent to the internet. To run your own file, add ` -- path/to/file.browser.ts` |
 | `npm run lint` | Run the linter to check for code issues |
 
 Changed only the MCP server? Run `npm run build` here too, then restart your AI agent so it loads the new version.

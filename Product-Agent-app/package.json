@@ -9,6 +9,7 @@
     "lint": "eslint",
     "generate:story-map": "tsx scripts/generate-story-map.ts",
     "test": "node scripts/test.mjs",
+    "test:browser": "node scripts/test-browser.mjs",
     "check:combine": "tsx tests/combine.test.ts"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
+    "playwright-core": "^1.66.1",
     "shadcn": "^3.8.5",
     "tailwindcss": "^4",
     "tsx": "^4.23.16",
