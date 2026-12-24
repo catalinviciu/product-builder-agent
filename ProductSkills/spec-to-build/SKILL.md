@@ -3,7 +3,7 @@ name: spec-to-build
 description: Takes a finished spec from Product Agent (one user story, or one slice of a story map) to a pull or merge request. Checks the spec is ready, confirms the codebases, design system and analytics with the builder, writes a plan for approval, builds exactly the stories asked for, then has one agent that didn't write the code try every scenario and look for bugs and security problems. Failed scenarios and high-risk problems are fixed. The builder decides which medium and low-risk problems to fix. Works with any coding agent, with one or several codebases. Use when the builder asks to plan, build or implement a story, a slice or a solution's stories. Do NOT use to write or change the spec itself - use user-story-slicer for stories and user-story-ac-writer for acceptance criteria.
 metadata:
   author: Cata Viciu
-  version: 2.1.0
+  version: 2.2.0
   category: product
   tags: [build, planning, implementation, verification]
 ---
