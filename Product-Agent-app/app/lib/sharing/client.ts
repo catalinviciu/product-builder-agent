@@ -23,6 +23,10 @@ export const checkRepo = (repoUrl: string, signal?: AbortSignal) =>
 export const createInRepo = (repoUrl: string, productLine: ProductLine) =>
   post<LinkedProductLine>("create", { repoUrl, productLine });
 
+/** Links a product line that is already in the app. */
+export const shareInRepo = (repoUrl: string, productLineId: string) =>
+  post<{ sharing: SharingInfo }>("share", { repoUrl, productLineId });
+
 export const findInRepo = (repoUrl: string, signal?: AbortSignal) =>
   post<FindReply>("find", { repoUrl }, signal);
 

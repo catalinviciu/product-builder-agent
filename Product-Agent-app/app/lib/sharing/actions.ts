@@ -68,6 +68,31 @@ export async function create(repoUrl: unknown, input: unknown): Promise<LinkedPr
   return addLinked(productLine, newLinkRecord(link));
 }
 
+/** Links a product line that is already in the app. Nothing is sent yet. */
+export async function share(repoUrl: unknown, productLineId: unknown): Promise<{ sharing: SharingInfo }> {
+  const link = parseRepoUrl(repoUrl);
+  const id = String(productLineId);
+  return withRepoLock(link, async () => {
+    const isInRepo = (await approvedBlob(await syncRepo(link), id)) !== null;
+    return withStoreLock(async (store) => {
+      const current = productLineIn(store, id);
+      const links = await readLinks();
+      if (Object.hasOwn(links, id)) {
+        // It was linked before, but the page never got the answer
+        if (links[id].repoUrl === link.url) return { sharing: sharingInfo(links[id]) };
+        throw new SharingError(`This product line is already linked to ${links[id].repoName}.`);
+      }
+      if (isInRepo) throw new SharingError(`This repo already has ${current.name}, so it wasn't linked. Nothing was changed.`);
+      if (!toProductLine(structuredClone(current), id)) throw new SharingError("The product line couldn't be read, so it wasn't linked.");
+      await saveCopy(current);
+      const record = newLinkRecord(link);
+      record.linkedRevision = record.revision;
+      await writeLinks({ ...links, [id]: record });
+      return { sharing: sharingInfo(record) };
+    });
+  });
+}
+
 export async function find(repoUrl: unknown): Promise<FindReply> {
   const link = parseRepoUrl(repoUrl);
   return failingWith("The repo could not be opened.", () =>
@@ -433,6 +458,10 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
     return { outcome: "up-to-date", hasOwnChanges: localHash(pl) !== record.base?.hash, sharing };
   }
 
+  // Both had the product line before one of them linked it, so there is no version both started from
+  const neverShared = record.linkedRevision !== undefined && !record.base;
+  if (neverShared && !(await approvedPush(copy, record, history))) return unlink(id);
+
   const incoming = await readIncoming(copy, blob, id);
   const startVersion = await findStart(copy, record, history);
   const start = await readStart(copy, startVersion, id);
@@ -450,6 +479,16 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
     noteSent: async (latest, pulled, renumbered) => {
       if (last && sent) await bringSentAlong(last, sent, { start, startVersion, incoming, pulled, renumbered }, latest);
     },
+  });
+}
+
+async function unlink(id: string): Promise<PullReply> {
+  return withStoreLock(async () => {
+    const links = await readLinks();
+    const { repoName } = linkedRecord(links, id);
+    delete links[id];
+    await writeLinks(links);
+    return { outcome: "unlinked", repoName };
   });
 }
 
@@ -596,7 +635,13 @@ async function bringSentAlong(
  * approved with an edit, and then its hash tells which one it was. Someone else's approval on top has no such
  * hash, so this looks through the approved versions from the newest back.
  */
-async function findStart(copy: RepoCopy, { base, sent }: LinkRecord, history: string[]): Promise<Version | undefined> {
+async function findStart(copy: RepoCopy, record: LinkRecord, history: string[]): Promise<Version | undefined> {
+  // Nothing tells, so take the oldest: from a later one, what the person added since would look deleted
+  return (await approvedPush(copy, record, history)) ?? record.base ?? record.sent[0];
+}
+
+/** The push from this computer that the hash in an approved version names. */
+async function approvedPush(copy: RepoCopy, { base, sent }: LinkRecord, history: string[]): Promise<Version | undefined> {
   const newer = sent.filter((s) => s.seq > (base?.seq ?? 0));
   if (newer.length > 0) {
     for (const blob of new Set(history)) {
@@ -606,8 +651,7 @@ async function findStart(copy: RepoCopy, { base, sent }: LinkRecord, history: st
       if (named) return named;
     }
   }
-  // Nothing tells, so take the oldest: from a later one, what the person added since would look deleted
-  return base ?? sent[0];
+  return undefined;
 }
 
 /** Null when it can't be read, which only matters if the person changed something. */
