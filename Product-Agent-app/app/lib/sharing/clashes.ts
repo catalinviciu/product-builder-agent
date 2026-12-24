@@ -69,8 +69,11 @@ export function hadThing(listed: Shown["listed"], ...places: string[]): boolean 
   return [...listed].some(([key, { mineHash }]) => mineHash !== undefined && places.some((place) => key.startsWith(`${place}:`)));
 }
 
-/** What to tell the person about deleted things that are still there after the pull. Empty when there are none. */
-export function returnedText(returned: Returned[]): string {
+/**
+ * What to tell the person about deleted things that are still there after the pull. Empty when there are none.
+ * After going back, it can also be the approved version that never had them, or still has them.
+ */
+export function returnedText(returned: Returned[], isBack = false): string {
   const sentence = (deletedBy: Returned["deletedBy"], one: string, more: string) => {
     const all = returned.filter((r) => r.deletedBy === deletedBy);
     const names = all.filter((r) => !r.isAlong).map((r) => r.name);
@@ -81,6 +84,14 @@ export function returnedText(returned: Returned[]): string {
     const along = `What was deleted along with ${names.length > 1 ? "them" : "it"} is ${deletedBy === "mine" ? "back" : "still here"} too.`;
     return [text[0].toUpperCase() + text.slice(1), ...(all.length > names.length ? [along] : [])];
   };
+  if (isBack) {
+    return [
+      ...sentence("mine", "{} is back, because it's different in the approved version. You can delete it again.",
+        "{} are back, because they're different in the approved version. You can delete them again."),
+      ...sentence("theirs", "{} isn't in the approved version. It's still here, because you changed or used it after the push. You can delete it.",
+        "{} aren't in the approved version. They're still here, because you changed or used them after the push. You can delete them."),
+    ].join(" ");
+  }
   return [
     ...sentence("mine", "{} is back, because someone else changed or used it. You can delete it again.",
       "{} are back, because someone else changed or used them. You can delete them again."),

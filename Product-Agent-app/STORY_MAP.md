@@ -59,6 +59,7 @@
 |  | Copy a prompt after a push, so a coding agent shows what changed and writes a summary for the reviewer | `RepoPanel` |
 |  | Create the request from the app once the prompt is copied, and return to its page later | `RepoPanel` |
 | **Pull the approved version** | See that a newer version is approved when opening a linked product line | `RepoPanel` |
+|  | Go back to the approved version after a decline, with everything changed after the push kept | `RepoPanel` |
 |  | Get the latest approved version of a linked product line, with own unsent changes kept | `RepoPanel` |
 |  | See how many changes clash when two people changed the same thing, and copy a prompt to settle them with a coding agent | `RepoPanel` |
 |  | Finish a pull with clashes, after confirming how many keep the own version | `RepoPanel` · `ConfirmDialog` |

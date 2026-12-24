@@ -23,6 +23,8 @@ export interface SharingInfo {
   requestUrl?: string;
   /** The box about the last push. Gone once the request page was opened, the box was closed or that version was approved. */
   pushed?: PushedBox;
+  /** The last push can still be taken out of the tree, for when its request was declined. */
+  canGoBack?: true;
 }
 
 /** What the last push sent, for the box under Push and for the prompt that sums it up. */
@@ -96,9 +98,11 @@ export interface ClashList {
   blob: string;
   /** Every clash of this pull so far, also those that are gone by now. */
   listed: ListedClash[];
+  /** Only for going back after a decline: blob id of the push that is taken out. */
+  sentBlob?: string;
 }
 
-/** Of Pull, and of finishing a pull with clashes. */
+/** Of Pull, of going back to the approved version, and of finishing either one with clashes. */
 export type PullReply =
   | ({
       outcome: "pulled";
@@ -116,7 +120,9 @@ export type PullReply =
   | { outcome: "confirm-finish"; unsettled: number; sharing: SharingInfo }
   | { outcome: "up-to-date"; hasOwnChanges: boolean; sharing: SharingInfo }
   | { outcome: "not-approved-yet"; emptyRepo: boolean; sharing: SharingInfo }
-  | { outcome: "removed"; sharing: SharingInfo };
+  | { outcome: "removed"; sharing: SharingInfo }
+  /** Only for going back: the push was approved after all. Nothing was changed. */
+  | { outcome: "approved"; hasNewer: boolean; sharing: SharingInfo };
 
 /** Of the check when a linked product line is opened. */
 export type NewerReply = { outcome: "newer" | "nothing-newer" | "sign-in" };

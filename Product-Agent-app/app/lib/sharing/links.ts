@@ -27,11 +27,11 @@ export interface SentVersion extends Version {
   box?: PushedBox;
   /** It had no changes, because the person had undone them. */
   isEmpty?: true;
-  /** No request waits for this one: it was approved, or never needed that. */
+  /** No request waits for this one: it was approved, taken back after a decline, or never needed approval. */
   isClosed?: true;
 }
 
-export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed"> {
+export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | "canGoBack"> {
   seq: number;
   /** The approved version the local copy started from. Null until there is one. */
   base: Version | null;
@@ -71,8 +71,12 @@ export function waitingPush({ sent, base }: LinkRecord): SentVersion | undefined
 
 export function sharingInfo(record: LinkRecord): SharingInfo {
   const { repoUrl, repoName, webUrl, host, revision } = record;
-  const { requestUrl, box } = waitingPush(record) ?? {};
-  return { repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}), ...(box ? { pushed: box } : {}) };
+  const last = waitingPush(record);
+  const { requestUrl, box } = last ?? {};
+  return {
+    repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}), ...(box ? { pushed: box } : {}),
+    ...(record.base && last && !last.isEmpty ? { canGoBack: true } : {}),
+  };
 }
 
 export function sharingMap(links: Links, store: object): SharingMap {

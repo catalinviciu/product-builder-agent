@@ -85,7 +85,7 @@ function clashText(clash: ClashList["clashes"][number], number: number, mark: st
 export const newMark = () => Math.random().toString(36).slice(2, 10);
 
 export function buildClashPrompt(
-  productLine: Pick<ProductLine, "id" | "name">, { clashes }: Pick<ClashList, "clashes">, mark = newMark(),
+  productLine: Pick<ProductLine, "id" | "name">, { clashes, sentBlob }: Pick<ClashList, "clashes" | "sentBlob">, mark = newMark(),
 ): string {
   const copies = [...new Set(clashes.map((clash) => clash.copyPath))];
   const count = clashes.length === 1 ? "1 clash" : `${clashes.length} clashes`;
@@ -95,12 +95,16 @@ export function buildClashPrompt(
       `Product Line: ${oneLine(productLine.name)} (id: ${productLine.id})`,
       copies.length === 1 ? `Saved copy of my version: ${copies[0]}` : "Saved copies of my version: see each clash",
     ].join("\n"),
-    `Help me settle ${count} in this product line. I pulled the approved version, but someone else and I changed the same things. Nothing was pulled yet, so the tree still has my version.`,
+    sentBlob
+      ? `Help me settle ${count} in this product line. I pushed changes that were declined, and I'm going back to the approved version. What I pushed goes, and what I changed after that push stays. But I changed some of the same things again after the push. Nothing was changed yet, so the tree still has my version. Where a clash says that someone else changed something, it can also just be the approved version without my declined change.`
+      : `Help me settle ${count} in this product line. I pulled the approved version, but someone else and I changed the same things. Nothing was pulled yet, so the tree still has my version.`,
     [
       `## How to do it`,
       ``,
-      `1. Read every clash below. The tags around the texts end in "${mark}". "before" is the version we both started from, "mine" is what my tree had when I pulled, and "theirs" is the approved version.`,
-      `2. Where both texts fit together, combine them so that nothing from either one is lost. Show me the combined texts first, and change the tree only after I agree and you have done step 4.`,
+      `1. Read every clash below. The tags around the texts end in "${mark}". ${sentBlob
+        ? `"before" is what I pushed and was declined, "mine" is what my tree has now, and "theirs" is the approved version.`
+        : `"before" is the version we both started from, "mine" is what my tree had when I pulled, and "theirs" is the approved version.`}`,
+      `2. Where both texts fit together, combine them so that nothing from either one is lost.${sentBlob ? ` Leave out what is only in "before", or in "mine" because it was in "before": that was declined.` : ""} Show me the combined texts first, and change the tree only after I agree and you have done step 4.`,
       `3. Ask me about the rest, one question at a time. Show both versions in short and say which one you would keep and why. If two answers don't fit together, such as dropping something the other person committed to, ask which one stands.`,
       `4. Then check the combined texts against my answers. Show me any that no longer fit, with a new proposal.`,
       `5. Never rewrite a customer quote or a text in a test. Ask me which version stays, and use its exact words.`,

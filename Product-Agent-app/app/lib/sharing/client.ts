@@ -40,10 +40,14 @@ export const checkNewerInRepo = (productLineId: string) =>
 export const changePushedBox = (productLineId: string, seq: number, change: "copied" | "closed") =>
   post<{ sharing: SharingInfo }>("pushed-box", { productLineId, seq, change });
 
-/** Finishes a pull with the clashes it listed. */
-export const finishPullFromRepo = (productLineId: string, { blob, listed }: ClashList, confirmed: boolean) =>
-  post<PullReply>("finish-pull", { productLineId, shown: { blob, listed }, confirmed });
+/** Finishes a pull, or going back, with the clashes it listed. */
+export const finishPullFromRepo = (productLineId: string, { blob, listed, sentBlob }: ClashList, confirmed: boolean) =>
+  post<PullReply>("finish-pull", { productLineId, shown: { blob, listed, sentBlob }, confirmed });
 
 /** `list` is what an earlier pull listed, if it wasn't finished. */
 export const pullFromRepo = (productLineId: string, list?: ClashList) =>
   post<PullReply>("pull", { productLineId, shown: list && { blob: list.blob, listed: list.listed } });
+
+/** Takes what the last push sent out of the tree. `list` is what going back listed before, if it wasn't finished. */
+export const goBackInRepo = (productLineId: string, list?: ClashList) =>
+  post<PullReply>("go-back", { productLineId, shown: list && { blob: list.blob, listed: list.listed, sentBlob: list.sentBlob } });

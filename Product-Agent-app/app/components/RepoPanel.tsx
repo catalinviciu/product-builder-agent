@@ -184,11 +184,12 @@ export function ClashBox({ box, busy, onCopy, onFinish, onHide }: ClashBoxProps)
   const left = box.clashes.filter((clash) => !clash.isSettled);
   // There is nothing to settle about a deleted thing, so it doesn't keep the rest open
   const isDone = left.length < box.clashes.length && left.every(isAboutDeleted);
+  const nothingYet = box.sentBlob ? "Nothing was changed yet." : "Nothing was pulled yet.";
   const text = isDone
-    ? "Nothing was pulled yet. Finish the pull to get the approved version."
+    ? `${nothingYet} Finish the pull to get the approved version.`
     : box.promptCopied
       ? "Prompt copied. When the clashes are settled, finish the pull."
-      : "Nothing was pulled yet. Copy the prompt, and your coding agent goes through them with you.";
+      : `${nothingYet} Copy the prompt, and your coding agent goes through them with you.`;
   return (
     <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -226,6 +227,7 @@ export function RepoPanel() {
   const starting = useAppStore((s) => (s.startConfirm?.id === s.currentProductLineId ? s.startConfirm : null));
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
+  const goBack = useAppStore((s) => s.goBack);
   const cancelStart = useAppStore((s) => s.cancelStart);
   const finishing = useAppStore((s) => (s.finishConfirm?.id === s.currentProductLineId ? s.finishConfirm : null));
   const finishPull = useAppStore((s) => s.finishPull);
@@ -269,6 +271,11 @@ export function RepoPanel() {
           <ExternalLink size={12} className="shrink-0" />
           {requestLinkLabel(sharing.host)}
         </a>
+      )}
+      {sharing.canGoBack && !sharing.pushed && (
+        <button onClick={() => goBack(id)} disabled={!!busy} className={cn(LINK_CLASS, "disabled:opacity-40 disabled:cursor-not-allowed")}>
+          Go back to the approved version
+        </button>
       )}
       {note && (
         <div

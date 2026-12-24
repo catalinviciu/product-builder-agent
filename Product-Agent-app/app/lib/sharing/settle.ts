@@ -9,7 +9,7 @@ import { hashOf } from "./shared-file";
 import type { ClashList } from "./types";
 
 /** The clash list the page got earlier, when that pull wasn't finished. */
-export type ShownList = Pick<ClashList, "blob" | "listed">;
+export type ShownList = Pick<ClashList, "blob" | "listed" | "sentBlob">;
 
 export type ComparedClash = Clash & Pick<ListedClash, "mineHash" | "theirsHash"> & { isNew: boolean; isSettled: boolean };
 

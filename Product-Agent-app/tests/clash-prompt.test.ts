@@ -139,3 +139,13 @@ test('what is back after the pull is named, and can be deleted again', () => {
   const many = ['the story "A"', '"B"', '"C"', '"D"', '"E"'].map((name) => ({ name, deletedBy: 'theirs' as const }));
   assert.match(returnedText(many), /^Someone else deleted the story "A", "B", "C" and 2 more\. .*You can delete them again\.$/);
 });
+
+test('for going back after a decline, it says what each version is and to leave out what was declined', () => {
+  const clash = { key: 'k', place: { kind: 'item' as const, id: 'opp1', field: 'title' }, text: 'You and someone else changed it.', where: 'Here', copyPath: COPY };
+  const back = buildClashPrompt(sample(), { clashes: [clash], sentBlob: 'abc' }, MARK);
+  assert.match(back, /I pushed changes that were declined, and I'm going back to the approved version/);
+  assert.match(back, /"before" is what I pushed and was declined/);
+  assert.match(back, /Leave out what is only in "before"/);
+  assert.doesNotMatch(buildClashPrompt(sample(), { clashes: [clash] }, MARK), /declined/);
+  assert.match(returnedText([{ name: '"Weekly list"', deletedBy: 'theirs' }], true), /^"Weekly list" isn't in the approved version\. It's still here/);
+});

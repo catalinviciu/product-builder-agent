@@ -5,14 +5,14 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ClashBox } from '../app/components/RepoPanel';
 
-function shown(settled: (boolean | 'deleted')[], promptCopied: boolean) {
+function shown(settled: (boolean | 'deleted')[], promptCopied: boolean, sentBlob?: string) {
   const clashes = settled.map((state, i) => ({
     key: `k${i}`, place: { kind: 'item' as const, id: 'a', field: state === 'deleted' ? 'deleted' : 'title' }, text: '', where: '', copyPath: '',
     ...(state === true ? { isSettled: true as const } : {}),
   }));
   const nothing = () => {};
   const html = renderToStaticMarkup(createElement(ClashBox, {
-    box: { clashes, blob: '', listed: [], promptCopied }, busy: false, onCopy: nothing, onFinish: nothing, onHide: nothing,
+    box: { clashes, blob: '', listed: [], promptCopied, sentBlob }, busy: false, onCopy: nothing, onFinish: nothing, onHide: nothing,
   }));
   return {
     text: html.replace(/<[^>]+>/g, '|'),
@@ -41,4 +41,9 @@ test('settled clashes are not counted, and with none left the pull can be finish
   assert.deepEqual(buttons, ['Finish pull', 'Copy prompt']);
   // Nothing is left to do about a deleted thing
   assert.match(shown([true, 'deleted'], false).text, /\|All clashes are settled\|/);
+});
+
+test('for going back, it does not talk about a pull that never happened', () => {
+  assert.match(shown([false], false, 'abc').text, /Nothing was changed yet\. Copy the prompt/);
+  assert.match(shown([true], false, 'abc').text, /Nothing was changed yet\. Finish the pull/);
 });

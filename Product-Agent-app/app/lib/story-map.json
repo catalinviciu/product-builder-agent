@@ -235,6 +235,12 @@
               ]
             },
             {
+              "action": "Go back to the approved version after a decline, with everything changed after the push kept",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
               "action": "Get the latest approved version of a linked product line, with own unsent changes kept",
               "components": [
                 "RepoPanel"

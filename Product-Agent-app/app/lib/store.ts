@@ -26,7 +26,7 @@ import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
-import { changePushedBox, checkNewerInRepo, finishPullFromRepo, pullFromRepo, pushToRepo } from "./sharing/client";
+import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
   type LinkedProductLine,
@@ -70,6 +70,8 @@ export interface AppStore {
   pullProductLine: (id: string) => Promise<void>;
   /** Finishes a pull with clashes. Asks first when some of them aren't settled. */
   finishPull: (id: string, confirmed?: boolean) => Promise<void>;
+  /** After a decline: takes what the last push sent out of the tree. */
+  goBack: (id: string) => Promise<void>;
   cancelStart: () => void;
   cancelFinish: () => void;
   markClashPromptCopied: (id: string) => void;
@@ -507,13 +509,13 @@ function changePushed(id: string, change: "copied" | "closed") {
   void changePushedBox(id, pushed.seq, change);
 }
 
-/** Pull and Finish pull: the same steps around a different request. */
+/** Pull, going back and finishing either one: the same steps around a different request. */
 async function runPull(
-  id: string, request: () => Promise<SharingApiReply<PullReply>>, keepsPrompt: (listed: ListedClash[]) => boolean,
+  id: string, request: () => Promise<SharingApiReply<PullReply>>, keepsPrompt: (listed: ListedClash[]) => boolean, isBack = false,
 ): Promise<void> {
   do {
     if (!(await flushSave())) {
-      setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
+      setRepoNote(id, { tone: "error", text: `Your latest edit couldn't be saved, so nothing was ${isBack ? "changed" : "pulled"}.` });
       return;
     }
   } while (pendingSave); // edited again during that save
@@ -527,14 +529,16 @@ async function runPull(
     setRepoNote(id, { tone: "error", text: reply.error });
     return;
   }
-  setNewerNote(id);
   const { data } = reply;
+  setNewerNote(id, data.outcome === "approved" && data.hasNewer ? "newer" : undefined);
   if (data.outcome === "confirm-finish") {
     await applySharing(id, data.sharing);
     useAppStore.setState({ finishConfirm: { id, unsettled: data.unsettled } });
     return;
   }
-  if (data.outcome !== "clashes") setClashBox(id, undefined);
+  // The box can still be about the other one of the two
+  const isSameKind = !!useAppStore.getState().clashLists[id]?.sentBlob === isBack;
+  if (data.outcome !== "clashes" && isSameKind) setClashBox(id, undefined);
   if (data.outcome === "pulled") {
     const { productLines, sharing } = useAppStore.getState();
     if (!productLines[id]) return;
@@ -546,21 +550,23 @@ async function runPull(
     }
     tabChannel?.postMessage("linked-changed");
     const result = [
-      data.keptChanges
+      isBack
+        ? `You're back on the approved version.${data.keptChanges ? " What you changed after the push is still here." : ""}`
+        : data.keptChanges
         ? "You have the latest approved version, and your changes were kept."
         : "You have the latest approved version.",
-      returnedText(data.returned),
+      returnedText(data.returned, isBack),
     ].filter(Boolean).join(" ");
     setRepoNote(id, data.copyPath
       ? { tone: "info", text: `${result} Your earlier version is saved in`, path: data.copyPath }
       : { tone: "info", text: result });
-    analyticsEmitter.emit("ProductLinePulled", {});
+    if (!isBack) analyticsEmitter.emit("ProductLinePulled", {});
     return;
   }
   await applySharing(id, data.sharing);
   if (data.outcome === "clashes") {
-    const { clashes, blob, listed } = data;
-    setClashBox(id, { clashes, blob, listed, promptCopied: keepsPrompt(listed) });
+    const { clashes, blob, listed, sentBlob } = data;
+    setClashBox(id, { clashes, blob, listed, ...(sentBlob ? { sentBlob } : {}), promptCopied: keepsPrompt(listed) });
   } else if (data.outcome === "up-to-date") {
     setRepoNote(id, {
       tone: "info",
@@ -568,6 +574,8 @@ async function runPull(
         ? "No newer version was approved. Your changes are still here."
         : "You have the latest approved version.",
     });
+  } else if (data.outcome === "approved") {
+    setRepoNote(id, { tone: "info", text: "Your change was approved, so nothing was changed." });
   } else if (data.outcome === "not-approved-yet") {
     setRepoNote(id, {
       tone: "info",
@@ -578,6 +586,17 @@ async function runPull(
   } else {
     setRepoNote(id, { tone: "warning", text: "The repo no longer holds this product line. Your copy is unchanged." });
   }
+}
+
+/** `isBack` is for going back after a decline. The list of the one doesn't fit the other. */
+function startPull(id: string, isBack: boolean): Promise<void> {
+  const box = useAppStore.getState().clashLists[id];
+  const list = !!box?.sentBlob === isBack ? box : undefined;
+  // The prompt copied before still holds when it had all of these clashes
+  const isInPrompt = (clash: ListedClash) => list?.listed.some((x) => x.key === clash.key && x.theirsHash === clash.theirsHash);
+  return runPull(
+    id, () => (isBack ? goBackInRepo : pullFromRepo)(id, list), (listed) => !!list?.promptCopied && listed.every(isInPrompt), isBack,
+  );
 }
 
 /** Strips the fields an outcome contributed, leaving a plain tracked metric. */
@@ -625,6 +644,8 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     setNewerNote(id);
     const { data } = reply;
     await applySharing(id, data.sharing);
+    // A list for going back is about the push before
+    if ((data.outcome === "pushed" || data.outcome === "taken-back") && get().clashLists[id]?.sentBlob) setClashBox(id, undefined);
     if (data.outcome === "confirm-start") {
       set({ startConfirm: { id, branch: data.branch } });
     } else if (data.outcome === "started") {
@@ -650,16 +671,12 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     }
   }),
 
-  pullProductLine: (id) => runRepoAction(id, "pull", async () => {
-    const box = get().clashLists[id];
-    // The prompt copied before still holds when it had all of these clashes
-    const isInPrompt = (clash: ListedClash) => box?.listed.some((x) => x.key === clash.key && x.theirsHash === clash.theirsHash);
-    await runPull(id, () => pullFromRepo(id, box), (listed) => !!box?.promptCopied && listed.every(isInPrompt));
-  }),
+  pullProductLine: (id) => runRepoAction(id, "pull", () => startPull(id, false)),
+  goBack: (id) => runRepoAction(id, "pull", () => startPull(id, true)),
 
   finishPull: (id, confirmed = false) => runRepoAction(id, "pull", async () => {
     const list = get().clashLists[id];
-    if (list) await runPull(id, () => finishPullFromRepo(id, list, confirmed), () => false);
+    if (list) await runPull(id, () => finishPullFromRepo(id, list, confirmed), () => false, !!list.sentBlob);
   }),
 
   cancelStart: () => set({ startConfirm: null }),
