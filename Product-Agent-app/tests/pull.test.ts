@@ -1,55 +1,13 @@
 /** Real pulls and pushes against a throwaway Git repo, in a temporary folder. */
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { after, before, beforeEach, test } from 'node:test';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { test } from 'node:test';
 // Before any app code, so nothing touches the app's own data
-import { openSandbox, type Sandbox } from './sandbox';
-import type { ProductLine } from '../app/lib/schemas';
+import { assertPullFails, box, nothing, start, store, title } from './pull-steps';
 import { brokenLinks } from '../app/lib/sharing/combine';
-import { localHash, parseSharedFile, serializeSharedFile } from '../app/lib/sharing/shared-file';
-import { sample, story, type Edit } from './product-line';
+import { sample, story } from './product-line';
 
-let box: Sandbox;
-before(async () => { box = await openSandbox(); });
-after(() => box?.close());
-beforeEach(() => {
-  rmSync(box.file('saved-copies'), { recursive: true, force: true });
-  rmSync(box.file('sharing/repos'), { recursive: true, force: true, maxRetries: 5 });
-});
-
-const title = (id: string, to: string): Edit => (pl) => { pl.entities[id].title = to; };
-const nothing: Edit = () => {};
-const store = (): ProductLine => JSON.parse(box.storeText()).shop;
 const copies = () => (existsSync(box.file('saved-copies')) ? readdirSync(box.file('saved-copies')) : []);
-
-/** Both people start from the same approved version. Theirs is approved, mine is only on this computer. */
-function start(mine: Edit, theirs: Edit | null, url = box.url) {
-  box.repo.reset();
-  const base = parseSharedFile(serializeSharedFile(sample()), 'shop')!;
-  const blob = box.repo.approve('shop', serializeSharedFile(base));
-  if (theirs) {
-    const approved = structuredClone(base);
-    theirs(approved);
-    box.repo.approve('shop', serializeSharedFile(approved));
-  }
-  const local = structuredClone(base);
-  mine(local);
-  local.settings.codebasePath = 'C:/my/code';
-  box.writeStore(local);
-  box.writeLinks({
-    shop: {
-      repoUrl: url, repoName: 'acme/shop', webUrl: url, host: 'other', revision: 1, seq: 1,
-      base: { blob, hash: localHash(base), seq: 1 }, sent: [],
-    },
-  });
-}
-
-/** The pull fails with this message and changes nothing. */
-async function assertPullFails(message: RegExp) {
-  const before = box.storeText();
-  await assert.rejects(box.pull('shop'), message);
-  assert.equal(box.storeText(), before);
-}
 
 test('changes from both people are kept', async () => {
   start(title('opp1', 'Mine'), title('opp2', 'Theirs'));

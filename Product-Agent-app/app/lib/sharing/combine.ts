@@ -5,7 +5,7 @@
  *
  * No file access and no Git, so the page can use it too.
  */
-import { outcomesForMetric, nearestOutcomeAncestor, syncOutcomeParentage } from "@/app/lib/metrics";
+import { outcomesForMetric, nearestOutcomeAncestor, placeOutcome } from "@/app/lib/metrics";
 import {
   CLOSED_OUTCOME_STATUSES,
   LEVEL_META,
@@ -295,7 +295,7 @@ export function combine(base: ProductLine, mine: ProductLine, theirs: ProductLin
   // One person's own moves already line up. Two people's may not.
   const start = shape(base);
   if (!same(shape(mine), start) && !same(shape(theirs), start)) {
-    for (const root of productLine.metrics.filter((m) => !m.parentMetricId)) syncOutcomeParentage(productLine, root.id);
+    lineUpOutcomes(versions, productLine, add);
     findLevelClashes(versions, productLine, add);
     if (clashes.size > 0) return { ok: false, clashes: [...clashes] };
   }
@@ -370,6 +370,38 @@ function findLinkClashes({ base, mine, theirs }: Versions<ProductLine>, pl: Prod
     const already = Math.max(1, activeOutcomes(mine, metric.id).length, activeOutcomes(theirs, metric.id).length);
     if (active.length > already) {
       add(`You and someone else each put an outcome on the metric "${metric.name}": ${active.map((e) => `"${e.title}"`).join(" and ")}.`);
+    }
+  }
+}
+
+/**
+ * Puts each outcome under the outcome its metric now belongs to. When a version
+ * already has the same outcome above it, its place there is kept: an outcome
+ * can also sit under a Business Outcome without a metric, which metrics don't show.
+ */
+function lineUpOutcomes({ base, mine, theirs }: Versions<ProductLine>, pl: ProductLine, add: (text: string) => void): void {
+  for (const entity of Object.values(pl.entities)) {
+    if (!entity.metricId) continue;
+    const above = nearestOutcomeAncestor(pl, entity.metricId)?.id;
+    const placeIn = (line: ProductLine) => line.entities[entity.id]?.parentId ?? undefined;
+    const isSettledIn = (line: ProductLine) => {
+      const metricId = line.entities[entity.id]?.metricId;
+      if (!metricId) return false;
+      const before = nearestOutcomeAncestor(line, metricId);
+      if (before?.id === above) return true;
+      // Taking the metric off an outcome leaves what is under it in place
+      return !!before && !!pl.entities[before.id] && !pl.entities[before.id].metricId
+        && nearestOutcomeAncestor(pl, before.metricId!)?.id === above;
+    };
+    const settled = [mine, theirs].filter(isSettledIn);
+    if (settled.length === 2) {
+      // Both places fit the metrics, so the item's own place was already combined
+      pick({ base: placeIn(base), mine: placeIn(mine), theirs: placeIn(theirs) }, () => {
+        if (above) placeOutcome(pl, entity, above);
+        else add(`You and someone else moved "${entity.title}" to different places.`);
+      });
+    } else {
+      placeOutcome(pl, entity, settled.length === 1 ? placeIn(settled[0]) : above);
     }
   }
 }

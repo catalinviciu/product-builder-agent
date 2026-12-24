@@ -9,8 +9,8 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { activeOutcomeForMetric, getMetric, canParentMetric, upsertDataPoint } from '../app/lib/metrics';
-import type { ProductLine } from '../app/lib/schemas';
+import { activeOutcomeForMetric, createMetric, getMetric, canParentMetric, upsertDataPoint } from '../app/lib/metrics';
+import type { ProductLine, Story } from '../app/lib/schemas';
 import { parseSharedFile } from '../app/lib/sharing/shared-file';
 import { brokenLinks, combine } from '../app/lib/sharing/combine';
 import { addStep, resolveBackbone, updateActivity, updateStep } from '../app/lib/story-backbone';
@@ -251,6 +251,146 @@ check('a deleted story clashes with moving it, not with renaming its step', () =
 
 check('deleting a persona does not clash with deleting an item that had it', () => {
   combined((p) => deletePersona(p, 'p1'), (p) => deleteItem(p, 'opp1'));
+});
+
+// ── Outcomes under a Business Outcome without a metric ────────────────────
+
+/** Taking a metric off an outcome leaves what is under the outcome in place. */
+const detach = (id: string): Edit => (p) => { p.entities[id].metricId = undefined; };
+const addMetric = (id: string): Edit => (p) => { p.metrics.push({ ...createMetric(id, { name: id, metricType: 'product' }), createdAt: '2026-01-05' }); };
+const detached = () => edited(sample(), detach('bo'));
+
+/** Checks both ways round, because it must not matter who made which change. */
+function bothWays(a: Edit, b: Edit, start: ProductLine, look: (pl: ProductLine) => void) {
+  for (const pl of [combined(a, b, start), combined(b, a, start)]) look(pl);
+}
+
+check('an outcome stays under a Business Outcome without a metric when both change metrics elsewhere', () => {
+  bothWays(addMetric('m-new1'), addMetric('m-new2'), detached(), (pl) => {
+    assert.deepEqual([pl.entities.po1.parentId, pl.entities.po2.parentId], ['bo', 'bo']);
+    assert.deepEqual(pl.entities.bo.children, ['po1', 'po2']);
+  });
+});
+
+check('one person takes the metric off a Business Outcome while the other moves a metric elsewhere', () => {
+  bothWays(detach('bo'), (p) => moveMetric(p, 'm-free', 'm-side'), sample(), (pl) => {
+    assert.deepEqual(pl.entities.bo.children, ['po1', 'po2']);
+  });
+});
+
+check('one person takes the metric off a Business Outcome while the other adds an outcome under it', () => {
+  bothWays(detach('bo'), (p) => attach(p, 'm-free', 'new', 'New'), sample(), (pl) => {
+    assert.deepEqual([pl.entities.new.parentId, pl.entities.po1.parentId], ['bo', 'bo']);
+  });
+});
+
+check('an outcome whose metric was moved leaves a Business Outcome without a metric', () => {
+  bothWays((p) => moveMetric(p, 'm-po2', 'm-po1'), addMetric('m-new'), detached(), (pl) => {
+    assert.deepEqual([pl.entities.po1.parentId, pl.entities.po2.parentId], ['bo', 'po1']);
+  });
+});
+
+check('an outcome follows its metric when the two changes only fit together this way', () => {
+  // One moves the metric under a free one, the other puts an outcome on that free one
+  bothWays((p) => moveMetric(p, 'm-po2', 'm-free'), (p) => attach(p, 'm-free', 'new', 'New'), sample(), (pl) => {
+    assert.equal(pl.entities.po2.parentId, 'new');
+  });
+});
+
+check('one outcome moved under two different Business Outcomes without a metric', () => {
+  const start = edited(detached(), (p) => { add(p, item('bo2', 'business_outcome', 'Two')); add(p, item('bo3', 'business_outcome', 'Three')); });
+  const moveTo = (parent: string): Edit => (p) => {
+    p.entities.bo.children = ['po1'];
+    p.entities[parent].children.push('po2');
+    p.entities.po2.parentId = parent;
+    getMetric(p, 'm-po2')!.parentMetricId = undefined;
+  };
+  const result = run(moveTo('bo2'), moveTo('bo3'), start);
+  assert(!result.ok);
+  assert.deepEqual(result.clashes, ['You and someone else moved "Bigger baskets" to different places.']);
+});
+
+// ── Two activities with one name ──────────────────────────────────────────
+
+const renameActivity = (index: number, name: string): Edit => (p) => {
+  updateActivity(p.entities.sol1, resolveBackbone(p.entities.sol1)[index].id, { name });
+};
+const addActivity = (name: string, step = 'Scan'): Edit => (p) => { addStep(p.entities.sol1, { activity: name, name: step, status: 'in_product' }); };
+const activityNames = (p: ProductLine) => resolveBackbone(p.entities.sol1).map((a) => a.name);
+
+check('an activity renamed to the name of the other person\'s new activity clashes', () => {
+  const expected = ['Two activities are now called "Order" in the story map of "Reorder in one tap".'];
+  assert.deepEqual(clashes(renameActivity(0, 'Order'), addActivity('Order')), expected);
+  assert.deepEqual(clashes(addActivity('Order'), renameActivity(0, 'Order')), expected);
+});
+
+check('two activities renamed to the same name clash', () => {
+  const start = edited(sample(), addActivity('Track'));
+  const result = run(renameActivity(0, 'Order'), renameActivity(1, 'Order'), start);
+  assert(!result.ok);
+  assert.deepEqual(result.clashes, ['Two activities are now called "Order" in the story map of "Reorder in one tap".']);
+});
+
+check('the same new activity on both sides stays one activity', () => {
+  bothWays(addActivity('Order', 'Scan'), addActivity('Order', 'Weigh'), sample(), (pl) => {
+    assert.deepEqual(activityNames(pl), ['Buy', 'Order']);
+    assert.deepEqual(resolveBackbone(pl.entities.sol1)[1].steps.map((s) => s.name).sort(), ['Scan', 'Weigh']);
+  });
+});
+
+check('a map that already had two activities with one name does not clash because of it', () => {
+  const start = edited(sample(), (p) => {
+    addActivity('Track')(p);
+    p.entities.sol1.backbone!.push({ id: 'activity-9', name: 'Track', steps: [{ id: 'step-9', name: 'Call', status: 'manual' }] });
+  });
+  bothWays(renameActivity(0, 'Order'), addActivity('Return'), start, (pl) => {
+    assert.deepEqual(activityNames(pl), ['Order', 'Track', 'Track', 'Return']);
+  });
+});
+
+// ── A story number used again, on stories that only have a title ──────────
+
+const titleOnly = () => edited(sample(), (p) => { for (const s of p.entities.sol1.stories!) delete s.context; });
+const changeStory = (patch: Partial<Story>): Edit => (p) => { Object.assign(p.entities.sol1.stories![1], patch); };
+const DONE = { done: true, doneAt: '2026-02-02' };
+const STORY_TEXT = { acceptanceCriteria: 'Given a past order', narrative: { role: 'shopper', action: 'look', benefit: 'find it' } };
+
+for (const [what, patch] of [['marked done', DONE], ['filled in', STORY_TEXT], ['moved to another step', { task: 'Pay' }]] as const) {
+  check(`a title-only story with another title in one version, and ${what} in the other, clashes`, () => {
+    const another = changeStory({ title: 'Brand new' });
+    const mine = run(another, changeStory(patch), titleOnly());
+    const theirs = run(changeStory(patch), another, titleOnly());
+    assert(!mine.ok && !theirs.ok, 'expected a clash both ways round');
+    assert.deepEqual(mine.clashes, ['You renamed the story "See past orders" or replaced it with another one, and someone else changed it.']);
+    assert.deepEqual(theirs.clashes, ['Someone else renamed the story "See past orders" or replaced it with another one, and you changed it.']);
+  });
+}
+
+check('a replaced title-only story keeps nothing of the old one', () => {
+  const start = edited(titleOnly(), changeStory(DONE));
+  const replace: Edit = (p) => { p.entities.sol1.stories!.pop(); p.entities.sol1.stories!.push({ ...story('story-2', 'Brand new'), context: undefined }); };
+  const elsewhere: Edit = (p) => { p.entities.sol1.stories![0].title = 'Other'; };
+  bothWays(replace, elsewhere, start, (pl) => {
+    const now = pl.entities.sol1.stories![1];
+    assert.deepEqual([now.title, now.done, now.doneAt, now.acceptanceCriteria], ['Brand new', undefined, undefined, undefined]);
+  });
+});
+
+check('both gave a title-only story the same new title: their other changes are combined', () => {
+  bothWays(changeStory({ title: 'Same', ...DONE }), changeStory({ title: 'Same', ...STORY_TEXT }), titleOnly(), (pl) => {
+    assert.deepEqual(plain(pl.entities.sol1.stories![1]), { ...plain(titleOnly().entities.sol1.stories![1]), title: 'Same', ...DONE, ...STORY_TEXT });
+  });
+});
+
+check('renaming a step is not a change of its title-only stories', () => {
+  const renameStep: Edit = (p) => {
+    const step = resolveBackbone(p.entities.sol1)[0].steps.find((s) => s.name === 'Look back')!;
+    updateStep(p.entities.sol1, step.id, { name: 'Search' });
+  };
+  bothWays(changeStory({ title: 'Brand new' }), renameStep, titleOnly(), (pl) => {
+    const now = pl.entities.sol1.stories![1];
+    assert.deepEqual([now.title, now.task], ['Brand new', 'Search']);
+  });
 });
 
 // ── Every pair of edits ───────────────────────────────────────────────────

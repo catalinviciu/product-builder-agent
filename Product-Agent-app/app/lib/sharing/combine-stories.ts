@@ -40,6 +40,16 @@ function isReusedNumber(before: Story, now: Story): boolean {
   return before.title !== now.title && written.length > 0 && written.every((f) => !same(before[f], now[f]));
 }
 
+/**
+ * With no text to compare, a new title can be a rename or another story on the
+ * same number. Tells who gave it the title, unless both did.
+ */
+function retitledBy({ base, mine, theirs }: Three<Story>): "mine" | "theirs" | null {
+  if (!base || !mine || !theirs || LONG_FIELDS.some((f) => base[f])) return null;
+  const [byMine, byTheirs] = [mine.title !== base.title, theirs.title !== base.title];
+  return byMine === byTheirs ? null : byMine ? "mine" : "theirs";
+}
+
 interface StoryRow extends Three<Story> {
   key: string;
 }
@@ -193,6 +203,15 @@ function combineMaps(
     activities.set(key, { ...fields, id: activityId((b ?? t ?? m)!.id), steps: [] });
   }
 
+  const called = (all: Iterable<StoryMapActivity>, name: string) => [...all].filter((a) => a.name === name).length;
+  for (const { name } of activities.values()) {
+    // A map can already have had two of them before the pull
+    const already = Math.max(1, called(mine.activities.values(), name), called(theirs.activities.values(), name));
+    if (called(activities.values(), name) > already) {
+      addClash(`Two activities are now called "${name}" in the story map of "${solutionTitle}".`);
+    }
+  }
+
   const stepIds = new Map([...steps.keys()].sort(rank("steps")).map((key) => [key, stepId(steps.get(key)!.step.id)]));
   for (const [activityKey, activity] of activities) {
     const members = new Set([...steps].filter(([, s]) => s.activityKey === activityKey).map(([key]) => key));
@@ -235,21 +254,31 @@ export function combineStories(
   const hasMap = [base, mine, theirs].some((e) => part(e).backbone.length > 0);
   const baseMap = hasMap ? indexMap(base, null) : null;
   const maps = baseMap && { base: baseMap, mine: indexMap(mine, baseMap), theirs: indexMap(theirs, baseMap) };
+  /** Renaming a step renames it on its stories too, which isn't an edit of the story. */
+  const isEdited = (before: Story, now: Story, side: "mine" | "theirs") => {
+    const stayed = maps && maps[side].stepOf(now) === maps.base.stepOf(before);
+    return !same(now, stayed ? { ...before, activity: now.activity, task: now.task } : before);
+  };
   const kept = new Map<string, { row: StoryRow; story: Story }>();
   for (const row of rows) {
     const known = (row.mine ?? row.theirs ?? row.base)!;
     if (row.base && (!row.mine || !row.theirs)) {
       const left = row.mine ?? row.theirs;
-      // Renaming a step renames it on its stories too, which isn't an edit of the story
-      const stayed = left && maps && maps[row.mine ? "mine" : "theirs"].stepOf(left) === maps.base.stepOf(row.base);
-      const place = stayed ? { activity: left.activity, task: left.task } : {};
-      if (left && !same(left, { ...row.base, ...place })) {
+      if (left && isEdited(row.base, left, row.mine ? "mine" : "theirs")) {
         const [who, other] = row.mine ? ["Someone else", "you"] : ["You", "someone else"];
         addClash(`${who} deleted the story "${known.title}", and ${other} changed it.`);
       }
       continue;
     }
     if (!row.mine || !row.theirs) {
+      kept.set(row.key, { row, story: structuredClone(known) });
+      continue;
+    }
+    const retitled = retitledBy(row);
+    const other = retitled === "mine" ? "theirs" : "mine";
+    if (retitled && isEdited(row.base!, row[other]!, other)) {
+      const [who, them] = retitled === "mine" ? ["You", "someone else"] : ["Someone else", "you"];
+      addClash(`${who} renamed the story "${row.base!.title}" or replaced it with another one, and ${them} changed it.`);
       kept.set(row.key, { row, story: structuredClone(known) });
       continue;
     }
