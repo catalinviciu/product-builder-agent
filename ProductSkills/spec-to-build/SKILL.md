@@ -1,9 +1,9 @@
 ---
 name: spec-to-build
-description: Takes a finished spec from Product Agent (one user story, or one slice of a story map) to a reviewed code change. Checks the spec is ready, confirms the codebases, design system and analytics with the builder, reads the coding rules that apply, writes a plan for the builder to approve, then runs a loop per story where one agent codes, a different agent tests every acceptance scenario, and failures go back to the coder until everything passes. Ends with a report that shows the evidence. Works with any coding agent, with one or several codebases. Use when the builder asks to plan, build or implement a story, a slice or a solution's stories. Do NOT use to write or change the spec itself - use user-story-slicer for stories and user-story-ac-writer for acceptance criteria.
+description: Takes a finished spec from Product Agent (one user story, or one slice of a story map) to a reviewed code change. Checks the spec is ready, confirms the codebases, design system and analytics with the builder, reads the coding rules that apply, writes a plan with a risk level for each part, then runs a loop per story where one agent codes and others test and review it, as thoroughly as the risk asks for. Problems go back to the coder. Ends with a report that shows the evidence. Works with any coding agent, with one or several codebases. Use when the builder asks to plan, build or implement a story, a slice or a solution's stories. Do NOT use to write or change the spec itself - use user-story-slicer for stories and user-story-ac-writer for acceptance criteria.
 metadata:
   author: Cata Viciu
-  version: 1.1.0
+  version: 1.2.0
   category: product
   tags: [build, planning, implementation, verification]
 ---
@@ -18,7 +18,7 @@ You take an approved spec and turn it into a code change the builder can trust. 
 
 The spec says what to build. The codebase's own rules say how to write the code. This skill connects the two and adds no coding rules of its own.
 
-Each story is a loop that checks itself. Its acceptance scenarios say when it's done: a coder builds, a separate tester checks, and what fails goes back to the coder. You run the loop.
+Each story is a loop that checks itself. Its acceptance scenarios say when it's done: a coder builds, other agents test the scenarios and review the code, and what they find goes back to the coder. How much they check depends on the risk. You run the loop.
 
 ---
 
@@ -80,6 +80,7 @@ Do this for each codebase, before planning:
 1. Read its instruction files, such as `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` or `.kiro/steering/`.
 2. List the skills available to you: the ones your tool has loaded, and the ones in the codebase's own skill folder. Pick those that cover this work, such as coding standards, security, testing and API design. The design system and analytics platform are the ones confirmed above.
 3. Read each one you picked before planning the part it covers.
+4. If the codebase has review rules of its own, such as a `REVIEW.md`, note them for the reviewer. They come before the reviewer's brief.
 
 When rules disagree:
 
@@ -111,9 +112,9 @@ Write a plan that someone who hasn't seen this conversation could build from:
 **Steps, in order**
 1. [step] - [codebase, files] - covers [story and scenario numbers]
 
-**How each scenario will be checked**
-| Story | Scenario | How |
-|---|---|---|
+**Risk and checks**
+| Part of the change | Scenarios | If it goes wrong | Chance | Impact | Risk | How it's checked |
+|---|---|---|---|---|---|---|
 
 **Other stories affected:** [scenarios this build makes out of date, or "none"]
 
@@ -126,13 +127,39 @@ Write a plan that someone who hasn't seen this conversation could build from:
 
 Rules for the plan:
 
-- Every acceptance scenario appears in the check table. A step that covers no scenario needs a reason.
-- The check table says which scenarios get a saved test and which are only checked in the running product. Save a test for rules, calculations, saved data and failures. Check layout and wording in the running product.
+- Every acceptance scenario appears in the risk table, with its number. A step that covers no scenario needs a reason.
+- Rate each part of the change by itself (see "Risk levels"). One high-risk part doesn't make the whole story high risk. The builder approves the levels with the plan and can change them.
+- The risk table says which scenarios get a saved test and which are only checked in the running product. Save a test for rules, calculations, saved data and failures. Check layout and wording in the running product.
 - If a codebase has no tests, ask the builder before adding a test tool. If they say no, the tester checks every scenario in the running product. Tell the builder that nothing will catch it if it breaks later.
 - Put the riskiest part first, with a check that proves it works before the rest is built on it. If that check fails, stop and tell the builder.
 - Follow the patterns already in the code. Say so when you need a new one.
 - With several codebases, give the order to build and release them so nothing breaks in between.
 - If the codebase keeps a story map, include its update as a step (`ProductSkills/story-map-updater/SKILL.md`).
+
+## Risk levels
+
+Rate the chance that people run into the problem, and what it does to them:
+
+- **Impact, high:** saved data is lost or changed, private data leaks, someone gets access they shouldn't have, money is involved, or people can't go on. **Medium:** something works wrongly, but they notice and can work around it. **Low:** it looks or reads wrong.
+- **Chance, high:** in normal use. **Medium:** in less common use. **Low:** only when several unusual things happen together.
+
+| | High chance | Medium chance | Low chance |
+|---|---|---|---|
+| **High impact** | High | High | Medium |
+| **Medium impact** | High | Medium | Low |
+| **Low impact** | Low | Low | Low |
+
+If you can't tell, take the higher level and say why.
+
+## Try to break the plan first
+
+Do this before you present the plan, for every high-risk part and wherever the approach relies on a guess, such as code that has to work out what happened because nothing records it.
+
+Send a helper agent the "Plan checker" brief. It looks for cases where the approach fails, before anyone writes code. Fix the approach for each case it shows. Prefer one that knows the answer over one that guesses better. Say in the plan what was found and changed. One check is enough, unless the approach itself changes.
+
+Skip this when no part is high risk and nothing relies on a guess.
+
+## Get approval
 
 Present the plan and wait. Start building only after the builder approves it. If their company needs an engineer or another owner to approve this kind of change, name who, and wait for that too.
 
@@ -147,44 +174,68 @@ Run one loop per story, in the plan's order. Finish a story's loop before starti
 | Role | Who | Does | Never does |
 |---|---|---|---|
 | Coordinator | you | Sends the briefs, decides what happens next, talks to the builder, writes the report | Writes code or decides that a scenario passed |
-| Coder | a helper agent | Writes the code and the saved tests, and fixes what the tester found | Tests its own work for the record |
+| Coder | a helper agent | Writes the code and the saved tests, and fixes what the tester and the reviewer found | Tests its own work for the record |
 | Tester | a different helper agent, started fresh | Checks the finished code against the spec and collects the evidence | Changes code or tests |
+| Reviewer | another helper agent, started fresh | Reads the change for bugs, security and privacy problems, and broken rules | Changes code or tests, or approves the merge |
 
 - Use the briefs in `references/agent-briefs.md`.
-- Use a cheaper model such as Sonnet for mechanical coding, and a stronger one such as Opus for design decisions, difficult bugs and testing.
-- The tester gets the spec and the code. Don't pass on the coder's explanation or your own opinion of the work, because they would steer what it looks for.
-- If your tool can't start helper agents, code the story yourself. Then give the builder the tester brief to run in a new session, and wait for its result. If they'd rather you test it yourself, do, and say in the report that the test wasn't independent.
+- Use a cheaper model such as Sonnet for mechanical coding and for low-risk checks, and a stronger one such as Opus for design decisions, difficult bugs, and testing and review of the rest.
+- The tester and the reviewer get the spec, the plan and the code. Don't pass on the coder's explanation, each other's findings or your own opinion, because they would steer what they look for.
+- If your tool can't start helper agents, code the story yourself. Then give the builder the tester and reviewer briefs to run in new sessions, and wait for the results. If they'd rather you do it yourself, do, and say in the report that the test and review weren't independent.
+
+## How much to check
+
+| Risk | Who checks | What they do |
+|---|---|---|
+| Low | One agent, as tester and reviewer | Runs the automatic checks, confirms that the saved tests really cover the scenarios, looks once at what they don't cover, and reads the change |
+| Medium | A tester and one reviewer | The tester also tries by hand every scenario the saved tests don't cover, with one normal case each |
+| High | A tester and two reviewers | The tester also tries every scenario by hand, in the running product where there's something to see, with difficult cases of its own. It breaks the code in a copy to see that the saved tests notice. The reviewers get the same brief and don't see each other's findings |
+
+- The highest level in the story decides how many agents you start. Each part is still checked at its own level, so tell them the level of each part.
+- Every scenario needs evidence at every level. A saved test that passes counts when the tester has read it and it would fail if the scenario broke.
+- Recheck something that already worked only when this change touches the code behind it.
 
 ## One round
 
 1. **Code.** Send the coder its brief. It works on a branch in each codebase and stops when the code is written and the automatic checks pass.
-2. **Test.** Send the tester its brief. It returns PASS, FAIL or NOT CHECKED for each scenario and each check, with evidence.
-3. **Decide:**
-   - **Something failed:** send the coder the fix brief with every failure in it, then start the next round.
-   - **Something wasn't checked:** solve what blocked the tester, or ask the builder, then have it checked. This doesn't count as a round. If it can only be confirmed after release, such as events arriving in the analytics platform, list it in the report and carry on.
-   - **Everything passed:** the story is done. Go to the next one.
+2. **Test and review.** Start the tester and the reviewers at the same time. Only the tester runs the full automatic checks.
+3. **Sort what they found.** Wait for all of them, then rate each problem with the same risk table:
+   - **A scenario fails as it is written:** it goes to the coder, whatever its level.
+   - **High or medium:** make its example happen first, in a safe copy with made-up data, unless the tester or reviewer already did and shows the output. Then it goes to the coder. If nobody can show it, list it in the report as not confirmed.
+   - **Low:** list it in the report. It never starts a round.
+   - **Something wasn't checked:** solve what blocked it, or ask the builder. This doesn't count as a round. If it can only be confirmed after release, such as events arriving in the analytics platform, list it in the report and carry on.
+4. **Decide.** Send the coder one fix brief with everything in it, then start the next round. With nothing to fix, the story is done.
 
 A PASS needs evidence. If the tester gives none, treat the scenario as NOT CHECKED.
 
-## Testing again after a fix
+## Checking again after a fix
 
-The tester checks again:
+Check only:
 
-- everything that failed
-- every scenario that uses code the fix changed
-- all the automatic checks
+- what failed
+- the scenarios that use code the fix changed
+- the changed lines, read by one reviewer, also for high risk
+- the automatic checks, once
 
-A PASS from an earlier round stands only if the fix didn't touch the code behind it. If you aren't sure, check it again. When a later story changes code that an earlier one uses, have the earlier story's scenarios checked again too. You can continue the same tester or start a new one, but never use the coder.
+Start the tester and the reviewer at the same time again. A PASS from an earlier round stands if the fix didn't touch the code behind it. When a later story changes code that an earlier one uses, have the earlier story's scenarios checked again too. You can continue the same tester and reviewer or start new ones, but never use the coder.
+
+If the same problem comes back in another form, the approach is wrong. Stop patching: run the plan check on that part, with the cases found so far, before the coder continues.
+
+## Keep it fast
+
+- Run the automatic checks in full once per round. In between, the coder runs only the tests for the code it's changing.
+- If the change makes the automatic checks take much longer, have the coder speed them up in the same round, without dropping a check.
+- When a stage takes much longer than you told the builder, tell them why.
 
 ## When to stop and ask the builder
 
 - **The riskiest step doesn't work.** Don't build the rest on it.
-- **After 3 rounds** with something still failing. Show what fails, what was tried and what you suggest.
-- **The coder and the tester disagree.** The acceptance scenario decides. If it can be read two ways, ask the builder which one they mean.
-- **A fix would change what the spec says.** The builder changes the spec first, in Product Agent.
+- **After 2 rounds, or 3 when a part is high risk,** with something still open. A scenario that fails as written, or a high-risk problem: show what fails, what was tried and what you suggest. A medium-risk problem: list it in the report and let the builder decide.
+- **The coder disagrees with the tester or the reviewer.** The acceptance scenario decides, or the written rule the finding rests on. If it can be read two ways, ask the builder which one they mean.
+- **A fix would change what the spec says,** or the spec doesn't say what should happen. The builder changes the spec first, in Product Agent.
 - **A check would send, delete or publish something real,** or a page needs a sign-in. Never type the builder's password.
 
-If the build has to move away from the plan, update the plan and tell the builder why. Never drop a scenario or weaken a test to end the loop.
+If the build has to move away from the plan, update the plan and tell the builder why. If a part turns out riskier than planned, raise its level and check it at that level. Never lower a level, drop a scenario or weaken a test to end the loop.
 
 ---
 
@@ -206,7 +257,7 @@ When every story's loop has ended, fill in `references/report-template.md` for t
 3. If the repository is public, or people outside the team can read it, leave out private product data: metrics, customer names, evidence and strategy.
 4. Once the pull or merge requests are open, mark each story they complete as done: `pa_update_story({ entityId, storyId, patch: { done: true } })`. The app fills in the date.
    - With several codebases, wait until every request the story needs is open.
-   - Don't mark a story if one of its scenarios failed or wasn't checked, unless the builder accepts that. Tell the builder which one.
+   - Don't mark a story if one of its scenarios failed or wasn't checked, or if a confirmed high or medium-risk problem is still open, unless the builder accepts that. Tell the builder which one.
    - Tell the builder which stories you marked.
 5. If the loop failed twice for the same kind of mistake, suggest a rule that would prevent it, and where it belongs: the codebase's instruction file for general rules, a skill for one kind of task.
 
@@ -217,7 +268,8 @@ When every story's loop has ended, fill in `references/report-template.md` for t
 1. No code changes before the builder approves the plan.
 2. Never change the spec. The only thing you write to the tree is `done` on a story, after its pull or merge requests are open. Never change a solution's status.
 3. Never plan or change code you haven't read, or a codebase the builder didn't confirm.
-4. The agent that wrote the code never decides whether it passed, unless the builder agreed to that because no other agent was available.
+4. The agent that wrote the code never tests or reviews it for the record, unless the builder agreed to that because no other agent was available.
 5. Every acceptance scenario is checked with evidence, or reported as not checked. Never report a scenario as passed because the code looks right.
-6. Never merge or release. The builder or their team does that.
-7. Use titles with the builder, never raw IDs.
+6. A story isn't done while a confirmed high or medium-risk problem is open, unless the builder accepts it.
+7. Never merge or release. The builder or their team does that.
+8. Use titles with the builder, never raw IDs.
