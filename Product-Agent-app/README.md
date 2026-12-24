@@ -51,16 +51,6 @@ Product Agent works with two AI coding tools. Both are optional — you can use 
 - **Claude Code** — install from [docs.anthropic.com](https://docs.anthropic.com/en/docs/claude-code). See [SETUP.md](./SETUP.md) for setup.
 - **GitHub Copilot in VS Code** — requires VS Code 1.99+ with the GitHub Copilot extension. See [SETUP-COPILOT.md](./SETUP-COPILOT.md) for setup.
 
-### 4. Playwright Chromium (optional, for the solution spec loop)
-
-The solution spec loop tests prototypes in a headless Chromium browser. The loop installs its helper on first run, but the browser download is about 150 MB, so you may prefer to do it ahead of time:
-
-```bash
-cd ProductSkills/solution-spec-loop/scripts
-npm install
-npx playwright install chromium
-```
-
 ## Getting Started
 
 ### Step 1: Clone the repository
@@ -173,7 +163,6 @@ Every entity in the tree has an **AI Actions** dropdown menu with context-aware 
 **At the entity level (varies by level):**
 - **Write/update opportunity** — AI writes a structured opportunity from your input (product outcome and opportunity levels)
 - **Brainstorm solutions** — AI researches the problem and proposes 5 distinct approaches (opportunity level)
-- **Run solution spec loop** — AI specs at least 2 solution options and tests their usability and feasibility assumptions on prototypes, in up to 2 rounds. Needs a filled-in opportunity and a product outcome with a metric (opportunity level). Also on a solution: starts from that solution and lets you choose a design review of its prototype or the test loop (solution level)
 - **Test assumptions** — AI surfaces critical assumptions and designs tests (solution level)
 - **Build prototype** — AI builds a working prototype from your solution context
 - **Plan implementation** — AI generates a full implementation plan with codebase context (solution level)
@@ -198,7 +187,6 @@ The `ProductSkills/` folder contains AI agent skills — behavioral instructions
 | **new-product-line-setup** | Interviews you in plain language and creates the initial Business Outcome, Product Outcome, and first Opportunities — no PM terminology required |
 | **opportunity-writer** | Writes structured opportunities from unstructured input, keeping content strictly in problem space |
 | **solutions-brainstormer** | Researches an opportunity and generates 5 distinct solution approaches using first-principles thinking |
-| **solution-spec-loop** | Runs an opportunity end to end: maps the existing code, refines 5 directions into at least 2 options, then tests their usability and feasibility assumptions in up to 2 prototype rounds |
 | **assumption-tester** | Surfaces critical assumptions behind solutions and designs lightweight validation tests |
 | **prototype-builder** | Builds working prototypes from solution context |
 | **wip-briefing** | Reads your full discovery tree and generates a WIP health report per active product outcome |
@@ -213,65 +201,6 @@ The `ProductSkills/` folder contains AI agent skills — behavioral instructions
 | **writing** | Writes clear, concise prose free of AI tells; the other skills load it before writing anything |
 
 These skills are invoked through the AI Actions menu in the UI — you don't need to reference them manually.
-
-## Solution Spec Loop
-
-Run **Run solution spec loop** from an opportunity's AI Actions menu and paste the prompt into an AI agent that can run subagents with a choice of model per subagent, such as Claude Code or Kiro. Paste it outside plan mode: it stops only at its review points and runs the rest on its own. The AI takes the opportunity from 5 brainstormed directions to at least 2 tested solution options, and records every goal, result and learning in the discovery tree. It works like Karpathy's [autoresearch](https://github.com/karpathy/autoresearch): pass/fail criteria are frozen before a test runs, tests run one at a time, and a change to a solution only stays if the tests it already passed still pass.
-
-The diagram shows:
-
-- **Before the loop:** map the existing code and record the screen the workflow starts on, brainstorm 5 directions, the advisor refines them into at least 2 options plus a backup pool, then a story map per option.
-- **Where it waits for you (in yellow):** choosing the codebase, approving the options, and reviewing the story maps before any prototype is built.
-- **Prototypes:** v1 of each option starts on the real starting screen from the codebase, rebuilt from its source files. No agent picks its own starting screen.
-- **Design critique:** every prototype version, before it's tested, goes to a separate design critic who challenges the UI and UX against the design system's DESIGN.md. The designer answers each finding, the two agree on changes, and the designer applies them. If the DESIGN.md can't be found, the loop asks you where it is.
-- **The test loop, capped at 2 rounds:** one test at a time, grade, record. After every round, the solution evolves: failures are adapted around, findings from passing tests are folded in, the whole spec (description, journey, stories) is updated, and the next prototype version is built, so round 2 tests the evolved solution. Round 2 also re-tests what passed in round 1, and a change that breaks one of those is undone in the spec and the prototype together.
-- **Dropping an option:** only when it can't be adapted. The loop asks you if fewer than 2 options remain.
-- **Value and viability:** go to an AI pre-mortem and a test plan for humans.
-- **The end:** a scorecard on the opportunity. Tests, assumptions and options show as links you can click, never as IDs.
-- **Starting from existing solutions:** run the action on a solution, or pick existing solutions when it starts on an opportunity. It skips brainstorming, joins each solution where it is (story map, prototype, or tests), and asks whether to start with a design review of the current prototype or go straight to the test loop.
-- **Follow-up runs:** give feedback, edit the story maps if you like, and run the action again. The next run starts from your feedback and everything learned so far, with a fresh 2-round budget.
-
-```mermaid
-flowchart TD
-    A["Run solution spec loop<br/>on a filled-in opportunity"] --> B[/"You: which codebase?"/]
-    B --> C["Map the existing code<br/>and record the starting screen"]
-    C --> D["Brainstorm 5 directions"]
-    D --> E["Advisor refines them into<br/>2+ options and a backup pool"]
-    E --> F[/"You: approve the options"/]
-    F --> G["Per option: to-be story map"]
-    G --> SM[/"You: review the story maps"/]
-    SM --> G2["Per option: v1 prototype of the walking skeleton,<br/>starting on the real starting screen"]
-    G2 --> DC["Design critique: critic challenges UI and UX<br/>against DESIGN.md, designer and critic agree"]
-    DC --> H["Map critical assumptions:<br/>value, viability, usability, feasibility"]
-    H --> I["Freeze the pass/fail criteria"]
-    I --> V["Value and viability:<br/>AI pre-mortem and a test plan for humans"]
-    I --> J
-
-    subgraph LOOP ["Test loop, max 2 rounds"]
-        J["Run the next test<br/>feasibility first, then usability"] --> K["Grader: PASS or FAIL<br/>against the frozen criteria"]
-        K --> L["Record result and learning<br/>in Product Agent"]
-        L --> M{"More tests<br/>this round?"}
-        M -- yes --> J
-        M -- no --> N{"Anything<br/>failed?"}
-        N -- yes --> O{"Can the option<br/>be adapted?"}
-        O -- yes --> P["Evolve the solution: update description,<br/>journey and stories, build the next prototype,<br/>design critique"]
-        N -- "no: fold in findings<br/>from passing tests" --> P
-        P --> Q{"Round 2 done,<br/>or nothing changed?"}
-        Q -- "no: round 2 tests the new version<br/>and re-tests what passed" --> J
-    end
-
-    O -- no --> R["Drop the option<br/>(asks you if fewer than 2 remain)"]
-    Q -- yes --> S["Scorecard on the opportunity"]
-    R --> S
-    V --> S
-    S -.-> FB[/"You: feedback for a follow-up run"/]
-    FB -. "apply feedback to the story maps,<br/>fresh 2-round budget" .-> SM
-
-    classDef human fill:#fde68a,stroke:#b45309,color:#1f2937
-    class B,F,SM,FB human
-```
-
-The yellow steps are the only places the loop waits for you. Everything else runs on its own, and the scorecard lists what humans still need to test with real customers. Details: [`ProductSkills/solution-spec-loop/SKILL.md`](../ProductSkills/solution-spec-loop/SKILL.md).
 
 ## Stopping the Server
 

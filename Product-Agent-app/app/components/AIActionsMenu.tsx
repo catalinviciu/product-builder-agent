@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Sparkles, ChevronDown, Copy, FileText, PenLine, Clipboard, Check, Lightbulb, FlaskConical, LayoutTemplate, Repeat, type LucideIcon } from "lucide-react";
+import { Sparkles, ChevronDown, Copy, FileText, PenLine, Clipboard, Check, Lightbulb, FlaskConical, LayoutTemplate, type LucideIcon } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -10,11 +10,11 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import type { Entity, EntityStore, ProductLine } from "@/app/lib/schemas";
-import { cn, buildEntityAnchor, buildOpportunityWriterPrompt, buildSpecToBuildPrompt, buildSolutionsBrainstormerPrompt, buildAssumptionTesterPrompt, buildPrototypePrompt, buildSolutionSpecLoopPrompt } from "@/app/lib/utils";
+import { cn, buildEntityAnchor, buildOpportunityWriterPrompt, buildSpecToBuildPrompt, buildSolutionsBrainstormerPrompt, buildAssumptionTesterPrompt, buildPrototypePrompt } from "@/app/lib/utils";
 import type { SettingsFieldKey } from "@/app/lib/settings-redirect";
 import { useAppStore } from "@/app/lib/store";
 import { runGatedAIAction } from "@/app/lib/ai-action-gate";
-import { getBuildMissing, getSpecLoopMissing, getSolutionSpecLoopMissing } from "@/app/lib/opportunity-readiness";
+import { getBuildMissing } from "@/app/lib/build-readiness";
 import { trackEvent } from "@/app/lib/analytics";
 
 export interface AIAction {
@@ -26,13 +26,11 @@ export interface AIAction {
   getGatedText?: () => string | null;
   requiredSettings?: SettingsFieldKey[];
   actionName?: string;
-  analyticsAction?: "plan-implement" | "prototype" | "spec-loop";
+  analyticsAction?: "plan-implement" | "prototype";
   /** Entity content the action needs but doesn't have yet. Non-empty blocks the copy. */
   missingContent?: string[];
   /** How to fill in what's missing; defaults to pointing at "Refine this opportunity". */
   missingHint?: string;
-  /** Shown after the copy instead of the default paste hint. */
-  copiedHint?: string;
 }
 
 const DEFAULT_COPIED_HINT = "Paste it in Claude Code (or your AI tool) in plan mode to get started";
@@ -72,20 +70,6 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
 
   // Solution also gets planning prompt and assumption tester
   if (entity.level === "solution") {
-    actions.push({
-      id: "solution-spec-loop",
-      label: "Run solution spec loop",
-      description: "Design-review this solution's prototype or test its usability and feasibility assumptions, evolving it in up to 2 rounds",
-      icon: Repeat,
-      getText: () => buildSolutionSpecLoopPrompt(entities, productLine, entity.id) ?? "",
-      getGatedText: () => buildSolutionSpecLoopPrompt(entities, productLine, entity.id),
-      requiredSettings: ["designSystem"] as SettingsFieldKey[],
-      actionName: "Run Solution Spec Loop",
-      analyticsAction: "spec-loop",
-      missingContent: getSolutionSpecLoopMissing(entities, productLine, entity.id),
-      missingHint: "Fill in the opportunity with \u201cRefine this opportunity\u201d and this solution\u2019s High-Level User Journey.",
-      copiedHint: "Paste it in your AI agent with edits allowed, not plan mode. It asks about the codebase and whether to start with a design review or the test loop, then runs on its own.",
-    });
     const buildMissing = getBuildMissing(entity);
     actions.push({
       id: "copy-planning",
@@ -144,19 +128,6 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
       description: "Use the AI skill to generate 5 distinct solution approaches",
       icon: Lightbulb,
       getText: () => buildSolutionsBrainstormerPrompt(entities, productLine, entity.id),
-    });
-    actions.push({
-      id: "solution-spec-loop",
-      label: "Run solution spec loop",
-      description: "Spec at least 2 solution options and test their usability and feasibility assumptions in up to 2 prototype rounds",
-      icon: Repeat,
-      getText: () => buildSolutionSpecLoopPrompt(entities, productLine, entity.id) ?? "",
-      getGatedText: () => buildSolutionSpecLoopPrompt(entities, productLine, entity.id),
-      requiredSettings: ["designSystem"] as SettingsFieldKey[],
-      actionName: "Run Solution Spec Loop",
-      analyticsAction: "spec-loop",
-      missingContent: getSpecLoopMissing(entities, productLine, entity.id),
-      copiedHint: "Paste it in your AI agent with edits allowed, not plan mode. It asks you about the codebase, the options and the story maps, and runs the rest on its own. Run it again later for a follow-up run.",
     });
   }
 
@@ -243,7 +214,7 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
         requiredSettings: action.requiredSettings,
         actionName: action.actionName!,
         returnEntityId: entity.id,
-        scope: entity.level === "opportunity" ? "opportunity" : "solution",
+        scope: "solution",
         buildPrompt: action.getGatedText ?? action.getText,
         openSettingsWithRedirect,
       });
@@ -317,7 +288,7 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
                     </span>
                   ) : (
                     <span className="text-[11px] text-muted-foreground/60 leading-tight">
-                      {copiedId === action.id ? (action.copiedHint ?? DEFAULT_COPIED_HINT) : action.description}
+                      {copiedId === action.id ? DEFAULT_COPIED_HINT : action.description}
                     </span>
                   )}
                 </div>
