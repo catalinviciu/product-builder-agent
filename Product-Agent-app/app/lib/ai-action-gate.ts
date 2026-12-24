@@ -15,12 +15,12 @@ type SettingsRedirect = {
  * Returns false (no copy, no event) if buildPrompt returns null.
  */
 export async function runGatedAIAction(opts: {
-  action: "plan-implement" | "prototype" | "spec-loop";
+  action: "plan-implement" | "prototype";
   productLine: ProductLine;
   requiredSettings: SettingsFieldKey[];
   actionName: string;
   returnEntityId: string;
-  scope: "solution" | "iteration" | "story" | "opportunity";
+  scope: "solution" | "iteration" | "story";
   buildPrompt: () => string | null;
   openSettingsWithRedirect: (plId: string, redirect: SettingsRedirect) => void;
 }): Promise<boolean> {

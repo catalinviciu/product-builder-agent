@@ -279,43 +279,6 @@ export function buildSolutionsBrainstormerPrompt(
   return sections.join("\n\n---\n\n");
 }
 
-// ── Solution spec loop prompt for AI agents ─────────────────────────────
-
-export function buildSolutionSpecLoopPrompt(
-  store: EntityStore,
-  productLine: ProductLine,
-  entityId: string,
-): string | null {
-  const entity = store[entityId];
-  if (!entity || (entity.level !== "opportunity" && entity.level !== "solution")) return null;
-
-  // Started from a solution: the loop runs on that solution under its opportunity
-  const opportunity = entity.level === "solution" ? (entity.parentId ? store[entity.parentId] : undefined) : entity;
-  if (!opportunity || opportunity.level !== "opportunity") return null;
-
-  const plSlug = slugify(productLine.name);
-  const oppSlug = slugify(opportunity.title, { maxWords: 5 });
-  if (!plSlug || !oppSlug) return null;
-
-  const settings = productLine.settings;
-  const sections: string[] = [];
-  sections.push(`Use skill: ProductSkills/solution-spec-loop/SKILL.md`);
-  const lines = [
-    `Product Line: ${productLine.name} (id: ${productLine.id})`,
-    `Opportunity ID: ${opportunity.id}`,
-  ];
-  if (entity.level === "solution") lines.push(`Solution IDs: ${entity.id}`);
-  lines.push(
-    `Codebase (from settings): ${settings.codebasePath || "not set"}`,
-    `Prototype root: Product-Agent-app/public/prototypes/${plSlug}/${oppSlug}/`,
-    `Instructions: ${designSystemInstruction(settings.designSystem)}`,
-  );
-  sections.push(lines.join("\n"));
-  sections.push(`Data: pa_get_entity("${entity.id}")`);
-
-  return sections.join("\n\n---\n\n");
-}
-
 /** Instruction line that points the agent at this product line's design system. */
 function designSystemInstruction(ds: ProductLine["settings"]["designSystem"]): string {
   if (ds.mode === "skill" && ds.skillName) {
