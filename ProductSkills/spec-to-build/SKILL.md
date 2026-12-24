@@ -1,9 +1,9 @@
 ---
 name: spec-to-build
-description: Takes a finished spec from Product Agent (one user story, or one slice of a story map) to a pull or merge request. Checks the spec is ready, confirms the codebases, design system and analytics with the builder, writes a plan for approval, builds exactly the stories asked for, then has one agent that didn't write the code try every scenario and look for bugs and security problems. Failed scenarios are fixed. The builder decides which bugs and security problems to fix. Works with any coding agent, with one or several codebases. Use when the builder asks to plan, build or implement a story, a slice or a solution's stories. Do NOT use to write or change the spec itself - use user-story-slicer for stories and user-story-ac-writer for acceptance criteria.
+description: Takes a finished spec from Product Agent (one user story, or one slice of a story map) to a pull or merge request. Checks the spec is ready, confirms the codebases, design system and analytics with the builder, writes a plan for approval, builds exactly the stories asked for, then has one agent that didn't write the code try every scenario and look for bugs and security problems. Failed scenarios and high-risk problems are fixed. The builder decides which medium and low-risk problems to fix. Works with any coding agent, with one or several codebases. Use when the builder asks to plan, build or implement a story, a slice or a solution's stories. Do NOT use to write or change the spec itself - use user-story-slicer for stories and user-story-ac-writer for acceptance criteria.
 metadata:
   author: Cata Viciu
-  version: 2.0.0
+  version: 2.1.0
   category: product
   tags: [build, planning, implementation, verification]
 ---
@@ -18,7 +18,7 @@ You take an approved spec and turn it into a code change the builder can trust. 
 
 The spec says what to build. The codebase's own rules say how to write the code. This skill connects the two and adds no coding rules of its own.
 
-The work goes in one line: plan, build, one fresh check, fix, hand over. The builder approves the plan, decides which bugs and security problems get fixed, and merges.
+The work goes in one line: plan, build, one fresh check, fix, hand over. The builder approves the plan, decides which medium and low-risk problems get fixed, and merges.
 
 ---
 
@@ -162,44 +162,49 @@ Give it the spec, the plan and the code. Leave out the coder's explanation and y
 
 One checker is enough, also for risky parts. If your tool can't start helper agents, give the builder the brief to run in a new session. If they'd rather you check it yourself, do, and say so when you hand over.
 
-## Failed scenarios: fix without asking
+## Rate the bugs and security problems
+
+| Risk | What it means | Who decides |
+|---|---|---|
+| **High** | Saved data is lost or changed, private data leaks, someone gets access they shouldn't have, money is involved, or people can't go on | Fixed without asking |
+| **Medium** | Something works wrongly, but people notice and can work around it | The builder |
+| **Low** | It looks or reads wrong, or has little effect on people | The builder |
+
+Move a problem down one level if it only happens when several unusual things come together. Check the checker's rating against this table before you act on it. Leave out problems nobody can give a concrete example of. If a bug makes a scenario fail, it counts as a failed scenario.
+
+## Fix without asking
 
 Send these to the coder in one fix brief:
 
 - scenarios that fail as written, and analytics events that don't fire as the story says
 - automatic checks that fail, and existing tests that were weakened, skipped or deleted without the spec asking for it
 - work that belongs to a story the builder didn't ask for, so the coder can remove it
+- high-risk bugs and security problems. If the checker didn't see one happening, the coder makes it happen first. If it can't, it changes nothing, and the problem goes on the builder's list as "not confirmed"
 
-The same checker then checks only what was fixed. If something still fails after two rounds, stop: show the builder what fails, what was tried and what you suggest, and let them decide.
+Ask the builder before fixing a high-risk problem only when the fix would change the spec, or when the problem was there before this change.
+
+The same checker then checks only what was fixed. If it finds a new high-risk problem, that goes into the next round. If something is still open after two rounds, stop: show the builder what fails, what was tried and what you suggest, and let them decide.
 
 If a scenario couldn't be checked, solve what blocked it or ask the builder. If it can only be confirmed after release, say so when you hand over.
 
-## Bugs and security problems: the builder decides
+## Medium and low risk: the builder decides
 
-Agents can always find more bugs, and many aren't worth fixing. Never send one to the coder before the builder chooses it. If a bug makes a scenario fail, it counts as a failed scenario.
+Agents can always find more bugs, and many aren't worth fixing. Never send one of these to the coder before the builder chooses it.
 
-Once the failed scenarios are settled, show the builder one list, highest risk first:
+Ask once, when everything above is settled. Show one list, highest risk first:
 
-| Risk | What it means |
-|---|---|
-| **High** | Saved data is lost or changed, private data leaks, someone gets access they shouldn't have, money is involved, or people can't go on |
-| **Medium** | Something works wrongly, but people notice and can work around it |
-| **Low** | It looks or reads wrong, or has little effect on people |
-
-Move a problem down one level if it only happens when several unusual things come together.
-
-> "Every scenario passes. The check also found [n] problems, highest risk first. Which ones should I fix?
+> "Every scenario passes. I fixed [n] high-risk problems: [each in a few words]. The check also found these smaller ones. Which should I fix?
 >
-> 1. **High - [what goes wrong for the user, in plain words].** Happens when [situation]. The fix is [small or large, and what it touches]. I'd [fix it / leave it], because [reason]."
+> 1. **Medium - [what goes wrong for the user, in plain words].** Happens when [situation]. The fix is [small or large, and what it touches]. I'd [fix it / leave it], because [reason]."
 
 - Number the list in one sequence, so the builder can answer "fix 1 and 3".
-- Change the first sentence if a scenario still fails or wasn't checked.
-- Leave out problems nobody can give a concrete example of. Mark one that has an example but wasn't seen happening as "not confirmed".
+- Change the opening to match what happened, such as a scenario that still fails.
 - Recommend leaving a problem when the fix adds more code or risk than the problem deserves.
-- Put problems that were there before this change in their own short list, under the same rule.
-- Wait for the answer. If nothing was found, say so and go on to Phase 6.
+- Put any high-risk problem that needs the builder's decision at the top, and say why it wasn't fixed.
+- Put problems that were there before this change in their own short list.
+- Wait for the answer. If there's nothing to decide, don't ask: go on to Phase 6.
 
-Send the ones the builder chose to the coder in one fix brief. The same checker then checks only those, with the same limit of two rounds. A new problem found along the way doesn't start a round: add it to what's left open, and ask the builder first if it's high risk.
+Send the ones the builder chose to the coder in one fix brief. The same checker then checks only those, with the same limit of two rounds. Don't ask again about new medium or low-risk problems found along the way: list them when you hand over.
 
 ---
 
@@ -215,7 +220,7 @@ Send the ones the builder chose to the coder in one fix brief. The same checker 
 
 [Result = passed, failed, or not checked and why]
 
-**Fixed after the check:** [failed scenarios, and the problems the builder chose]
+**Fixed after the check:** [failed scenarios, high-risk problems, and the ones the builder chose]
 **Left as they are:** [the problems the builder chose not to fix, and any found later]
 **Different from the plan:** [what changed and why]
 **Try it yourself:** [from each story's Human Verification, plus anything to confirm after release]
@@ -227,7 +232,7 @@ Send the ones the builder chose to the coder in one fix brief. The same checker 
 3. Send the builder the link, with the result in 2 or 3 sentences and what to try themselves.
 4. Once the pull or merge requests are open, mark each story they complete as done: `pa_update_story({ entityId, storyId, patch: { done: true } })`. The app fills in the date.
    - With several codebases, wait until every request the story needs is open.
-   - Don't mark a story if one of its scenarios failed or wasn't checked, or if a problem the builder chose to fix is still open, unless the builder accepts that.
+   - Don't mark a story if one of its scenarios failed or wasn't checked, or if a high-risk problem from this change or one the builder chose to fix is still open, unless the builder accepts that.
    - Tell the builder which stories you marked, and which you didn't and why.
 
 ---
@@ -241,7 +246,7 @@ Send the ones the builder chose to the coder in one fix brief. The same checker 
 5. The agent that wrote the code never does the fresh check, unless the builder agreed to that because no other agent was available.
 6. Never report a scenario as passed because the code looks right. Someone tried it, or a saved test that would fail without it passed. Otherwise it's not checked.
 7. Never drop a scenario or weaken a test to finish.
-8. The builder decides which bugs and security problems get fixed. Show them all the ones with a concrete example, and never fix one or hide one on your own.
+8. Fix high-risk problems without asking, apart from the exceptions in Phase 5. The builder decides on medium and low-risk ones. Tell the builder about every problem with a concrete example, fixed or not.
 9. Never send, delete or publish something real to test it, and never type the builder's password. Ask the builder.
 10. Never merge or release. The builder or their team does that.
 11. Use titles with the builder, never raw IDs.
