@@ -80,7 +80,7 @@ test('the approver rewrote an item of the second push that I deleted since: only
   approveWithEdit(second, rewrite);
   const before = box.storeText();
   const reply = await box.pull('shop');
-  assert.deepEqual(reply.outcome === 'clashes' && reply.clashes, ['You deleted "Approver", and someone else changed it.']);
+  assert.deepEqual(reply.outcome === 'clashes' && reply.clashes.map((c) => c.text), ['You deleted "Approver", and someone else changed it.']);
   assert.equal(box.storeText(), before);
 });
 

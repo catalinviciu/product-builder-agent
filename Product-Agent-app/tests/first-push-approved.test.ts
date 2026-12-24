@@ -52,7 +52,7 @@ test('the first push was approved with an edit of what the second one changed: t
   const before = box.storeText();
   const reply = await box.pull('shop');
   assert(reply.outcome === 'clashes');
-  assert.deepEqual(reply.clashes, ['You and someone else changed the title of "Second".']);
+  assert.deepEqual(reply.clashes.map((c) => c.text), ['You and someone else changed the title of "Second".']);
   assert.equal(box.storeText(), before);
 });
 
@@ -61,7 +61,7 @@ test('the approver deleted an item the second push had shortened: the other chan
   approveWithEdit(first, remove('sol2'));
   const reply = await box.pull('shop');
   assert(reply.outcome === 'clashes');
-  assert.deepEqual(reply.clashes, ['Someone else deleted "Weekly list", and you changed it.']);
+  assert.deepEqual(reply.clashes.map((c) => c.text), ['Someone else deleted "Weekly list", and you changed it.']);
 });
 
 test('the approver made one of the changes of the second push themselves: the rest of that push stays', async () => {

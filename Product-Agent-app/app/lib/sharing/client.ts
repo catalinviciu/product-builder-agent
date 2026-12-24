@@ -1,4 +1,4 @@
-import type { FindReply, LinkedProductLine, PullReply, PushReply, SharingApiReply } from "./types";
+import type { ClashList, FindReply, LinkedProductLine, PullReply, PushReply, SharingApiReply } from "./types";
 import type { ProductLine } from "@/app/lib/schemas";
 
 const UNREACHABLE = "Couldn't reach the app. Check that it is still running and try again.";
@@ -31,6 +31,12 @@ export const openFromRepo = (repoUrl: string, productLineId: string) =>
 
 export const pushToRepo = (productLineId: string, startRepo: boolean) =>
   post<PushReply>("push", { productLineId, startRepo });
+
+/** Finishes a pull with the clashes it listed. */
+export const finishPullFromRepo = (productLineId: string, { blob, clashes }: ClashList, confirmed: boolean) =>
+  post<PullReply>("finish-pull", {
+    productLineId, blob, confirmed, clashes: clashes.map(({ key, mineHash }) => ({ key, mineHash })),
+  });
 
 export const pullFromRepo = (productLineId: string) =>
   post<PullReply>("pull", { productLineId });

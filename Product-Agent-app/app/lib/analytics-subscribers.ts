@@ -53,20 +53,12 @@ export function startAnalyticsSubscribers(): void {
     trackEvent("Product Line Created", props);
   });
 
-  analyticsEmitter.on("ProductLinePushed", (props) => {
-    trackEvent("ProductLinePushed", props);
+  analyticsEmitter.on("ProductLinePushed", () => {
+    trackEvent("ProductLinePushed");
   });
 
-  analyticsEmitter.on("SharedProductLineOpened", (props) => {
-    trackEvent("SharedProductLineOpened", props);
-  });
-
-  analyticsEmitter.on("ProductLinePulled", (props) => {
-    trackEvent("ProductLinePulled", props);
-  });
-
-  analyticsEmitter.on("ProductLinePullClashed", (props) => {
-    trackEvent("ProductLinePullClashed", props);
+  analyticsEmitter.on("ProductLinePulled", () => {
+    trackEvent("ProductLinePulled");
   });
 
   analyticsEmitter.on("Status Change", (props) => {

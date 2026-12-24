@@ -46,3 +46,21 @@ export interface ListedClash {
   key: string;
   mineHash: string;
 }
+
+/** What to tell the person about deleted things that are still there after the pull. Empty when there are none. */
+export function returnedText(returned: Returned[]): string {
+  const sentence = (deletedBy: Returned["deletedBy"], one: string, more: string) => {
+    const names = returned.filter((r) => r.deletedBy === deletedBy).map((r) => r.name);
+    if (names.length === 0) return [];
+    const shown = names.length > 3 ? [...names.slice(0, 3), `${names.length - 3} more`] : names;
+    const list = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0];
+    const text = (names.length > 1 ? more : one).replace("{}", () => list);
+    return [text[0].toUpperCase() + text.slice(1)];
+  };
+  return [
+    ...sentence("mine", "{} is back, because someone else changed or used it. You can delete it again.",
+      "{} are back, because someone else changed or used them. You can delete them again."),
+    ...sentence("theirs", "Someone else deleted {}. It's still here, because you changed or used it. You can delete it again.",
+      "Someone else deleted {}. They're still here, because you changed or used them. You can delete them again."),
+  ].join(" ");
+}

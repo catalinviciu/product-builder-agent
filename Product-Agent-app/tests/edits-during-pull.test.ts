@@ -17,6 +17,9 @@ require.cache[require.resolve('../components/ui/toast')] = {
   exports: { showToast: ({ message }: { message: string }) => warnings.push(message) },
 } as NodeJS.Module;
 
+/** Properties of each "ProductLinePulled" event. */
+const events: object[] = [];
+
 const nothing = async () => {};
 /** What happens while the pull runs: before the server combines, after it, and before a save's reply arrives. */
 let during = { beforeServer: nothing, afterServer: nothing, saveReply: nothing };
@@ -35,17 +38,21 @@ before(async () => {
       return reply;
     }
     if (input === '/api/store') return route.GET();
-    assert.equal(input, '/api/sharing/pull');
     await during.beforeServer();
-    const data = await box.pull('shop');
+    const { productLineId, blob, clashes, confirmed } = JSON.parse(String(init?.body));
+    if (input !== '/api/sharing/finish-pull') assert.equal(input, '/api/sharing/pull');
+    const data = input === '/api/sharing/pull' ? await box.pull('shop') : await box.finishPull(productLineId, blob, clashes, confirmed);
     await during.afterServer();
     return Response.json({ ok: true, data });
   };
   page = await import('../app/lib/store');
+  const { analyticsEmitter } = await import('../app/lib/analytics-events');
+  analyticsEmitter.on('ProductLinePulled', (properties) => events.push(properties));
 });
 after(() => { globalThis.fetch = realFetch; return box?.close(); });
 beforeEach(() => {
   warnings.length = 0;
+  events.length = 0;
   during = { beforeServer: nothing, afterServer: nothing, saveReply: nothing };
 });
 
@@ -72,7 +79,7 @@ async function openPage(mine: Edit, theirs: Edit) {
       base: { blob, hash: localHash(base), seq: 1 }, sent: [],
     },
   });
-  page.useAppStore.setState({ isHydrated: false, repoNotes: {}, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null });
+  page.useAppStore.setState({ isHydrated: false, repoNotes: {}, clashLists: {}, finishConfirm: null, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null });
   await state().hydrate();
   await saveEdits();
 }
@@ -237,4 +244,65 @@ test('a late edit of something the approved version changed: the approved versio
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /wasn't saved because a newer version was pulled/);
   await assertSaved();
+});
+
+// ── Clashes on the page ───────────────────────────────────────────────────
+
+const describe = (to: string): Edit => (pl) => { pl.entities.opp1.description = to; };
+const note = () => state().repoNotes.shop?.text;
+
+test('a pull with a clash offers to finish it, asks first, and then keeps my version and a late edit', async () => {
+  await openPage(describe('Mine'), (pl) => { describe('Theirs')(pl); theirTitle(pl); });
+  await state().pullProductLine('shop');
+  assert.equal(state().clashLists.shop.clashes.length, 1);
+  assert.equal(shown().entities.opp2.title, sample().entities.opp2.title);
+  assert.deepEqual(events, []);
+
+  await state().finishPull('shop');
+  assert.deepEqual(state().finishConfirm, { id: 'shop', unsettled: 1 });
+  assert.deepEqual(events, []);
+
+  during.afterServer = async () => { setTitle('sol1', 'Late'); };
+  await state().finishPull('shop', true);
+  assert.deepEqual([state().finishConfirm, state().clashLists.shop], [null, undefined]);
+  assert.deepEqual([shown().entities.opp1.description, shown().entities.opp2.title, shown().entities.sol1.title], ['Mine', 'Theirs', 'Late']);
+  assert.match(note(), /You have the latest approved version, and your changes were kept/);
+  assert.deepEqual(events, [{}]);
+  assert.deepEqual(warnings, []);
+  await assertSaved();
+});
+
+test('a clash settled on the page is finished without a question', async () => {
+  await openPage(describe('Mine'), describe('Theirs'));
+  await state().pullProductLine('shop');
+  state().updateEntity('opp1', { description: 'Both' });
+  await state().finishPull('shop');
+  assert.equal(state().finishConfirm, null);
+  assert.equal(shown().entities.opp1.description, 'Both');
+  await assertSaved();
+});
+
+test('an item I deleted is back after finishing, and the app says so', async () => {
+  await openPage((pl) => { pl.entities.opp1.children = ['sol1']; delete pl.entities.sol2; }, (pl) => { pl.entities.sol2.description = 'Theirs'; });
+  await state().pullProductLine('shop');
+  await state().finishPull('shop', true);
+  assert.equal(shown().entities.sol2.description, 'Theirs');
+  assert.match(note(), /"Weekly list" is back, .* You can delete it again\./);
+  await assertSaved();
+});
+
+test('when finishing fails, it can be tried again', async () => {
+  await openPage(describe('Mine'), describe('Theirs'));
+  await state().pullProductLine('shop');
+  state().markClashPromptCopied('shop');
+  const list = state().clashLists.shop;
+  const serve = globalThis.fetch;
+  globalThis.fetch = async (input, init) => (input === '/api/sharing/finish-pull' ? Response.json({ ok: false, error: 'No connection' }) : serve(input, init));
+  try {
+    await state().finishPull('shop', true);
+  } finally {
+    globalThis.fetch = serve;
+  }
+  assert.equal(note(), 'No connection');
+  assert.deepEqual([state().clashLists.shop, shown().entities.opp1.description], [list, 'Mine']);
 });

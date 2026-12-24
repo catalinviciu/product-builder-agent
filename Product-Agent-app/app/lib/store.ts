@@ -24,12 +24,16 @@ import { normalizeProductLine } from "./normalize-product-line";
 import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
-import { pullFromRepo, pushToRepo } from "./sharing/client";
+import { returnedText } from "./sharing/clashes";
+import { finishPullFromRepo, pullFromRepo, pushToRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
+  type ClashList,
   type LinkedProductLine,
+  type PullReply,
   type RepoHost,
   type SaveReply,
+  type SharingApiReply,
   type SharingInfo,
   type SharingMap,
 } from "./sharing/types";
@@ -43,8 +47,6 @@ export interface RepoNote {
   text: string;
   /** Where Pull saved the earlier version. */
   path?: string;
-  /** What clashed, one sentence each. */
-  clashes?: string[];
 }
 
 export interface AppStore {
@@ -55,13 +57,22 @@ export interface AppStore {
   sharing: SharingMap;
   repoBusy: Record<string, "push" | "pull">;
   repoNotes: Record<string, RepoNote>;
+  /** Clashes of the last Pull, until the pull is finished or they are dismissed. */
+  clashLists: Record<string, ClashList & { promptCopied: boolean }>;
+  /** Product line whose pull would keep the person's version of this many clashes, waiting for them to confirm. */
+  finishConfirm: { id: string; unsettled: number } | null;
   /** Product line whose first Push would start an empty repo, waiting for the person to confirm. */
   startConfirm: { id: string; branch: string } | null;
   pushProductLine: (id: string, startRepo?: boolean) => Promise<void>;
   pullProductLine: (id: string) => Promise<void>;
+  /** Finishes a pull with clashes. Asks first when some of them aren't settled. */
+  finishPull: (id: string, confirmed?: boolean) => Promise<void>;
   cancelStart: () => void;
+  cancelFinish: () => void;
+  markClashPromptCopied: (id: string) => void;
+  dismissClashes: (id: string) => void;
   dismissRepoNote: (id: string) => void;
-  addSharedProductLine: (linked: LinkedProductLine, productLinesFound: number) => void;
+  addSharedProductLine: (linked: LinkedProductLine) => void;
 
   // UI state
   currentProductLineId: string;
@@ -437,6 +448,7 @@ async function runRepoAction(id: string, kind: "push" | "pull", action: () => Pr
     draft.repoBusy[id] = kind;
     delete draft.repoNotes[id];
     draft.startConfirm = null;
+    draft.finishConfirm = null;
   });
   try {
     await action();
@@ -444,6 +456,77 @@ async function runRepoAction(id: string, kind: "push" | "pull", action: () => Pr
     useAppStore.setState((draft) => {
       delete draft.repoBusy[id];
     });
+  }
+}
+
+/** Pull and Finish pull: the same steps around a different request. */
+async function runPull(id: string, request: () => Promise<SharingApiReply<PullReply>>): Promise<void> {
+  do {
+    if (!(await flushSave())) {
+      setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
+      return;
+    }
+  } while (pendingSave); // edited again during that save
+  pullStarts.set(id, useAppStore.getState().productLines[id]);
+  const reply = await request();
+  // A save sent before the pull finished can still be waiting for its reply
+  await saveChain;
+  const start = pullStarts.get(id)!;
+  pullStarts.delete(id);
+  if (!reply.ok) {
+    setRepoNote(id, { tone: "error", text: reply.error });
+    return;
+  }
+  const { data } = reply;
+  if (data.outcome === "confirm-finish") {
+    await applySharing(id, data.sharing);
+    useAppStore.setState({ finishConfirm: { id, unsettled: data.unsettled } });
+    return;
+  }
+  // Any other answer replaces the list
+  useAppStore.getState().dismissClashes(id);
+  if (data.outcome === "pulled") {
+    const { productLines, sharing } = useAppStore.getState();
+    if (!productLines[id]) return;
+    if (sharing[id]?.revision === data.sharing.revision) {
+      // A save reply already brought this version in. Keep any edit made since.
+      await applySharing(id, data.sharing);
+    } else {
+      applyPulled(start, { productLine: data.productLine, sharing: data.sharing }, data.renumbered);
+    }
+    tabChannel?.postMessage("linked-changed");
+    const result = [
+      data.keptChanges
+        ? "You have the latest approved version, and your changes were kept."
+        : "You have the latest approved version.",
+      returnedText(data.returned),
+    ].filter(Boolean).join(" ");
+    setRepoNote(id, data.copyPath
+      ? { tone: "info", text: `${result} Your earlier version is saved in`, path: data.copyPath }
+      : { tone: "info", text: result });
+    analyticsEmitter.emit("ProductLinePulled", {});
+    return;
+  }
+  await applySharing(id, data.sharing);
+  if (data.outcome === "clashes") {
+    const { clashes, blob, copyPath } = data;
+    useAppStore.setState((draft) => { draft.clashLists[id] = { clashes, blob, copyPath, promptCopied: false }; });
+  } else if (data.outcome === "up-to-date") {
+    setRepoNote(id, {
+      tone: "info",
+      text: data.hasOwnChanges
+        ? "No newer version was approved. Your changes are still here."
+        : "You have the latest approved version.",
+    });
+  } else if (data.outcome === "not-approved-yet") {
+    setRepoNote(id, {
+      tone: "info",
+      text: data.emptyRepo
+        ? "The repo is empty, so there's nothing to pull yet. Push to put the first version in it."
+        : "No approved version yet. There's nothing to pull until the first request is merged.",
+    });
+  } else {
+    setRepoNote(id, { tone: "warning", text: "The repo no longer holds this product line. Your copy is unchanged." });
   }
 }
 
@@ -474,6 +557,8 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   sharing: {},
   repoBusy: {},
   repoNotes: {},
+  clashLists: {},
+  finishConfirm: null,
   startConfirm: null,
 
   pushProductLine: (id, startRepo = false) => runRepoAction(id, "push", async () => {
@@ -492,92 +577,40 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       set({ startConfirm: { id, branch: data.branch } });
     } else if (data.outcome === "started") {
       setRepoNote(id, { tone: "info", text: `Pushed to ${data.branch}. This is now the approved version, and your team can open it.` });
-      analyticsEmitter.emit("ProductLinePushed", { host: data.sharing.host, is_first_push: true });
+      analyticsEmitter.emit("ProductLinePushed", {});
     } else if (data.outcome === "nothing-to-send") {
       setRepoNote(id, { tone: "info", text: "Nothing to push. This is the approved version." });
     } else if (data.outcome === "pull-first") {
       setRepoNote(id, { tone: "warning", text: "A newer version was approved. Pull it first, then push." });
     } else {
       setRepoNote(id, { tone: "info", text: `Pushed. Create the ${requestName(data.sharing.host)} to get it approved.` });
-      analyticsEmitter.emit("ProductLinePushed", { host: data.sharing.host, is_first_push: data.isFirstPush });
+      analyticsEmitter.emit("ProductLinePushed", {});
       // A blocked window is fine: the panel keeps the link.
       if (data.sharing.requestUrl) window.open(data.sharing.requestUrl, "_blank", "noopener,noreferrer");
     }
   }),
 
   pullProductLine: (id) => runRepoAction(id, "pull", async () => {
-    do {
-      if (!(await flushSave())) {
-        setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
-        return;
-      }
-    } while (pendingSave); // edited again during that save
-    pullStarts.set(id, get().productLines[id]);
-    const reply = await pullFromRepo(id);
-    // A save sent before the pull finished can still be waiting for its reply
-    await saveChain;
-    const start = pullStarts.get(id)!;
-    pullStarts.delete(id);
-    if (!reply.ok) {
-      setRepoNote(id, { tone: "error", text: reply.error });
-      return;
-    }
-    const { data } = reply;
-    if (data.outcome === "pulled") {
-      const current = get().productLines[id];
-      if (!current) return;
-      if (get().sharing[id]?.revision === data.sharing.revision) {
-        // A save reply already brought this version in. Keep any edit made since.
-        await applySharing(id, data.sharing);
-      } else {
-        applyPulled(start, { productLine: data.productLine, sharing: data.sharing }, data.renumbered);
-      }
-      tabChannel?.postMessage("linked-changed");
-      const result = data.keptChanges
-        ? "You have the latest approved version, and your changes were kept."
-        : "You have the latest approved version.";
-      setRepoNote(id, data.copyPath
-        ? { tone: "info", text: `${result} Your earlier version is saved in`, path: data.copyPath }
-        : { tone: "info", text: result });
-      analyticsEmitter.emit("ProductLinePulled", { kept_changes: data.keptChanges, replaced_changes: false });
-      return;
-    }
-    await applySharing(id, data.sharing);
-    if (data.outcome === "clashes") {
-      setRepoNote(id, {
-        tone: "warning",
-        text: "A newer version was approved, but it clashes with your changes. Nothing was pulled.",
-        clashes: data.clashes,
-      });
-      analyticsEmitter.emit("ProductLinePullClashed", { clash_count: data.clashes.length });
-    } else if (data.outcome === "up-to-date") {
-      setRepoNote(id, {
-        tone: "info",
-        text: data.hasOwnChanges
-          ? "No newer version was approved. Your changes are still here."
-          : "You have the latest approved version.",
-      });
-    } else if (data.outcome === "not-approved-yet") {
-      setRepoNote(id, {
-        tone: "info",
-        text: data.emptyRepo
-          ? "The repo is empty, so there's nothing to pull yet. Push to put the first version in it."
-          : "No approved version yet. There's nothing to pull until the first request is merged.",
-      });
-    } else {
-      setRepoNote(id, { tone: "warning", text: "The repo no longer holds this product line. Your copy is unchanged." });
-    }
+    get().dismissClashes(id);
+    await runPull(id, () => pullFromRepo(id));
+  }),
+
+  finishPull: (id, confirmed = false) => runRepoAction(id, "pull", async () => {
+    const list = get().clashLists[id];
+    if (list) await runPull(id, () => finishPullFromRepo(id, list, confirmed));
   }),
 
   cancelStart: () => set({ startConfirm: null }),
+  cancelFinish: () => set({ finishConfirm: null }),
+  markClashPromptCopied: (id) => set((draft) => { if (draft.clashLists[id]) draft.clashLists[id].promptCopied = true; }),
+  dismissClashes: (id) => set((draft) => { delete draft.clashLists[id]; }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
 
-  addSharedProductLine: ({ productLine, sharing }, productLinesFound) => {
+  addSharedProductLine: ({ productLine, sharing }) => {
     applyLinked([{ productLine, sharing }]);
     get().switchProductLine(productLine.id);
     set({ settingsOpen: false, settingsRedirect: null });
     tabChannel?.postMessage("linked-changed");
-    analyticsEmitter.emit("SharedProductLineOpened", { host: sharing.host, product_lines_found: productLinesFound });
   },
 
   currentProductLineId: DEFAULT_PRODUCT_LINE_ID,
@@ -887,7 +920,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       status: plWithSettings.status,
       has_personas: (plWithSettings.personas ?? []).length > 0,
       persona_count: (plWithSettings.personas ?? []).length,
-      is_shared: !!sharing,
     });
     if (sharing) tabChannel?.postMessage("linked-changed");
     // Open settings so user lands on Settings page after creation

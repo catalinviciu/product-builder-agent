@@ -312,8 +312,13 @@ function putBack(base: ProductLine, pl: ProductLine, gone: Gone): ProductLine {
 
 /** The metric that took over the children of a deleted one. */
 function survivorAbove(base: ProductLine, pl: ProductLine, id: string): string | undefined {
+  const seen = new Set([id]);
   let up = metricIn(base, id)?.parentMetricId;
-  while (up && !metricIn(pl, up)) up = metricIn(base, up)?.parentMetricId;
+  while (up && !metricIn(pl, up)) {
+    if (seen.has(up)) return undefined; // a shared file can have metrics under each other
+    seen.add(up);
+    up = metricIn(base, up)?.parentMetricId;
+  }
   return up ?? undefined;
 }
 
@@ -604,7 +609,8 @@ function findMissing(
     if (isIn(pl) || !isIn(base)) return;
     gone[kind].add(id);
     // It only came back itself, so its own parent, metric or persona comes along
-    if (before === id && wasPutBack(item.place === "item" ? "entities" : "metrics", item.id)) return;
+    const itemKind = item.place === "item" ? "entities" : "metrics";
+    if (before === id && (gone[itemKind].has(item.id) || wasPutBack(itemKind, item.id))) return;
     const deletedBy = isIn(mine) ? "theirs" : "mine";
     const [who, other] = people(deletedBy);
     const left = deletedBy === "mine" ? theirs : mine;

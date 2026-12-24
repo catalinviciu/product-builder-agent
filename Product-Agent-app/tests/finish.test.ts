@@ -1,6 +1,7 @@
 /** What a clash tells about itself, and what is left of each kind once the pull is finished. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { getMetric, upsertDataPoint } from '../app/lib/metrics';
 import type { ProductLine } from '../app/lib/schemas';
 import { combine } from '../app/lib/sharing/combine';
@@ -144,6 +145,14 @@ test('an item that stays brings back its parents, but not what else was deleted 
   assert.deepEqual(back.sort(), ['"I forget what I bought" mine', '"More repeat orders" mine', '"Weekly list" mine']);
 });
 
+test('a metric that stays brings back its parent metric, without a clash of its own', () => {
+  const start = edited(sample(), (p) => moveMetric(p, 'm-free', 'm-side'));
+  const del: Edit = (p) => { deleteMetric(p, 'm-free'); deleteMetric(p, 'm-side'); };
+  const change: Edit = (p) => { getMetric(p, 'm-free')!.name = 'Changed'; };
+  assert.deepEqual(clashes(del, change, start).map((c) => c.key), ['metric:m-free:deleted']);
+  assert.equal(getMetric(finish(del, change, start).pl, 'm-free')!.parentMetricId, 'm-side');
+});
+
 test('an outcome that stays has its target again', () => {
   const start = edited(sample(), (p) => { getMetric(p, 'm-po1')!.numericTarget = 9; });
   const { pl } = finish((p) => deleteItem(p, 'po1'), describe('po1', 'Theirs'), start);
@@ -186,6 +195,18 @@ for (const [what, del, need, holds] of [
     assert(holds(finish(need, del).pl));
   });
 }
+
+test('metrics that were already under each other do not stop the pull', () => {
+  const start = sample();
+  getMetric(start, 'm-free')!.parentMetricId = 'm-side';
+  getMetric(start, 'm-side')!.parentMetricId = 'm-free';
+  const mine = edited(start, (p) => { p.metrics = p.metrics.filter((m) => m.id !== 'm-free' && m.id !== 'm-side'); });
+  const theirs = edited(start, (p) => { getMetric(p, 'm-free')!.name = 'Changed'; });
+  // A test's own time limit can't stop a loop that never ends. This one can.
+  const result = runInNewContext('run()', { run: () => combine(start, mine, theirs, new Set(['metric:m-free:deleted'])) }, { timeout: 5000 });
+  assert(result.ok);
+  assert.equal(getMetric(result.productLine, 'm-free')!.name, 'Changed');
+});
 
 // ── Keeping one side is not enough ────────────────────────────────────────
 

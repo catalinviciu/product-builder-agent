@@ -225,7 +225,7 @@ function combineMaps(
     );
     const activityKey = pick({ base: b?.activityKey, mine: m.activityKey, theirs: t.activityKey }, () =>
       addClash({
-        ...about("step", name, (b ?? m).step.id, "activity"),
+        ...about("step", name, (b ?? m).step.id, "step-activity"),
         text: `You and someone else moved the story map step "${name}" to different activities.`,
         before: stepPlace(base, key)?.activity, mine: stepPlace(mine, key)?.activity, theirs: stepPlace(theirs, key)?.activity,
       })

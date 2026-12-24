@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
-import { ArrowDownToLine, ArrowUpFromLine, ExternalLink, GitBranch, Loader2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, ExternalLink, GitBranch, Loader2, X } from "lucide-react";
 import { requestName, useAppStore, type RepoNote } from "@/app/lib/store";
+import { buildClashPrompt } from "@/app/lib/sharing/clash-prompt";
 import type { SharingInfo } from "@/app/lib/sharing/types";
 import { cn } from "@/app/lib/utils";
+import { showToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 const FOCUS_CLASS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
@@ -27,6 +29,73 @@ function requestLinkLabel(host: SharingInfo["host"]): string {
   return name;
 }
 
+const NOTE_BOX_CLASS = "flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11px]";
+const LINK_CLASS = cn("cursor-pointer self-start rounded-md text-[11px] underline underline-offset-2", FOCUS_CLASS);
+
+function DismissButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label="Dismiss"
+      className={cn("cursor-pointer shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active transition-colors", FOCUS_CLASS)}
+    >
+      <X size={12} />
+    </button>
+  );
+}
+
+const clashCount = (count: number) => (count === 1 ? "1 clash" : `${count} clashes`);
+
+/** Clashes of the last Pull. The coding agent gets them through the prompt, so they aren't listed here. */
+function ClashNote({ id, name, busy }: { id: string; name: string; busy: boolean }) {
+  const list = useAppStore((s) => s.clashLists[id]);
+  const finishPull = useAppStore((s) => s.finishPull);
+  const markClashPromptCopied = useAppStore((s) => s.markClashPromptCopied);
+  const dismissClashes = useAppStore((s) => s.dismissClashes);
+  if (!list) return null;
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(buildClashPrompt({ id, name }, list));
+    } catch {
+      showToast({ message: "The prompt couldn't be copied. Try again.", tone: "error" });
+      return;
+    }
+    markClashPromptCopied(id);
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
+  };
+
+  return (
+    <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div>
+          <p className="font-medium">{clashCount(list.clashes.length)} to settle</p>
+          <p className="mt-1">
+            {list.promptCopied
+              ? "Prompt copied. When the clashes are settled, finish the pull."
+              : "Nothing was pulled yet. Copy the prompt, and your coding agent goes through them with you."}
+          </p>
+        </div>
+        {list.promptCopied ? (
+          <>
+            <button onClick={() => finishPull(id)} disabled={busy} className={ACTION_CLASS}>
+              <Check size={12} />
+              Finish pull
+            </button>
+            <button onClick={copyPrompt} className={LINK_CLASS}>Copy the prompt again</button>
+          </>
+        ) : (
+          <button onClick={copyPrompt} disabled={busy} className={ACTION_CLASS}>
+            <Copy size={12} />
+            Copy prompt
+          </button>
+        )}
+      </div>
+      <DismissButton onClick={() => dismissClashes(id)} />
+    </div>
+  );
+}
+
 /** Repo, Push and Pull for the product line on screen. Nothing for one without a repo link. */
 export function RepoPanel() {
   const id = useAppStore((s) => s.currentProductLineId);
@@ -38,9 +107,14 @@ export function RepoPanel() {
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
   const cancelStart = useAppStore((s) => s.cancelStart);
+  const finishing = useAppStore((s) => (s.finishConfirm?.id === s.currentProductLineId ? s.finishConfirm : null));
+  const finishPull = useAppStore((s) => s.finishPull);
+  const cancelFinish = useAppStore((s) => s.cancelFinish);
   const dismissRepoNote = useAppStore((s) => s.dismissRepoNote);
 
   if (!sharing || name === undefined) return null;
+
+  const unsettled = finishing?.unsettled ?? 0;
 
   return (
     <div className="px-2 mb-3 flex flex-col gap-2">
@@ -77,26 +151,26 @@ export function RepoPanel() {
       {note && (
         <div
           role={note.tone === "error" ? "alert" : "status"}
-          className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11px]", NOTE_CLASS[note.tone])}
+          className={cn(NOTE_BOX_CLASS, NOTE_CLASS[note.tone])}
         >
           <div className="min-w-0 flex-1 break-words">
             <p>{note.text}</p>
             {note.path && <p className="mt-1 font-mono break-all">{note.path}</p>}
-            {note.clashes && (
-              <ul className="mt-2 flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-4">
-                {note.clashes.map((clash) => <li key={clash}>{clash}</li>)}
-              </ul>
-            )}
           </div>
-          <button
-            onClick={() => dismissRepoNote(id)}
-            aria-label="Dismiss"
-            className={cn("cursor-pointer shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active transition-colors", FOCUS_CLASS)}
-          >
-            <X size={12} />
-          </button>
+          <DismissButton onClick={() => dismissRepoNote(id)} />
         </div>
       )}
+      <ClashNote id={id} name={name} busy={!!busy} />
+      <ConfirmDialog
+        open={!!finishing}
+        title={`Keep your version of ${clashCount(unsettled)}?`}
+        message={unsettled === 1
+          ? "1 clash hasn't been settled. If you finish now, it keeps what's in your tree."
+          : `${clashCount(unsettled)} haven't been settled. If you finish now, they keep what's in your tree.`}
+        confirmLabel="Finish pull"
+        onConfirm={() => finishPull(id, true)}
+        onCancel={cancelFinish}
+      />
       <ConfirmDialog
         open={!!starting}
         title="Push without approval?"

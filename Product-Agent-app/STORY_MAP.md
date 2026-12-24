@@ -57,7 +57,8 @@
 |  | Confirm the first push to an empty repo, which goes straight to its default branch without approval | `RepoPanel` · `ConfirmDialog` |
 |  | Return to the request page from the app after a push | `RepoPanel` |
 | **Pull the approved version** | Get the latest approved version of a linked product line, with own unsent changes kept | `RepoPanel` |
-|  | See what clashes when two people changed the same thing, with nothing pulled | `RepoPanel` |
+|  | See how many changes clash when two people changed the same thing, and copy a prompt to settle them with a coding agent | `RepoPanel` |
+|  | Finish a pull with clashes, after confirming how many keep the own version | `RepoPanel` · `ConfirmDialog` |
 
 
 ### Activity 3: Define Personas

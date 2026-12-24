@@ -223,9 +223,16 @@
               ]
             },
             {
-              "action": "See what clashes when two people changed the same thing, with nothing pulled",
+              "action": "See how many changes clash when two people changed the same thing, and copy a prompt to settle them with a coding agent",
               "components": [
                 "RepoPanel"
+              ]
+            },
+            {
+              "action": "Finish a pull with clashes, after confirming how many keep the own version",
+              "components": [
+                "RepoPanel",
+                "ConfirmDialog"
               ]
             }
           ]

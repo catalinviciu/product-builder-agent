@@ -1,4 +1,5 @@
 import type { ProductLine, ProductLineStatus } from "@/app/lib/schemas";
+import type { Clash, ListedClash, Returned } from "./clashes";
 import type { RenumberedStory } from "./combine-stories";
 
 /** Which service hosts the repo. "other" when neither the link nor Git's reply tells. */
@@ -57,7 +58,7 @@ export interface LinkedProductLine {
 }
 
 export type PushReply =
-  | { outcome: "pushed"; sharing: SharingInfo; isFirstPush: boolean }
+  | { outcome: "pushed"; sharing: SharingInfo }
   /** The repo was empty, so this version went straight to its default branch. */
   | { outcome: "started"; branch: string; sharing: SharingInfo }
   /** The repo is empty and nothing was sent. Starting it has to be confirmed first. */
@@ -65,6 +66,16 @@ export type PushReply =
   | { outcome: "nothing-to-send"; sharing: SharingInfo }
   | { outcome: "pull-first"; sharing: SharingInfo };
 
+/** The clashes of a pull, and what the page sends back to finish it. */
+export interface ClashList {
+  clashes: (Clash & ListedClash)[];
+  /** Blob id of the approved version they are with. */
+  blob: string;
+  /** Full path of the saved copy of the person's version. */
+  copyPath: string;
+}
+
+/** Of Pull, and of finishing a pull with clashes. */
 export type PullReply =
   | ({
       outcome: "pulled";
@@ -73,9 +84,13 @@ export type PullReply =
       copyPath?: string;
       /** The person's new stories that got another number, because the approved version uses theirs. */
       renumbered: RenumberedStory[];
+      /** What one person deleted and is still there, because the other changed it or needs it. */
+      returned: Returned[];
     } & LinkedProductLine)
-  /** Two people changed the same thing. Nothing was changed. */
-  | { outcome: "clashes"; clashes: string[]; sharing: SharingInfo }
+  /** Two people changed the same thing. Nothing was changed, only a copy was saved. */
+  | ({ outcome: "clashes"; sharing: SharingInfo } & ClashList)
+  /** So many clashes would keep the person's version. Nothing was changed. That has to be confirmed first. */
+  | { outcome: "confirm-finish"; unsettled: number; sharing: SharingInfo }
   | { outcome: "up-to-date"; hasOwnChanges: boolean; sharing: SharingInfo }
   | { outcome: "not-approved-yet"; emptyRepo: boolean; sharing: SharingInfo }
   | { outcome: "removed"; sharing: SharingInfo };

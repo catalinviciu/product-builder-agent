@@ -6,6 +6,7 @@ import fs from "fs/promises";
 import path from "path";
 import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/storeAccess";
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
+import type { Clash, ListedClash } from "./clashes";
 import { BrokenTreeError, combine } from "./combine";
 import { SharingError } from "./errors";
 import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links, type Version } from "./links";
@@ -15,7 +16,7 @@ import {
   readDefaultBranch, sharedPath, syncRepo, withRepoLock, writeBlob, type RepoCopy,
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
-import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
+import { hashOf, localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
 import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
@@ -183,7 +184,7 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
     r.host = host;
     r.sent.push({ blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}) });
   });
-  return { outcome: "pushed", sharing: sharingInfo(updated), isFirstPush: approved.blob === null };
+  return { outcome: "pushed", sharing: sharingInfo(updated) };
 }
 
 /** Puts the first version on the default branch. There is nothing to approve it against yet. */
@@ -256,7 +257,30 @@ export async function pull(productLineId: unknown): Promise<PullReply> {
   });
 }
 
-async function runPull(link: RepoLink, id: string): Promise<PullReply> {
+/** What the person was shown before they chose to finish a pull with clashes. */
+interface Finish {
+  /** Blob id of the approved version the clashes were with. */
+  blob: string;
+  listed: ListedClash[];
+  /** True once they agreed to keep their version of what isn't settled. */
+  confirmed: boolean;
+}
+
+/** Pulls although there were clashes: what is left of them keeps the person's version. */
+export async function finishPull(productLineId: unknown, blob: unknown, listed: unknown, confirmed: boolean): Promise<PullReply> {
+  const id = String(productLineId);
+  const isListed = (x: unknown): x is ListedClash =>
+    typeof (x as ListedClash | null)?.key === "string" && typeof (x as ListedClash).mineHash === "string";
+  if (typeof blob !== "string" || !Array.isArray(listed) || !listed.every(isListed)) {
+    throw new SharingError("The list of clashes couldn't be read. Pull again to get a new one.");
+  }
+  return shareInFlight(`finish:${id}:${confirmed}`, async () => {
+    const link = await linkOf(id);
+    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, { blob, listed, confirmed })));
+  });
+}
+
+async function runPull(link: RepoLink, id: string, finish?: Finish): Promise<PullReply> {
   const approved = await readApproved(link, id);
   const { copy, record, blob, history } = approved;
   const sharing = sharingInfo(record);
@@ -280,8 +304,16 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
     const latest = linkedRecord(links, id);
     // Undoing everything since an older approved version is a change too, when a later push was approved
     const hasOwnChanges = startVersion !== record.base || localHash(current) !== latest.base?.hash;
-    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming) : null;
-    if (result && !result.ok) return { outcome: "clashes", clashes: result.clashes.map((c) => c.text), sharing: sharingInfo(latest) };
+    const listed = new Map(finish?.listed.map((clash) => [clash.key, clash.mineHash]));
+    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming, new Set(listed.keys())) : null;
+    // The person decides about each clash with the version they saw, so a newer one gives them a new list
+    if (result && (!result.ok || (result.settled.length > 0 && finish?.blob !== blob))) {
+      const clashes = withHashes(result.ok ? result.settled : result.clashes);
+      const copyPath = path.join(process.cwd(), await saveCopy(current));
+      return { outcome: "clashes", clashes, blob, copyPath, sharing: sharingInfo(latest) };
+    }
+    const unsettled = withHashes(result?.settled ?? []).filter((clash) => clash.mineHash === listed.get(clash.key)).length;
+    if (unsettled > 0 && !finish?.confirmed) return { outcome: "confirm-finish", unsettled, sharing: sharingInfo(latest) };
 
     const pulled = result?.productLine ?? incoming;
     pulled.settings = current.settings ?? incoming.settings;
@@ -301,6 +333,7 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
       keptChanges,
       ...(copyPath ? { copyPath } : {}),
       renumbered: result?.renumbered ?? [],
+      returned: result?.returned ?? [],
       productLine: pulled,
       sharing: sharingInfo(latest),
     };
@@ -337,10 +370,12 @@ async function readStart(copy: RepoCopy, start: Version | undefined, id: string)
   }
 }
 
-function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: ProductLine) {
+const withHashes = (clashes: Clash[]) => clashes.map((clash) => ({ ...clash, mineHash: hashOf(clash.mine) }));
+
+function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: ProductLine, listed: ReadonlySet<string>) {
   if (!start) throw new SharingError("The version you started from couldn't be read, so nothing was changed.");
   try {
-    return combine(start, mine, theirs);
+    return combine(start, mine, theirs, listed);
   } catch (err) {
     if (!(err instanceof BrokenTreeError)) throw err;
     console.error("[sharing] combine", err);
@@ -348,12 +383,19 @@ function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: Pro
   }
 }
 
+/** Saves the product line next to the store. When the latest copy has the same content, that one is enough. */
 async function saveCopy(pl: ProductLine): Promise<string> {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const copyPath = `${SAVED_COPIES}/${pl.id}-${stamp}.json`;
+  const folder = path.join(process.cwd(), SAVED_COPIES);
+  const content = JSON.stringify(pl, null, 2);
   try {
-    await fs.mkdir(path.join(process.cwd(), SAVED_COPIES), { recursive: true });
-    await fs.writeFile(path.join(process.cwd(), copyPath), JSON.stringify(pl, null, 2), { flag: "wx" });
+    await fs.mkdir(folder, { recursive: true });
+    // Another id can start with this one, so what follows has to be a time
+    const isCopy = (name: string) => name.startsWith(`${pl.id}-`) && /^\d{4}-\d\d-\d\dT[\d-]+Z\.json$/.test(name.slice(pl.id.length + 1));
+    const latest = (await fs.readdir(folder)).filter(isCopy).sort().at(-1);
+    if (latest && (await fs.readFile(path.join(folder, latest), "utf-8")) === content) return `${SAVED_COPIES}/${latest}`;
+    await fs.writeFile(path.join(process.cwd(), copyPath), content, { flag: "wx" });
   } catch {
     throw new SharingError("The copy of your version could not be saved, so nothing was changed.");
   }
