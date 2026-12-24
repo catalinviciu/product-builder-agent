@@ -21,6 +21,8 @@ import type { SettingsFieldKey } from "./settings-redirect";
 import { analyticsEmitter, type AnalyticsEventMap } from "./analytics-events";
 import { getDescendantIds } from "./utils";
 import { normalizeProductLine } from "./normalize-product-line";
+import { combine } from "./sharing/combine";
+import type { RenumberedStory } from "./sharing/combine-stories";
 import { pullFromRepo, pushToRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
@@ -38,8 +40,10 @@ import { writeTreeFocus } from "./tree-focus-memory";
 export interface RepoNote {
   tone: "info" | "warning" | "error";
   text: string;
-  /** Where Pull saved the old version. */
+  /** Where Pull saved the earlier version. */
   path?: string;
+  /** What clashed, one sentence each. */
+  clashes?: string[];
 }
 
 export interface AppStore {
@@ -50,13 +54,10 @@ export interface AppStore {
   sharing: SharingMap;
   repoBusy: Record<string, "push" | "pull">;
   repoNotes: Record<string, RepoNote>;
-  /** Product line whose Pull is waiting for the person to confirm. */
-  pullConfirmId: string | null;
   /** Product line whose first Push would start an empty repo, waiting for the person to confirm. */
   startConfirm: { id: string; branch: string } | null;
   pushProductLine: (id: string, startRepo?: boolean) => Promise<void>;
-  pullProductLine: (id: string, replaceChanges?: boolean) => Promise<void>;
-  cancelPull: () => void;
+  pullProductLine: (id: string) => Promise<void>;
   cancelStart: () => void;
   dismissRepoNote: (id: string) => void;
   addSharedProductLine: (linked: LinkedProductLine, productLinesFound: number) => void;
@@ -267,7 +268,9 @@ async function postSave(save: PendingSave): Promise<boolean> {
       if (!stale.includes(id)) syncedLines.add(pl);
     }
     forgetDeletedLinks(save);
-    if (stale.length > 0) await reloadLinked(stale);
+    // A running pull combines the edits made meanwhile, so it brings its own version in
+    const old = stale.filter((id) => useAppStore.getState().repoBusy[id] !== "pull");
+    if (old.length > 0) await reloadLinked(old);
     return true;
   } catch (err) {
     console.warn("[ProductAgent] Failed to save data:", err);
@@ -314,11 +317,11 @@ function missingSelection(
   return patch;
 }
 
-/** Puts product lines and their sharing info in the store in one step. */
-function applyLinked(lines: LinkedProductLine[]) {
+/** Puts product lines and their sharing info in the store in one step. With `unsaved`, they hold an edit the server doesn't have yet. */
+function applyLinked(lines: LinkedProductLine[], unsaved = false) {
   if (lines.length === 0) return;
   serverEpoch++;
-  for (const { productLine } of lines) syncedLines.add(productLine);
+  if (!unsaved) for (const { productLine } of lines) syncedLines.add(productLine);
   // Plain objects rather than an immer draft, so syncedLines sees the same references.
   const state = useAppStore.getState();
   const productLines = { ...state.productLines };
@@ -330,8 +333,30 @@ function applyLinked(lines: LinkedProductLine[]) {
     sharing[id] = linked.sharing;
     if (id === state.currentProductLineId) patch = missingSelection(state, linked.productLine);
   }
-  cameFromServer = true;
+  cameFromServer = !unsaved;
   useAppStore.setState({ ...patch, productLines, sharing });
+}
+
+/** Puts a pulled version on the page, together with any edit made since `before`, when the pull started. */
+function applyPulled(before: ProductLine, pulled: LinkedProductLine) {
+  const current = useAppStore.getState().productLines[before.id];
+  if (current === before) return applyLinked([pulled]);
+  try {
+    const late = combine(before, current, pulled.productLine);
+    if (late.ok) return applyLinked([{ ...pulled, productLine: late.productLine }], true);
+  } catch (err) {
+    console.warn("[ProductAgent] Failed to combine a late edit:", err);
+  }
+  // The edit touched what the pull has just changed
+  warnEditLost(current.name);
+  applyLinked([pulled]);
+}
+
+/** Keeps the open story open when the pull gave it another number. */
+function followRenumbered(renumbered: RenumberedStory[]) {
+  const { storyDetailSolutionId, storyDetailStoryId } = useAppStore.getState();
+  const open = renumbered.find((r) => r.solutionId === storyDetailSolutionId && r.from === storyDetailStoryId);
+  if (open) useAppStore.setState({ storyDetailStoryId: open.to });
 }
 
 /**
@@ -393,7 +418,6 @@ async function runRepoAction(id: string, kind: "push" | "pull", action: () => Pr
   useAppStore.setState((draft) => {
     draft.repoBusy[id] = kind;
     delete draft.repoNotes[id];
-    draft.pullConfirmId = null;
     draft.startConfirm = null;
   });
   try {
@@ -432,7 +456,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   sharing: {},
   repoBusy: {},
   repoNotes: {},
-  pullConfirmId: null,
   startConfirm: null,
 
   pushProductLine: (id, startRepo = false) => runRepoAction(id, "push", async () => {
@@ -464,13 +487,13 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     }
   }),
 
-  pullProductLine: (id, replaceChanges = false) => runRepoAction(id, "pull", async () => {
+  pullProductLine: (id) => runRepoAction(id, "pull", async () => {
     if (!(await flushSave())) {
       setRepoNote(id, { tone: "error", text: "Your latest edit couldn't be saved, so nothing was pulled." });
       return;
     }
     const before = get().productLines[id];
-    const reply = await pullFromRepo(id, replaceChanges);
+    const reply = await pullFromRepo(id);
     if (!reply.ok) {
       setRepoNote(id, { tone: "error", text: reply.error });
       return;
@@ -483,19 +506,27 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
         // A save reply already brought this version in. Keep any edit made since.
         await applySharing(id, data.sharing);
       } else {
-        if (current !== before && !syncedLines.has(current)) warnEditLost(current.name);
-        applyLinked([{ productLine: data.productLine, sharing: data.sharing }]);
+        applyPulled(before, { productLine: data.productLine, sharing: data.sharing });
+        followRenumbered(data.renumbered);
       }
       tabChannel?.postMessage("linked-changed");
+      const result = data.keptChanges
+        ? "You have the latest approved version, and your changes were kept."
+        : "You have the latest approved version.";
       setRepoNote(id, data.copyPath
-        ? { tone: "info", text: "You have the latest approved version. Your old version is saved in", path: data.copyPath }
-        : { tone: "info", text: "You have the latest approved version." });
-      analyticsEmitter.emit("ProductLinePulled", { replaced_changes: data.replacedChanges });
+        ? { tone: "info", text: `${result} Your earlier version is saved in`, path: data.copyPath }
+        : { tone: "info", text: result });
+      analyticsEmitter.emit("ProductLinePulled", { kept_changes: data.keptChanges, replaced_changes: false });
       return;
     }
     await applySharing(id, data.sharing);
-    if (data.outcome === "confirm") {
-      set({ pullConfirmId: id });
+    if (data.outcome === "clashes") {
+      setRepoNote(id, {
+        tone: "warning",
+        text: "A newer version was approved, but it clashes with your changes. Nothing was pulled.",
+        clashes: data.clashes,
+      });
+      analyticsEmitter.emit("ProductLinePullClashed", { clash_count: data.clashes.length });
     } else if (data.outcome === "up-to-date") {
       setRepoNote(id, {
         tone: "info",
@@ -515,7 +546,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     }
   }),
 
-  cancelPull: () => set({ pullConfirmId: null }),
   cancelStart: () => set({ startConfirm: null }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
 
@@ -755,7 +785,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
 
   switchProductLine: (id) => {
     if (typeof window !== "undefined") localStorage.setItem("pa-current-pl", id);
-    set({ currentProductLineId: id, currentEntityId: null, personaPanelOpen: false, personaPanelId: null, viewMode: "discovery", sidebarOpen: true, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, focusedMetricId: null, treeFocusMetricId: null, expandedMetricIds: {}, pullConfirmId: null });
+    set({ currentProductLineId: id, currentEntityId: null, personaPanelOpen: false, personaPanelId: null, viewMode: "discovery", sidebarOpen: true, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, focusedMetricId: null, treeFocusMetricId: null, expandedMetricIds: {} });
   },
   navigateTo: (id) => set({ currentEntityId: id, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, settingsOpen: false }),
   navigateUp: () =>
@@ -1289,6 +1319,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     pollingInterval = setInterval(async () => {
       if (!useAppStore.getState().isHydrated) return;
       if (saveTimer !== null || savesInFlight > 0) return; // our own save in-flight, skip
+      if (Object.values(useAppStore.getState().repoBusy).includes("pull")) return; // the pull brings its own version in
       try {
         const res = await fetch("/api/store/mtime");
         const { mtime } = await res.json();

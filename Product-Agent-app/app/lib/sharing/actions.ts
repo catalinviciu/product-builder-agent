@@ -6,6 +6,7 @@ import fs from "fs/promises";
 import path from "path";
 import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/storeAccess";
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
+import { BrokenTreeError, combine } from "./combine";
 import { SharingError } from "./errors";
 import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links } from "./links";
 import { shareInFlight } from "./locks";
@@ -243,15 +244,15 @@ function requestPage(link: RepoLink, target: string, branch: string, title: stri
   return { host, requestUrl };
 }
 
-export async function pull(productLineId: unknown, replaceChanges: boolean): Promise<PullReply> {
+export async function pull(productLineId: unknown): Promise<PullReply> {
   const id = String(productLineId);
-  return shareInFlight(`pull:${id}:${replaceChanges}`, async () => {
+  return shareInFlight(`pull:${id}`, async () => {
     const link = await linkOf(id);
-    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, replaceChanges)));
+    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id)));
   });
 }
 
-async function runPull(link: RepoLink, id: string, replaceChanges: boolean): Promise<PullReply> {
+async function runPull(link: RepoLink, id: string): Promise<PullReply> {
   const approved = await readApproved(link, id);
   const { copy, record, blob } = approved;
   const sharing = sharingInfo(record);
@@ -266,18 +267,23 @@ async function runPull(link: RepoLink, id: string, replaceChanges: boolean): Pro
 
   const incoming = parseSharedFile(await readBlob(copy, blob), id);
   if (!incoming) throw new SharingError("The approved file is damaged, so nothing was replaced.");
+  const start = await readStart(copy, record, id);
 
   return withStoreLock(async (store): Promise<PullReply> => {
     const current = productLineIn(store, id);
     const links = await readLinks();
     const latest = linkedRecord(links, id);
-    const replacedChanges = localHash(current) !== latest.base?.hash;
-    if (replacedChanges && !replaceChanges) return { outcome: "confirm", sharing: sharingInfo(latest) };
-    const copyPath = replacedChanges ? await saveCopy(current) : undefined;
+    const hasOwnChanges = localHash(current) !== latest.base?.hash;
+    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming) : null;
+    if (result && !result.ok) return { outcome: "clashes", clashes: result.clashes, sharing: sharingInfo(latest) };
 
-    incoming.settings = current.settings ?? incoming.settings;
-    incoming.codePath = current.codePath ?? "";
-    store[id] = incoming;
+    const pulled = result?.productLine ?? incoming;
+    pulled.settings = current.settings ?? incoming.settings;
+    pulled.codePath = current.codePath ?? "";
+    // False when the approved version already holds everything the person changed
+    const keptChanges = localHash(pulled) !== localHash(incoming);
+    const copyPath = hasOwnChanges ? await saveCopy(current) : undefined;
+    store[id] = pulled;
     // The store goes first: a base that runs ahead of the content could push old content over the approved one
     await writeStore(store);
     latest.seq += 1;
@@ -286,12 +292,37 @@ async function runPull(link: RepoLink, id: string, replaceChanges: boolean): Pro
     await writeLinks(links);
     return {
       outcome: "pulled",
-      replacedChanges,
+      keptChanges,
       ...(copyPath ? { copyPath } : {}),
-      productLine: incoming,
+      renumbered: result?.renumbered ?? [],
+      productLine: pulled,
       sharing: sharingInfo(latest),
     };
   });
+}
+
+/** The version the person started from. Null when it can't be read, which only matters if they changed something. */
+async function readStart(copy: RepoCopy, record: LinkRecord, id: string): Promise<ProductLine | null> {
+  // Without an approved version of its own, the approved one grew out of what was sent from here
+  const blob = record.base?.blob ?? record.sent.at(-1)?.blob;
+  if (!blob) return null;
+  try {
+    return parseSharedFile(await readBlob(copy, blob), id);
+  } catch (err) {
+    console.error("[sharing] start version", err);
+    return null;
+  }
+}
+
+function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: ProductLine) {
+  if (!start) throw new SharingError("The version you started from couldn't be read, so nothing was changed.");
+  try {
+    return combine(start, mine, theirs);
+  } catch (err) {
+    if (!(err instanceof BrokenTreeError)) throw err;
+    console.error("[sharing] combine", err);
+    throw new SharingError("Your changes and the approved version couldn't be combined, so nothing was changed.");
+  }
 }
 
 async function saveCopy(pl: ProductLine): Promise<string> {
@@ -301,7 +332,7 @@ async function saveCopy(pl: ProductLine): Promise<string> {
     await fs.mkdir(path.join(process.cwd(), SAVED_COPIES), { recursive: true });
     await fs.writeFile(path.join(process.cwd(), copyPath), JSON.stringify(pl, null, 2), { flag: "wx" });
   } catch {
-    throw new SharingError("The copy of your version could not be saved, so nothing was replaced.");
+    throw new SharingError("The copy of your version could not be saved, so nothing was changed.");
   }
   return copyPath;
 }

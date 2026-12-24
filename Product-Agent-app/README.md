@@ -113,7 +113,7 @@ Changed only the MCP server? Run `npm run build` here too, then restart your AI 
 - **All data is stored locally** in `Product-Agent-app/data/store.json` (auto-generated on first use)
 - The app runs entirely on your machine — no external database or cloud services needed
 - Changes you make in the UI are automatically saved to the local JSON file
-- A product line can be **linked to a GitLab or GitHub repo** when you create it. Push sends it to the repo for approval, except the very first push to an empty repo, which goes straight to the default branch after you confirm. Pull brings in the approved version, and teammates open it with "Open shared product line". The app uses the Git sign-in already on your computer. Product lines without a repo link stay on your machine, and settings are never sent
+- A product line can be **linked to a GitLab or GitHub repo** when you create it. Push sends it to the repo for approval, except the very first push to an empty repo, which goes straight to the default branch after you confirm. Pull brings in the approved version and keeps your unsent changes. If you and a teammate changed the same thing, it says what clashes and changes nothing. Teammates open it with "Open shared product line". The app uses the Git sign-in already on your computer. Product lines without a repo link stay on your machine, and settings are never sent
 - The **MCP server** (`mcp-server/`) is a local bridge between your AI agent and the app — skills read and write through it instead of accessing `data/store.json` directly
 
 ## Using Product Agent with Your Codebase

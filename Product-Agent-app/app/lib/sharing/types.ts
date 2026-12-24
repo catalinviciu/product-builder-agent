@@ -1,4 +1,5 @@
 import type { ProductLine, ProductLineStatus } from "@/app/lib/schemas";
+import type { RenumberedStory } from "./combine-stories";
 
 /** Which service hosts the repo. "other" when neither the link nor Git's reply tells. */
 export type RepoHost = "gitlab" | "github" | "other";
@@ -65,9 +66,16 @@ export type PushReply =
   | { outcome: "pull-first"; sharing: SharingInfo };
 
 export type PullReply =
-  | ({ outcome: "pulled"; replacedChanges: boolean; copyPath?: string } & LinkedProductLine)
-  /** Nothing was replaced. Changes have to be confirmed first. */
-  | { outcome: "confirm"; sharing: SharingInfo }
+  | ({
+      outcome: "pulled";
+      /** The person's own unsent changes are still in it. */
+      keptChanges: boolean;
+      copyPath?: string;
+      /** The person's new stories that got another number, because the approved version uses theirs. */
+      renumbered: RenumberedStory[];
+    } & LinkedProductLine)
+  /** Two people changed the same thing. Nothing was changed. */
+  | { outcome: "clashes"; clashes: string[]; sharing: SharingInfo }
   | { outcome: "up-to-date"; hasOwnChanges: boolean; sharing: SharingInfo }
   | { outcome: "not-approved-yet"; emptyRepo: boolean; sharing: SharingInfo }
   | { outcome: "removed"; sharing: SharingInfo };

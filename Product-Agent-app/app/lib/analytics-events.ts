@@ -25,7 +25,11 @@ export type AnalyticsEventMap = {
     product_lines_found: number;
   };
   ProductLinePulled: {
+    kept_changes: boolean;
     replaced_changes: boolean;
+  };
+  ProductLinePullClashed: {
+    clash_count: number;
   };
   "Status Change": {
     entity_type: string;

@@ -34,11 +34,9 @@ export function RepoPanel() {
   const sharing = useAppStore((s) => s.sharing[s.currentProductLineId]);
   const busy = useAppStore((s) => s.repoBusy[s.currentProductLineId]);
   const note = useAppStore((s) => s.repoNotes[s.currentProductLineId]);
-  const confirming = useAppStore((s) => s.pullConfirmId === s.currentProductLineId);
   const starting = useAppStore((s) => (s.startConfirm?.id === s.currentProductLineId ? s.startConfirm : null));
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
-  const cancelPull = useAppStore((s) => s.cancelPull);
   const cancelStart = useAppStore((s) => s.cancelStart);
   const dismissRepoNote = useAppStore((s) => s.dismissRepoNote);
 
@@ -81,10 +79,15 @@ export function RepoPanel() {
           role={note.tone === "error" ? "alert" : "status"}
           className={cn("flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11px]", NOTE_CLASS[note.tone])}
         >
-          <p className="min-w-0 flex-1 break-words">
-            {note.text}
-            {note.path && <span className="mt-1 block font-mono break-all">{note.path}</span>}
-          </p>
+          <div className="min-w-0 flex-1 break-words">
+            <p>{note.text}</p>
+            {note.path && <p className="mt-1 font-mono break-all">{note.path}</p>}
+            {note.clashes && (
+              <ul className="mt-2 flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-4">
+                {note.clashes.map((clash) => <li key={clash}>{clash}</li>)}
+              </ul>
+            )}
+          </div>
           <button
             onClick={() => dismissRepoNote(id)}
             aria-label="Dismiss"
@@ -94,14 +97,6 @@ export function RepoPanel() {
           </button>
         </div>
       )}
-      <ConfirmDialog
-        open={confirming}
-        title="Replace your changes?"
-        message={`A newer version of ${name} was approved. Pulling it replaces the changes you made that aren't in it. A copy of your version is saved first.`}
-        confirmLabel="Save a copy and pull"
-        onConfirm={() => pullProductLine(id, true)}
-        onCancel={cancelPull}
-      />
       <ConfirmDialog
         open={!!starting}
         title="Push without approval?"
