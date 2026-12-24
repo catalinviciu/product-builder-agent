@@ -19,12 +19,12 @@ export function same(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 }
 
-/** Takes the side that changed. Calls `clash` when both changed it differently, and then keeps theirs. */
+/** Takes the side that changed. Calls `clash` when both changed it differently, and then keeps yours. */
 export function pick<T>({ base, mine, theirs }: Three<T>, clash: () => void): T | undefined {
   if (same(mine, theirs) || same(mine, base)) return theirs;
   if (same(theirs, base)) return mine;
   clash();
-  return theirs;
+  return mine;
 }
 
 /** Combines two objects field by field, leaving out the fields in `skip`. */

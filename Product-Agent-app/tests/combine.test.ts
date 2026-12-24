@@ -11,9 +11,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { activeOutcomeForMetric, createMetric, getMetric, canParentMetric, upsertDataPoint } from '../app/lib/metrics';
 import type { ProductLine, Story } from '../app/lib/schemas';
+import type { Clash } from '../app/lib/sharing/clashes';
 import { parseSharedFile } from '../app/lib/sharing/shared-file';
 import { brokenLinks, combine } from '../app/lib/sharing/combine';
 import { addStep, resolveBackbone, updateActivity, updateStep } from '../app/lib/story-backbone';
+import { finishAndCheck } from './finish-checks';
 import { add, attach, deleteItem, deleteMetric, deletePersona, item, moveMetric, sample, story, text, type Edit } from './product-line';
 
 // ── Running ───────────────────────────────────────────────────────────────
@@ -42,12 +44,15 @@ function run(mine: Edit, theirs: Edit, start = sample()) {
   const before = JSON.stringify(versions);
   const result = combine(...versions);
   assert.equal(JSON.stringify(versions), before, 'combining changed one of its inputs');
+  // Every clash in this file, and every pair of edits below, also has to be possible to finish
+  const finished = finishAndCheck(...versions);
+  if (result.ok) assert.deepEqual(plain(finished?.productLine), plain(result.productLine));
   return result;
 }
 
 function combined(mine: Edit, theirs: Edit, start?: ProductLine): ProductLine {
   const result = run(mine, theirs, start);
-  assert(result.ok, `unexpected clash: ${!result.ok && result.clashes.join(' | ')}`);
+  assert(result.ok, `unexpected clash: ${!result.ok && texts(result.clashes).join(' | ')}`);
   assert.deepEqual(brokenLinks(result.productLine), []);
   return result.productLine;
 }
@@ -55,9 +60,10 @@ function combined(mine: Edit, theirs: Edit, start?: ProductLine): ProductLine {
 function clashes(mine: Edit, theirs: Edit): string[] {
   const result = run(mine, theirs);
   assert(!result.ok, 'expected a clash');
-  return result.clashes;
+  return texts(result.clashes);
 }
 
+const texts = (found: Clash[]) => found.map((clash) => clash.text);
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
 // ── The acceptance scenarios ──────────────────────────────────────────────
@@ -307,7 +313,7 @@ check('one outcome moved under two different Business Outcomes without a metric'
   };
   const result = run(moveTo('bo2'), moveTo('bo3'), start);
   assert(!result.ok);
-  assert.deepEqual(result.clashes, ['You and someone else moved "Bigger baskets" to different places.']);
+  assert.deepEqual(texts(result.clashes), ['You and someone else moved "Bigger baskets" to different places.']);
 });
 
 // ── Two activities with one name ──────────────────────────────────────────
@@ -328,7 +334,7 @@ check('two activities renamed to the same name clash', () => {
   const start = edited(sample(), addActivity('Track'));
   const result = run(renameActivity(0, 'Order'), renameActivity(1, 'Order'), start);
   assert(!result.ok);
-  assert.deepEqual(result.clashes, ['Two activities are now called "Order" in the story map of "Reorder in one tap".']);
+  assert.deepEqual(texts(result.clashes), ['Two activities are now called "Order" in the story map of "Reorder in one tap".']);
 });
 
 check('the same new activity on both sides stays one activity', () => {
@@ -361,8 +367,8 @@ for (const [what, patch] of [['marked done', DONE], ['filled in', STORY_TEXT], [
     const mine = run(another, changeStory(patch), titleOnly());
     const theirs = run(changeStory(patch), another, titleOnly());
     assert(!mine.ok && !theirs.ok, 'expected a clash both ways round');
-    assert.deepEqual(mine.clashes, ['You renamed the story "See past orders" or replaced it with another one, and someone else changed it.']);
-    assert.deepEqual(theirs.clashes, ['Someone else renamed the story "See past orders" or replaced it with another one, and you changed it.']);
+    assert.deepEqual(texts(mine.clashes), ['You renamed the story "See past orders" or replaced it with another one, and someone else changed it.']);
+    assert.deepEqual(texts(theirs.clashes), ['Someone else renamed the story "See past orders" or replaced it with another one, and you changed it.']);
   });
 }
 
@@ -446,8 +452,8 @@ for (const a of EDITS) {
       pairs++;
       const result = run(a.edit, b.edit);
       if (!result.ok) {
-        assert(a !== b, `the same edit twice clashed: ${result.clashes.join(' | ')}`);
-        assert(result.clashes.every((c) => !/undefined|null/.test(c)), result.clashes.join(' | '));
+        assert(a !== b, `the same edit twice clashed: ${texts(result.clashes).join(' | ')}`);
+        assert(result.clashes.every((c) => !/undefined|null/.test(c.text + c.where)), texts(result.clashes).join(' | '));
         return;
       }
       kept++;

@@ -6,6 +6,7 @@
  */
 import type { Entity, Story, StoryMapActivity, StoryMapStep } from "@/app/lib/schemas";
 import { resolveBackbone } from "@/app/lib/story-backbone";
+import type { AddClash, ClashPlace, Returned } from "./clashes";
 import { combineOrder, idKeeper, pick, pickFields, same, type Three } from "./three-way";
 
 export interface RenumberedStory {
@@ -14,7 +15,6 @@ export interface RenumberedStory {
   to: string;
 }
 
-type AddClash = (text: string) => void;
 type Side = "base" | "mine" | "theirs";
 const SIDES: Side[] = ["base", "mine", "theirs"];
 
@@ -54,17 +54,30 @@ interface StoryRow extends Three<Story> {
   key: string;
 }
 
-function matchStories(base: Story[], mine: Story[], theirs: Story[]): StoryRow[] {
+/** Tells a story apart in clash keys, also from one that had its number before. */
+const rowPart = (row: StoryRow, id: string) => (row.base ? id : `new/${id}`);
+
+/**
+ * Stories both people changed, from the clashes the person was shown. Settling
+ * one can change its title and texts, and it must still be the same story then.
+ */
+function listedStories(listed: ReadonlySet<string>, solutionId: string): Set<string> {
+  const prefix = `story:${solutionId}:`;
+  return new Set([...listed].filter((key) => key.startsWith(prefix) && !key.endsWith(":deleted"))
+    .map((key) => key.slice(prefix.length, key.lastIndexOf(":"))));
+}
+
+function matchStories(base: Story[], mine: Story[], theirs: Story[], known: Set<string>): StoryRow[] {
   const rows = new Map<string, StoryRow>();
   for (const story of base) rows.set(story.id, { key: story.id, base: story, mine: undefined, theirs: undefined });
   const place = (story: Story, side: "mine" | "theirs") => {
     const row = rows.get(story.id);
-    if (row?.base && !isReusedNumber(row.base, story)) {
+    if (row?.base && (known.has(story.id) || !isReusedNumber(row.base, story))) {
       row[side] = story;
       return;
     }
     // New on this side. The same number and title on both sides is one story.
-    const key = `new:${story.id}:${story.title}`;
+    const key = known.has(`new/${story.id}`) ? `new:${story.id}` : `new:${story.id}:${story.title}`;
     const added = rows.get(key) ?? { key, base: undefined, mine: undefined, theirs: undefined };
     added[side] = story;
     rows.set(key, added);
@@ -130,22 +143,43 @@ function indexMap(solution: Entity, base: MapIndex | null): MapIndex {
 
 function combineMaps(
   maps: Record<Side, MapIndex>,
-  stories: { row: StoryRow; story: Story }[],
-  solutionTitle: string,
+  stories: { row: StoryRow; story: Story; isReturned?: boolean }[],
+  solution: Pick<Entity, "id" | "title">,
   addClash: AddClash,
+  returned: Returned[],
 ): StoryMapActivity[] {
   const { base, mine, theirs } = maps;
+  const inMap = `in the story map of "${solution.title}"`;
+  const about = (what: "step" | "activity" | "story", name: string, id: string, field: string) => ({
+    place: { kind: what === "story" ? "story" : "story-map", id: solution.id, part: id, field } satisfies ClashPlace,
+    where: `${what} "${name}" (id: ${id}) ${inMap} (solution id: ${solution.id})`,
+  });
+  const stepPlace = (map: MapIndex, key: string | undefined) => {
+    const at = key === undefined ? undefined : map.steps.get(key);
+    return at && { activity: map.activities.get(at.activityKey)!.name, task: at.step.name };
+  };
 
   // Where each story ended up, by step rather than by name
   const stepOfStory = new Map<Story, string>();
-  for (const { row, story } of stories) {
+  /** Steps with stories, and among them the ones somebody still wanted there. */
+  const used = new Set<string>();
+  const wanted = new Set<string>();
+  for (const { row, story, isReturned } of stories) {
     const at = (side: Side) => row[side] && maps[side].stepOf(row[side]);
-    const key = pick({ base: at("base"), mine: at("mine") ?? at("theirs"), theirs: at("theirs") ?? at("mine") }, () =>
-      addClash(`You and someone else moved the story "${story.title}" to different steps.`)
-    );
-    stepOfStory.set(story, key!);
+    const key = pick({ base: at("base"), mine: at("mine") ?? at("theirs"), theirs: at("theirs") ?? at("mine") }, () => {
+      // By now the story can have a new number
+      const { id } = (row.mine ?? row.theirs ?? row.base)!;
+      const { place, where } = about("story", story.title, rowPart(row, id), "step");
+      addClash({
+        place, where,
+        text: `You and someone else moved the story "${story.title}" to different steps.`,
+        before: stepPlace(base, at("base")), mine: stepPlace(mine, at("mine")), theirs: stepPlace(theirs, at("theirs")),
+      });
+    })!;
+    stepOfStory.set(story, key);
+    used.add(key);
+    if (!isReturned) wanted.add(key);
   }
-  const used = new Set(stepOfStory.values());
 
   const steps = new Map<string, { step: StoryMapStep; activityKey: string }>();
   for (const key of new Set([...theirs.steps.keys(), ...mine.steps.keys(), ...base.steps.keys()])) {
@@ -155,9 +189,23 @@ function combineMaps(
       const left = m ?? t;
       if (b.step.status !== undefined) {
         const changed = left && (!same({ ...left.step, id: "" }, { ...b.step, id: "" }) || left.activityKey !== b.activityKey);
-        if (changed || used.has(key)) {
-          addClash(`One of you deleted the story map step "${name}" in "${solutionTitle}", and the other changed it or added a story to it.`);
+        if (!changed && !used.has(key)) continue;
+        const values = (map: MapIndex, at: typeof b | undefined) => at && {
+          ...at.step, activity: map.activities.get(at.activityKey)!.name,
+          stories: stories.flatMap(({ row }) => {
+            const story = row[map === mine ? "mine" : map === theirs ? "theirs" : "base"];
+            return story && map.stepOf(story) === key ? [story.title] : [];
+          }),
+        };
+        if (changed || wanted.has(key)) {
+          addClash({
+            ...about("step", name, (left ?? b).step.id, "deleted"),
+            text: `One of you deleted the story map step "${name}" in "${solution.title}", and the other changed it or added a story to it.`,
+            before: values(base, b), mine: values(mine, m), theirs: values(theirs, t),
+          });
         }
+        returned.push({ name: `the step "${name}"`, deletedBy: m ? "theirs" : "mine" });
+        steps.set(key, left ?? b);
         continue;
       }
       // Without a status, a step is there only while it has stories
@@ -169,10 +217,18 @@ function combineMaps(
       continue;
     }
     const step = pickFields({ base: b?.step, mine: m.step, theirs: t.step }, ["id"], () =>
-      addClash(`You and someone else changed the story map step "${name}" in "${solutionTitle}".`)
+      addClash({
+        ...about("step", name, (b ?? m).step.id, "step"),
+        text: `You and someone else changed the story map step "${name}" in "${solution.title}".`,
+        before: b?.step, mine: m.step, theirs: t.step,
+      })
     );
     const activityKey = pick({ base: b?.activityKey, mine: m.activityKey, theirs: t.activityKey }, () =>
-      addClash(`You and someone else moved the story map step "${name}" to different activities.`)
+      addClash({
+        ...about("step", name, (b ?? m).step.id, "activity"),
+        text: `You and someone else moved the story map step "${name}" to different activities.`,
+        before: stepPlace(base, key)?.activity, mine: stepPlace(mine, key)?.activity, theirs: stepPlace(theirs, key)?.activity,
+      })
     )!;
     steps.set(key, { step: { ...step, id: (b ?? t).step.id }, activityKey });
   }
@@ -197,7 +253,11 @@ function combineMaps(
     const known = (m ?? t ?? b)!;
     const fields = m && t
       ? pickFields({ base: b, mine: m, theirs: t }, ["id", "steps"], () =>
-          addClash(`You and someone else changed the story map activity "${known.name}" in "${solutionTitle}".`)
+          addClash({
+            ...about("activity", known.name, (b ?? m).id, "activity"),
+            text: `You and someone else changed the story map activity "${known.name}" in "${solution.title}".`,
+            before: b && withoutSteps(b), mine: withoutSteps(m), theirs: withoutSteps(t),
+          })
         )
       : known;
     activities.set(key, { ...fields, id: activityId((b ?? t ?? m)!.id), steps: [] });
@@ -208,7 +268,14 @@ function combineMaps(
     // A map can already have had two of them before the pull
     const already = Math.max(1, called(mine.activities.values(), name), called(theirs.activities.values(), name));
     if (called(activities.values(), name) > already) {
-      addClash(`Two activities are now called "${name}" in the story map of "${solutionTitle}".`);
+      const names = (map: MapIndex) => [...map.activities.values()].map((a) => a.name);
+      addClash({
+        place: { kind: "story-map", id: solution.id, part: name, field: "same-activity-name" },
+        text: `Two activities are now called "${name}" ${inMap}.`,
+        where: `the activities ${inMap} (solution id: ${solution.id})`,
+        before: names(base), mine: names(mine), theirs: names(theirs),
+        needsChange: true,
+      });
     }
   }
 
@@ -219,27 +286,36 @@ function combineMaps(
     for (const key of combineOrder(lists[0], lists[1], lists[2], members)) {
       const step = { ...steps.get(key)!.step, id: stepIds.get(key)! };
       if (activity.steps.some((s) => s.name === step.name)) {
-        addClash(`Two steps are now called "${step.name}" in the story map of "${solutionTitle}".`);
+        const names = (map: MapIndex) => (map.order.get(activityKey) ?? []).map((k) => map.steps.get(k)!.step.name);
+        addClash({
+          place: { kind: "story-map", id: solution.id, part: `${activity.name}/${step.name}`, field: "same-step-name" },
+          text: `Two steps are now called "${step.name}" ${inMap}.`,
+          where: `the steps of the activity "${activity.name}" ${inMap} (solution id: ${solution.id})`,
+          before: names(base), mine: names(mine), theirs: names(theirs),
+          needsChange: true,
+        });
       }
       activity.steps.push(step);
     }
   }
 
   for (const [story, key] of stepOfStory) {
-    const at = steps.get(key);
-    if (!at) continue; // the step's deletion is already reported
+    const at = steps.get(key)!;
     story.task = at.step.name;
     story.activity = activities.get(at.activityKey)!.name;
   }
   return order.map((key) => activities.get(key)!);
 }
 
-/** Sets `stories` and `backbone` on the combined solution. Returns the stories that got a new number. */
+const withoutSteps = ({ id, name, description }: StoryMapActivity) => ({ id, name, description });
+
+/** Sets `stories` and `backbone` on the combined solution. Returns the stories that got a new number, and what stays although one person deleted it. */
 export function combineStories(
   { base, mine, theirs }: { base: Entity; mine: Entity; theirs: Entity },
   into: Entity,
   addClash: AddClash,
-): RenumberedStory[] {
+  listed: ReadonlySet<string>,
+): { renumbered: RenumberedStory[]; returned: Returned[] } {
   const part = (e: Entity) => ({ stories: e.stories ?? [], backbone: e.backbone ?? [] });
   const from = same(part(mine), part(theirs)) || same(part(mine), part(base)) ? theirs
     : same(part(theirs), part(base)) ? mine
@@ -247,10 +323,11 @@ export function combineStories(
   if (from) {
     if (from.stories) into.stories = structuredClone(from.stories);
     if (from.backbone) into.backbone = structuredClone(from.backbone);
-    return [];
+    return { renumbered: [], returned: [] };
   }
 
-  const rows = matchStories(part(base).stories, part(mine).stories, part(theirs).stories);
+  const returned: Returned[] = [];
+  const rows = matchStories(part(base).stories, part(mine).stories, part(theirs).stories, listedStories(listed, into.id));
   const hasMap = [base, mine, theirs].some((e) => part(e).backbone.length > 0);
   const baseMap = hasMap ? indexMap(base, null) : null;
   const maps = baseMap && { base: baseMap, mine: indexMap(mine, baseMap), theirs: indexMap(theirs, baseMap) };
@@ -259,14 +336,21 @@ export function combineStories(
     const stayed = maps && maps[side].stepOf(now) === maps.base.stepOf(before);
     return !same(now, stayed ? { ...before, activity: now.activity, task: now.task } : before);
   };
-  const kept = new Map<string, { row: StoryRow; story: Story }>();
+  const kept = new Map<string, { row: StoryRow; story: Story; isReturned?: boolean }>();
   for (const row of rows) {
     const known = (row.mine ?? row.theirs ?? row.base)!;
+    const about = (field: string) => ({
+      place: { kind: "story" as const, id: into.id, part: rowPart(row, known.id), field },
+      where: `story "${known.title}" (id: ${known.id}) of the solution "${into.title}" (id: ${into.id})`,
+      before: row.base, mine: row.mine, theirs: row.theirs,
+    });
     if (row.base && (!row.mine || !row.theirs)) {
       const left = row.mine ?? row.theirs;
       if (left && isEdited(row.base, left, row.mine ? "mine" : "theirs")) {
         const [who, other] = row.mine ? ["Someone else", "you"] : ["You", "someone else"];
-        addClash(`${who} deleted the story "${known.title}", and ${other} changed it.`);
+        addClash({ ...about("deleted"), text: `${who} deleted the story "${known.title}", and ${other} changed it.` });
+        returned.push({ name: `the story "${known.title}"`, deletedBy: row.mine ? "theirs" : "mine" });
+        kept.set(row.key, { row, story: structuredClone(left), isReturned: true });
       }
       continue;
     }
@@ -278,19 +362,25 @@ export function combineStories(
     const other = retitled === "mine" ? "theirs" : "mine";
     if (retitled && isEdited(row.base!, row[other]!, other)) {
       const [who, them] = retitled === "mine" ? ["You", "someone else"] : ["Someone else", "you"];
-      addClash(`${who} renamed the story "${row.base!.title}" or replaced it with another one, and ${them} changed it.`);
+      addClash({ ...about("renamed"), text: `${who} renamed the story "${row.base!.title}" or replaced it with another one, and ${them} changed it.` });
       kept.set(row.key, { row, story: structuredClone(known) });
       continue;
     }
     // Steps are renamed on the stories too, so with a story map they are combined by step below
     const skip = hasMap ? ["doneAt", "activity", "task"] : ["doneAt"];
-    const story = structuredClone(pickFields({ base: row.base, mine: row.mine, theirs: row.theirs }, skip, (field) =>
-      addClash(
-        field === "activity" || field === "task"
+    const story = structuredClone(pickFields({ base: row.base, mine: row.mine, theirs: row.theirs }, skip, (field) => {
+      const isMove = field === "activity" || field === "task";
+      const value = (s: Story | undefined) => s && (isMove ? { activity: s.activity, task: s.task } : s[field as keyof Story]);
+      const { where, ...rest } = about(isMove ? "step" : field);
+      addClash({
+        ...rest,
+        text: isMove
           ? `You and someone else moved the story "${known.title}" to different steps.`
-          : `You and someone else changed the ${STORY_FIELDS[field] ?? "details"} of the story "${known.title}".`
-      )
-    ));
+          : `You and someone else changed the ${STORY_FIELDS[field] ?? "details"} of the story "${known.title}".`,
+        where: `${where}, ${isMove ? "its step" : field}`,
+        before: value(row.base), mine: value(row.mine), theirs: value(row.theirs),
+      });
+    }));
     const doneAt = same(story.done, row.theirs.done) ? row.theirs.doneAt ?? row.mine.doneAt : row.mine.doneAt;
     if (story.done && doneAt) story.doneAt = doneAt;
     kept.set(row.key, { row, story });
@@ -312,7 +402,7 @@ export function combineStories(
     story.id = id;
   }
 
-  if (maps) into.backbone = combineMaps(maps, [...kept.values()], into.title, addClash);
+  if (maps) into.backbone = combineMaps(maps, [...kept.values()], into, addClash, returned);
   into.stories = order.map((key) => kept.get(key)!.story);
-  return renumbered;
+  return { renumbered, returned };
 }

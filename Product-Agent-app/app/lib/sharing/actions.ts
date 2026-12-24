@@ -281,7 +281,7 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
     // Undoing everything since an older approved version is a change too, when a later push was approved
     const hasOwnChanges = startVersion !== record.base || localHash(current) !== latest.base?.hash;
     const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming) : null;
-    if (result && !result.ok) return { outcome: "clashes", clashes: result.clashes, sharing: sharingInfo(latest) };
+    if (result && !result.ok) return { outcome: "clashes", clashes: result.clashes.map((c) => c.text), sharing: sharingInfo(latest) };
 
     const pulled = result?.productLine ?? incoming;
     pulled.settings = current.settings ?? incoming.settings;
