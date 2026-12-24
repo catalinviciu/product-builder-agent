@@ -270,9 +270,12 @@ async function earlierBranch({ copy, history }: Approved, last: SentVersion, id:
   const isOurs = files.length === 1 && files[0].path === sharedPath(id);
   if (isOurs && files[0].blob === last.blob) return branch;
   // After a squash merge the branch doesn't look merged, but every file on it was approved as it is there
-  const wasApproved = async ({ path: file, blob }: PushedBranch["files"][number]) =>
-    (file === sharedPath(id) ? history : await approvedHistory(copy, file)).includes(blob);
-  if ((await Promise.all(files.map(wasApproved))).every(Boolean)) return "gone";
+  let allApproved = true;
+  for (const { path: file, blob } of files) {
+    allApproved = (file === sharedPath(id) ? history : await approvedHistory(copy, file)).includes(blob);
+    if (!allApproved) break;
+  }
+  if (allApproved) return "gone";
   if (!isOurs) return "changed";
   // Someone can have updated the branch with the approved version, which the person has pulled by now
   const [there, sent] = [await readStart(copy, files[0], id), await readSent(copy, last, id)];

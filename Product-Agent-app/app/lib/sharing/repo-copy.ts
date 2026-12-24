@@ -145,7 +145,8 @@ export async function approvedBlob(copy: RepoCopy, productLineId: string): Promi
 export async function approvedHistory(copy: RepoCopy, file: string): Promise<string[]> {
   if (copy.empty) return [];
   const { stdout } = await git(copy, [
-    "log", "--raw", "--no-abbrev", "--no-renames", "--full-history", "--topo-order", "-m", "--format=",
+    // A file name can have characters that Git would read as a pattern
+    "--literal-pathspecs", "log", "--raw", "--no-abbrev", "--no-renames", "--full-history", "--topo-order", "-m", "--format=",
     APPROVED, "--", file,
   ]);
   return stdout
