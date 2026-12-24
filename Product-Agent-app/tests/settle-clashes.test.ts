@@ -1,15 +1,65 @@
-/** Clashes that were settled before the pull is finished, against a throwaway Git repo. */
+/**
+ * Clashes that were settled before the pull is finished. These run the rules of a pull without Git, so they
+ * are quick. pull-clashes.test.ts does real pulls.
+ */
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync } from 'node:fs';
 import { test } from 'node:test';
-// Before any app code, so nothing touches the app's own data
-import { box, change, remove, start, store, title } from './pull-steps';
 import { getMetric, upsertDataPoint } from '../app/lib/metrics';
-import type { EntityStatus } from '../app/lib/schemas';
-import { serializeSharedFile } from '../app/lib/sharing/shared-file';
-import type { ClashList, PullReply } from '../app/lib/sharing/types';
-import { add, deleteMetric, item, sample, type Edit } from './product-line';
+import type { EntityStatus, ProductLine } from '../app/lib/schemas';
+import { newList, settle } from '../app/lib/sharing/settle';
+import { parseSharedFile, serializeSharedFile } from '../app/lib/sharing/shared-file';
+import type { ClashList } from '../app/lib/sharing/types';
+import { add, deleteItem, deleteMetric, item, sample, type Edit } from './product-line';
 
+// ── A pull without Git ────────────────────────────────────────────────────
+
+const asShared = (pl: ProductLine) => parseSharedFile(serializeSharedFile(pl), 'shop')!;
+/** The approved versions, the oldest first. A version's place in the list is its blob id. */
+let approved: ProductLine[] = [];
+let mine: ProductLine;
+/** The saved copies by path. */
+const copies = new Map<string, ProductLine>();
+
+/** Both people start from the same approved version. Theirs is approved, mine is only on this computer. */
+function start(myEdit: Edit, theirs: Edit, before: Edit = () => {}) {
+  const base = asShared(sample());
+  before(base);
+  approved = [asShared(base)];
+  approveMore(theirs);
+  mine = structuredClone(approved[0]);
+  myEdit(mine);
+  copies.clear();
+}
+function approveMore(edit: Edit) {
+  const pl = structuredClone(approved.at(-1)!);
+  edit(pl);
+  approved.push(asShared(pl));
+}
+const store = () => mine;
+const change = (edit: Edit) => edit(mine);
+const savedIn = (path: string) => copies.get(path)!;
+
+async function pull(list?: ClashList, finish?: { confirmed: boolean }) {
+  const blob = String(approved.length - 1);
+  const versions = { start: approved[0], mine, incoming: approved.at(-1)!, blob, incomingThen: approved[Number(list?.blob ?? blob)] };
+  const settled = settle(structuredClone(versions), list, finish);
+  if (settled.outcome === 'clashes') {
+    const copyFor = async (earlier: string | undefined) => {
+      if (earlier && copies.has(earlier)) return earlier;
+      const path = `copy-${copies.size + 1}`;
+      copies.set(path, structuredClone(mine));
+      return path;
+    };
+    return { outcome: 'clashes' as const, ...(await newList(settled.clashes, list, copyFor)), blob };
+  }
+  if (settled.outcome === 'confirm-finish') return settled;
+  mine = settled.result.productLine;
+  return { outcome: 'pulled' as const, returned: settled.result.returned };
+}
+type Reply = Awaited<ReturnType<typeof pull>>;
+
+const title = (id: string, to: string): Edit => (pl) => { pl.entities[id].title = to; };
+const remove = (id: string): Edit => (pl) => deleteItem(pl, id);
 const all = (...edits: Edit[]): Edit => (pl) => edits.forEach((edit) => edit(pl));
 const status = (to: EntityStatus): Edit => (pl) => { pl.entities.sol1.status = to; };
 const describe = (id: string, to: string): Edit => (pl) => { pl.entities[id].description = to; };
@@ -20,12 +70,12 @@ const value = (to: number | null): Edit => (pl) => {
 };
 const START = sample().entities;
 
-function listOf(reply: PullReply): ClashList {
+function listOf(reply: Reply): ClashList {
   assert(reply.outcome === 'clashes', `expected clashes, got ${reply.outcome}`);
   return reply;
 }
-const pullList = async (shown?: ClashList) => listOf(await box.pull('shop', shown));
-const finish = (list: ClashList, confirmed = false) => box.finishPull('shop', list, confirmed);
+const pullList = async (shown?: ClashList) => listOf(await pull(shown));
+const finish = (list: ClashList, confirmed = false) => pull(list, { confirmed });
 async function assertAsks(list: ClashList, unsettled: number) {
   const reply = await finish(list);
   assert(reply.outcome === 'confirm-finish', `expected a question, got ${reply.outcome}`);
@@ -36,13 +86,6 @@ async function finishNow(list: ClashList) {
   assert(reply.outcome === 'pulled', `expected a finished pull, got ${reply.outcome}`);
   return reply;
 }
-function approveMore(edit: Edit) {
-  const pl = JSON.parse(box.repo.read('main', 'shop'));
-  edit(pl);
-  box.repo.approve('shop', serializeSharedFile(pl));
-}
-const savedIn = (path: string) => JSON.parse(readFileSync(path, 'utf-8'));
-
 // ── What is in my tree when I finish stays ────────────────────────────────
 
 test('a clash settled by going back to the starting text keeps that', async () => {
@@ -119,7 +162,7 @@ test('an item is listed under its parent again when only the starting version ha
 test('with only deleted things among the clashes, the pull finishes without a question', async () => {
   const mine = all(remove('sol2'), title('opp2', 'Mine'), value(null));
   const theirs = all(describe('sol2', 'Theirs'), remove('opp2'), value(2));
-  start(mine, theirs, undefined, value(1));
+  start(mine, theirs, value(1));
   const list = await pullList();
   assert.equal(list.clashes.length, 3);
   const { returned } = await finishNow(list);
@@ -197,7 +240,7 @@ test('a clash that comes up later has a copy with the text it is about', async (
 test('a copy that is gone is made again', async () => {
   start(two('Mine'), two('Theirs'));
   const first = await pullList();
-  rmSync(first.clashes[0].copyPath);
+  copies.delete(first.clashes[0].copyPath);
   assert.equal(savedIn((await pullList(first)).clashes[0].copyPath).entities.opp1.title, 'Mine');
 });
 
@@ -214,7 +257,7 @@ test('a renamed story can get its old title back with both contexts', async () =
   const inStory = (patch: object): Edit => (pl) => { Object.assign(pl.entities.sol1.stories![0], patch); };
   // Without long texts at the start, a new title can be another story
   const withoutTexts: Edit = (pl) => { delete pl.entities.sol1.stories![0].context; };
-  start(all(withoutTexts, inStory({ title: 'Mine' })), all(withoutTexts, inStory({ context: 'Theirs' })), undefined, withoutTexts);
+  start(all(withoutTexts, inStory({ title: 'Mine' })), all(withoutTexts, inStory({ context: 'Theirs' })), withoutTexts);
   const list = await pullList();
   assert.deepEqual(list.clashes.map((c) => c.key), ['story:sol1:story-1:renamed']);
   change(inStory({ title: 'Reorder', context: 'Theirs and mine' }));

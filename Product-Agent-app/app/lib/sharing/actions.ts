@@ -6,8 +6,8 @@ import fs from "fs/promises";
 import path from "path";
 import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/storeAccess";
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
-import { isAboutDeleted, type Clash, type ListedClash, type Shown } from "./clashes";
-import { BrokenTreeError, combine } from "./combine";
+import type { ListedClash } from "./clashes";
+import { BrokenTreeError } from "./combine";
 import { SharingError } from "./errors";
 import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links, type Version } from "./links";
 import { shareInFlight } from "./locks";
@@ -16,8 +16,9 @@ import {
   readDefaultBranch, sharedPath, syncRepo, withRepoLock, writeBlob, type RepoCopy,
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
-import { hashOf, localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
-import type { ClashList, FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
+import { newList, settle, type Settled, type ShownList, type Versions } from "./settle";
+import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
+import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
 const ALREADY_HERE = "This product line is already in the app.";
@@ -249,9 +250,6 @@ function requestPage(link: RepoLink, target: string, branch: string, title: stri
   return { host, requestUrl };
 }
 
-/** The clash list the page got from an earlier pull that wasn't finished. */
-type ShownList = Pick<ClashList, "blob" | "listed">;
-
 /** `shown` is the list the page still has, if any. What was settled in it stays settled. */
 export async function pull(productLineId: unknown, shown?: unknown): Promise<PullReply> {
   const id = String(productLineId);
@@ -304,11 +302,8 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
   const startVersion = await findStart(copy, record, history);
   const start = await readStart(copy, startVersion, id);
 
-  const shown: Shown = {
-    listed: new Map(list?.listed.map((clash) => [clash.key, clash])),
-    // When that version can't be read, everything they changed counts as changed since
-    theirs: !list || list.blob === blob ? incoming : (await readStart(copy, list, id)) ?? start ?? incoming,
-  };
+  // When that version can't be read, everything they changed counts as changed since
+  const incomingThen = !list || list.blob === blob ? incoming : (await readStart(copy, list, id)) ?? start ?? incoming;
 
   return withStoreLock(async (store): Promise<PullReply> => {
     const current = productLineIn(store, id);
@@ -317,18 +312,13 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
     // Undoing everything since an older approved version is a change too, when a later push was approved
     // So is setting every clash back to the start
     const hasOwnChanges = startVersion !== record.base || localHash(current) !== latest.base?.hash || !!list?.listed.length;
-    const result = hasOwnChanges ? combineOrFail(start, normalizedCopy(current), incoming, shown) : null;
-    const clashes = (result?.ok ? result.settled : result?.clashes ?? []).map((clash) => compare(clash, list));
-    const unsettled = clashes.filter((clash) => !clash.isSettled && !isAboutDeleted(clash)).length;
-    // The person decides about each clash with the version they saw, so a newer one gives them a new list
-    const isNews = !result?.ok || clashes.some((clash) => clash.isNew) || (unsettled > 0 && list?.blob !== blob);
-    if (clashes.length > 0 && (!finish || isNews)) {
-      return { outcome: "clashes", ...(await newList(current, clashes, list)), blob, sharing: sharingInfo(latest) };
+    const settled = hasOwnChanges ? settleOrFail({ start, mine: normalizedCopy(current), incoming, blob, incomingThen }, list, finish) : null;
+    if (settled?.outcome === "clashes") {
+      return { outcome: "clashes", ...(await newList(settled.clashes, list, copyFor(current))), blob, sharing: sharingInfo(latest) };
     }
-    if (unsettled > 0 && !finish?.confirmed) return { outcome: "confirm-finish", unsettled, sharing: sharingInfo(latest) };
-    // Only with clashes left is there a productLine missing, and those were just returned
-    if (result && !result.ok) throw new Error("The clashes are missing");
+    if (settled?.outcome === "confirm-finish") return { ...settled, sharing: sharingInfo(latest) };
 
+    const result = settled?.result;
     const pulled = result?.productLine ?? incoming;
     pulled.settings = current.settings ?? incoming.settings;
     pulled.codePath = current.codePath ?? "";
@@ -384,46 +374,17 @@ async function readStart(copy: RepoCopy, start: Pick<Version, "blob"> | undefine
   }
 }
 
-type ComparedClash = Clash & Pick<ListedClash, "mineHash" | "theirsHash"> & { isNew: boolean; isSettled: boolean };
+/** The copy an earlier list has, or a new one when it's gone. */
+const copyFor = (current: ProductLine) => async (earlier: string | undefined): Promise<string> => {
+  const isThere = !!earlier && (await fs.access(earlier).then(() => true, () => false));
+  return isThere ? earlier : path.join(process.cwd(), await saveCopy(current));
+};
 
-/** Whether the person was shown this clash with the same approved text, and changed theirs since. */
-function compare(clash: Clash, list: ShownList | undefined): ComparedClash {
-  const hash = (value: unknown) => (value === undefined ? undefined : hashOf(value));
-  const [mineHash, theirsHash] = [hash(clash.mine), hash(clash.theirs)];
-  const before = list?.listed.find((x) => x.key === clash.key);
-  const isNew = !before || before.theirsHash !== theirsHash;
-  const isSettled = !isNew && !clash.needsChange && !isAboutDeleted(clash) && before.mineHash !== mineHash;
-  return { ...clash, mineHash, theirsHash, isNew, isSettled };
-}
-
-/** The list for the page. Clashes from an earlier list keep the copy with the person's original text. */
-async function newList(current: ProductLine, clashes: ComparedClash[], list: ShownList | undefined): Promise<Pick<ClashList, "clashes" | "listed">> {
-  const listed = new Map(list?.listed.map((x) => [x.key, x]));
-  const isThere = async (copyPath: string | undefined) => !!copyPath && fs.access(copyPath).then(() => true, () => false);
-  const out: ClashList["clashes"] = [];
-  for (const { isNew, isSettled, mineHash, theirsHash, ...clash } of clashes) {
-    let before = listed.get(clash.key);
-    if (isNew && mineHash === undefined) {
-      // They deleted it, and it changed again since. From now on it comes back, like anything else they had deleted.
-      const place = clash.key.slice(0, clash.key.lastIndexOf(":"));
-      const places = [place, ...(place.startsWith("item:") ? [place.replace("item", "story"), place.replace("item", "story-map")] : [])];
-      for (const [key, old] of listed) {
-        if (!places.some((p) => key.startsWith(`${p}:`))) continue;
-        before ??= old;
-        listed.delete(key);
-      }
-    }
-    const copyPath = before && (await isThere(before.copyPath)) ? before.copyPath : path.join(process.cwd(), await saveCopy(current));
-    listed.set(clash.key, before && !isNew ? { ...before, copyPath } : { key: clash.key, mineHash, theirsHash, copyPath });
-    out.push({ ...clash, copyPath, ...(isSettled ? { isSettled: true as const } : {}) });
-  }
-  return { clashes: out, listed: [...listed.values()] };
-}
-
-function combineOrFail(start: ProductLine | null, mine: ProductLine, theirs: ProductLine, shown: Shown) {
+function settleOrFail(versions: Omit<Versions, "start"> & { start: ProductLine | null }, list?: ShownList, finish?: { confirmed: boolean }): Settled {
+  const { start } = versions;
   if (!start) throw new SharingError("The version you started from couldn't be read, so nothing was changed.");
   try {
-    return combine(start, mine, theirs, shown);
+    return settle({ ...versions, start }, list, finish);
   } catch (err) {
     if (!(err instanceof BrokenTreeError)) throw err;
     console.error("[sharing] combine", err);

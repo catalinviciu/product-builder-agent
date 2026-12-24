@@ -60,6 +60,20 @@ test('pulling again reuses the copy until something changes', async () => {
   assert.equal(copies().length, 2);
 });
 
+test('a second pull keeps the copy with my original text, makes it again when it is gone, and knows what they had approved', async () => {
+  startWithThree();
+  const first = await pullList();
+  change(remove('sol2'));
+  change(remove('sol1'));
+  const again = listOf(await box.pull('shop', first));
+  assert.equal(copyOf(again), copyOf(first));
+  rmSync(copyOf(first));
+  approveMore(title('opp2', 'Newest'));
+  const newer = listOf(await box.pull('shop', again));
+  assert.deepEqual(newer.clashes.map((c) => c.key).sort(), ['item:opp1:description', 'item:opp1:title'], 'sol1 was deleted to settle its clash');
+  assert.equal(JSON.parse(readFileSync(copyOf(newer), 'utf-8')).entities.opp1.title, 'Mine');
+});
+
 test('finishing with nothing settled asks first, and then keeps my version of the three', async () => {
   startWithThree();
   const list = await pullList();
