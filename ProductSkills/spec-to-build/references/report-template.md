@@ -12,17 +12,19 @@ The reader is a product person who didn't watch the build. Use plain words and t
 [What users can do now that they couldn't before, in 2 to 4 sentences. Then one line per codebase about what changed in it.]
 
 ## Results
-| Story | Scenario | Result | How it was tested | Evidence | Round |
-|---|---|---|---|---|---|
+| Story | Scenario | Risk | Result | How it was tested | Evidence | Round |
+|---|---|---|---|---|---|---|
 
 [Round = the round in which the tester last checked it.]
+
+[Say in one sentence what the risk levels changed: which parts got the most checking, and which got a lighter check.]
 
 ## Automatic checks
 | Check | Result | Evidence |
 |---|---|---|
 
 ## Code review
-| Finding | Important or Minor | What could happen | How likely | Result |
+| Finding | Risk | What could happen | How likely | Result |
 |---|---|---|---|---|
 
 [Result = fixed in round n, not confirmed, or left for you to decide. If nothing was found, say so. A review lowers the risk, but it doesn't prove there are no bugs left.]
