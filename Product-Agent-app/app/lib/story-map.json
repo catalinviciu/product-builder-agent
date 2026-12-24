@@ -15,6 +15,13 @@
               "components": [
                 "Product Line Selector"
               ]
+            },
+            {
+              "action": "Create a product line that is linked to a GitLab or GitHub repo, so teammates can open it",
+              "components": [
+                "Product Line Selector",
+                "NewProductLineForm"
+              ]
             }
           ]
         },
@@ -159,6 +166,67 @@
               "action": "Re-access co-worker setup prompt via the compact button after dismissing the card",
               "components": [
                 "CoworkerEmptyButton"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "share-product-line",
+      "title": "Share a Product Line",
+      "goal": "Let teammates read and change a product line through a GitLab or GitHub repo, with changes approved there.",
+      "steps": [
+        {
+          "title": "Open a shared product line",
+          "stories": [
+            {
+              "action": "Find the approved product lines in a repo from its link and open one in the app",
+              "components": [
+                "Product Line Selector",
+                "OpenSharedProductLineForm"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Push changes for approval",
+          "stories": [
+            {
+              "action": "Send a linked product line to its repo and open the page where the request is created",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
+              "action": "Confirm the first push to an empty repo, which goes straight to its default branch without approval",
+              "components": [
+                "RepoPanel",
+                "ConfirmDialog"
+              ]
+            },
+            {
+              "action": "Return to the request page from the app after a push",
+              "components": [
+                "RepoPanel"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Pull the approved version",
+          "stories": [
+            {
+              "action": "Replace the local copy of a linked product line with the latest approved version",
+              "components": [
+                "RepoPanel"
+              ]
+            },
+            {
+              "action": "Decide whether to replace own changes, with a copy of the old version saved first",
+              "components": [
+                "RepoPanel",
+                "ConfirmDialog"
               ]
             }
           ]

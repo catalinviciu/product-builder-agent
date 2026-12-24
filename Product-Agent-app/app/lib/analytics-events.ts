@@ -14,6 +14,18 @@ export type AnalyticsEventMap = {
     status: string;
     has_personas: boolean;
     persona_count: number;
+    is_shared: boolean;
+  };
+  ProductLinePushed: {
+    host: "gitlab" | "github" | "other";
+    is_first_push: boolean;
+  };
+  SharedProductLineOpened: {
+    host: "gitlab" | "github" | "other";
+    product_lines_found: number;
+  };
+  ProductLinePulled: {
+    replaced_changes: boolean;
   };
   "Status Change": {
     entity_type: string;

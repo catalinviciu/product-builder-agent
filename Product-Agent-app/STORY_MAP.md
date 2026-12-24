@@ -12,8 +12,8 @@
 
 ## Backbone (Activity Overview)
 
-| 1. Set Up a Product Line | 2. Define Personas | 3. Define a Business Outcome | 4. Define a Product Outcome | 5. Map Opportunities | 6. Design Solutions | 7. Slice the User Journey into Stories | 8. Validate Assumptions | 9. Organize & Prioritize | 10. Map the Metric Tree | 11. Navigate & Review | 12. Manage Preferences | 13. Export Context for AI Agent |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Set Up a Product Line | 2. Share a Product Line | 3. Define Personas | 4. Define a Business Outcome | 5. Define a Product Outcome | 6. Map Opportunities | 7. Design Solutions | 8. Slice the User Journey into Stories | 9. Validate Assumptions | 10. Organize & Prioritize | 11. Map the Metric Tree | 12. Navigate & Review | 13. Manage Preferences | 14. Export Context for AI Agent |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 ---
 
@@ -26,6 +26,7 @@
 | Step | Story | Components |
 |:-----|:------|:-----------|
 | **Create product line** | Create a new product line with a name via the Product Line Selector | `Product Line Selector` |
+|  | Create a product line that is linked to a GitLab or GitHub repo, so teammates can open it | `Product Line Selector` · `NewProductLineForm` |
 | **Edit product line details** | Edit the product line title inline on the Overview page | `RootView` · `EditableText` |
 |  | Edit the product line description with markdown formatting and preview | `RootView` · `EditableText` · `MarkdownToolbar` |
 | **Configure product-line settings** | Open the Settings page for a product line from the sidebar header | `SectionNav` · `ProductLineSettingsView` |
@@ -46,7 +47,20 @@
 |  | Re-access co-worker setup prompt via the compact button after dismissing the card | `CoworkerEmptyButton` |
 
 
-### Activity 2: Define Personas
+### Activity 2: Share a Product Line
+> Let teammates read and change a product line through a GitLab or GitHub repo, with changes approved there.
+
+| Step | Story | Components |
+|:-----|:------|:-----------|
+| **Open a shared product line** | Find the approved product lines in a repo from its link and open one in the app | `Product Line Selector` · `OpenSharedProductLineForm` |
+| **Push changes for approval** | Send a linked product line to its repo and open the page where the request is created | `RepoPanel` |
+|  | Confirm the first push to an empty repo, which goes straight to its default branch without approval | `RepoPanel` · `ConfirmDialog` |
+|  | Return to the request page from the app after a push | `RepoPanel` |
+| **Pull the approved version** | Replace the local copy of a linked product line with the latest approved version | `RepoPanel` |
+|  | Decide whether to replace own changes, with a copy of the old version saved first | `RepoPanel` · `ConfirmDialog` |
+
+
+### Activity 3: Define Personas
 > Create and manage user/buyer personas for the current product line.
 
 | Step | Story | Components |
@@ -58,7 +72,7 @@
 | **Delete a persona** | Remove a persona with a confirmation prompt | `PersonaManager` |
 
 
-### Activity 3: Define a Business Outcome
+### Activity 4: Define a Business Outcome
 > Create the top-level strategic goal for the product line.
 
 | Step | Story | Components |
@@ -82,10 +96,7 @@
 | **Add Product Outcome children** | Add a child Product Outcome from the children section | `EntityView` · `Add Child Button` |
 
 
-> **Pattern note:** Activities 3–7 each include a "Refine the entity" step with the same core stories (edit title, edit description, manage blocks, change status, copy anchor). This reflects the consistent editing experience across all entity levels.
-
-
-### Activity 4: Define a Product Outcome
+### Activity 5: Define a Product Outcome
 > Break a business outcome into measurable product-level results.
 
 | Step | Story | Components |
@@ -114,7 +125,7 @@
 | **Add Opportunity children** | Add a child Opportunity from the children section | `EntityView` · `Add Child Button` |
 
 
-### Activity 5: Map Opportunities
+### Activity 6: Map Opportunities
 > Identify user needs and pain points that a product outcome could address.
 
 | Step | Story | Components |
@@ -135,7 +146,7 @@
 | **Add Solution children** | Add a child Solution from the children section | `EntityView` · `Add Child Button` |
 
 
-### Activity 6: Design Solutions
+### Activity 7: Design Solutions
 > Propose concrete solutions that address an identified opportunity.
 
 | Step | Story | Components |
@@ -153,7 +164,7 @@
 | **Add Assumption children** | Add a child Assumption from the children section | `EntityView` · `Add Child Button` |
 
 
-### Activity 7: Slice the User Journey into Stories
+### Activity 8: Slice the User Journey into Stories
 > Turn a solution's high-level user journey into a structured set of INVEST-compliant stories that can be reviewed, refined, and handed to the agent.
 
 | Step | Story | Components |
@@ -178,7 +189,7 @@
 |  | Click 'Refine story' in the slide-over footer to copy a single prompt that fills the story definition and AC for a manually-added story | `StoryDetailSlideOver` · `buildRefineStoryPrompt` · `Toaster` |
 
 
-### Activity 8: Validate Assumptions
+### Activity 9: Validate Assumptions
 > Surface and test the riskiest assumptions behind a solution.
 
 | Step | Story | Components |
@@ -208,7 +219,7 @@
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
 
 
-### Activity 9: Organize & Prioritize
+### Activity 10: Organize & Prioritize
 > Manage entity statuses and views to focus on what matters most.
 
 | Step | Story | Components |
@@ -223,7 +234,7 @@
 | **Compare ICE scores** | Compare ICE score badges on opportunity cards to prioritize across the grid | `ChildEntityCard` · `ICE Badge` |
 
 
-### Activity 10: Map the Metric Tree
+### Activity 11: Map the Metric Tree
 > Map what you measure and what drives it, then pick the metrics worth moving by attaching outcomes to them.
 
 | Step | Story | Components |
@@ -255,7 +266,7 @@
 |  | Be blocked from a move that would put a Business Outcome underneath a Product Outcome, or create a cycle | `ReparentDropdown` |
 
 
-### Activity 11: Navigate & Review
+### Activity 12: Navigate & Review
 > Move through the discovery tree to review and connect ideas.
 
 | Step | Story | Components |
@@ -267,7 +278,7 @@
 | **Toggle sidebar** | Collapse or expand the sidebar to control workspace layout | `DashboardLayout` · `Sidebar Toggle` |
 
 
-### Activity 12: Manage Preferences
+### Activity 13: Manage Preferences
 > Customize how the workspace looks and behaves.
 
 | Step | Story | Components |
@@ -277,7 +288,7 @@
 | **Configure analytics consent** | Accept or decline anonymous analytics consent on first launch via the consent banner | `ConsentBanner` |
 
 
-### Activity 13: Export Context for AI Agent
+### Activity 14: Export Context for AI Agent
 > Generate context-rich prompts from the discovery tree to drive AI-assisted planning and coding.
 
 | Step | Story | Components |

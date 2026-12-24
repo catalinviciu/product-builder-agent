@@ -4,7 +4,7 @@
  * All scoped endpoints (entity, subtree, context, etc.) go through here so
  * read migration, atomic writes, and mutation serialization live in ONE place.
  *
- * Concurrency: writes are serialized via a module-level Promise mutex. Multiple
+ * Concurrency: writes are serialized via a process-wide Promise mutex. Multiple
  * concurrent route handlers will queue rather than race on the file.
  */
 import fs from "fs/promises";
@@ -97,17 +97,29 @@ export async function writeStore(store: Store): Promise<void> {
 
 // ── Mutex: serialize all mutations to the store ───────────────────────
 
-let mutationChain: Promise<unknown> = Promise.resolve();
+// On globalThis because Next can load this module once per route
+const mutex = ((globalThis as Record<symbol, unknown>)[Symbol.for("product-agent.store-mutex")] ??= {
+  chain: Promise.resolve(),
+}) as { chain: Promise<unknown> };
+
+/** Runs `fn` while no other store reader or writer that uses the mutex runs. */
+export function runExclusive<T>(fn: () => Promise<T>): Promise<T> {
+  const next = mutex.chain.then(fn);
+  mutex.chain = next.catch(() => undefined);
+  return next;
+}
+
+/** Like withStoreMutex, but writes nothing by itself. Call writeStore only when something changed. */
+export function withStoreLock<T>(fn: (store: Store) => Promise<T>): Promise<T> {
+  return runExclusive(async () => fn(await readStore()));
+}
 
 export function withStoreMutex<T>(fn: (store: Store) => Promise<{ store: Store; result: T }>): Promise<T> {
-  const next = mutationChain.then(async () => {
-    const store = await readStore();
+  return withStoreLock(async (store) => {
     const { store: nextStore, result } = await fn(store);
     await writeStore(nextStore);
     return result;
   });
-  mutationChain = next.catch(() => undefined);
-  return next;
 }
 
 /**

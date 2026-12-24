@@ -30,7 +30,8 @@ export function ConfirmDialog({
     (e: KeyboardEvent) => {
       if (!open) return;
       if (e.key === "Escape") onCancel();
-      if (e.key === "Enter") onConfirm();
+      // A focused button answers Enter itself, so Enter on Cancel cancels.
+      if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) onConfirm();
     },
     [open, onCancel, onConfirm]
   );

@@ -1,0 +1,307 @@
+/**
+ * What the /api/sharing routes do. Git runs under a lock per repo. The store
+ * mutex is only held while reading and writing files, never while Git runs.
+ */
+import fs from "fs/promises";
+import path from "path";
+import { withStoreLock, withStoreRead, writeStore, type Store } from "@/app/lib/storeAccess";
+import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
+import { SharingError } from "./errors";
+import { advanceBase, newLinkRecord, readLinks, sharingInfo, writeLinks, type LinkRecord, type Links } from "./links";
+import { shareInFlight } from "./locks";
+import {
+  approvedBlob, approvedHistory, commitFile, listSharedFiles, pushBranch, readBlob,
+  readDefaultBranch, sharedPath, syncRepo, withRepoLock, writeBlob, type RepoCopy,
+} from "./repo-copy";
+import { parseRepoUrl, type RepoLink } from "./repo-url";
+import { localHash, normalizedCopy, parseSharedFile, serializeSharedFile, toProductLine } from "./shared-file";
+import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
+
+const SAVED_COPIES = "data/saved-copies";
+const ALREADY_HERE = "This product line is already in the app.";
+
+/** Puts what failed in front of Git's message. */
+async function failingWith<T>(prefix: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof SharingError) throw new SharingError(`${prefix} ${err.message}`);
+    throw err;
+  }
+}
+
+export async function check(repoUrl: unknown): Promise<Record<string, never>> {
+  await readDefaultBranch(parseRepoUrl(repoUrl));
+  return {};
+}
+
+/** Adds a new product line and its link record in one go. */
+async function addLinked(productLine: ProductLine, record: LinkRecord): Promise<LinkedProductLine> {
+  return withStoreLock(async (store) => {
+    if (Object.hasOwn(store, productLine.id)) throw new SharingError(ALREADY_HERE);
+    // The record goes first: one without a product line is dropped by the next save
+    await writeLinks({ ...(await readLinks()), [productLine.id]: record });
+    store[productLine.id] = productLine;
+    await writeStore(store);
+    return { productLine, sharing: sharingInfo(record) };
+  });
+}
+
+export async function create(repoUrl: unknown, input: unknown): Promise<LinkedProductLine> {
+  const link = parseRepoUrl(repoUrl);
+  const given = input as ProductLine | null | undefined;
+  // Validated like a shared file, but stored with the settings the page sent
+  const valid = given?.id ? toProductLine(structuredClone(given), given.id) : null;
+  if (!given || !valid) throw new SharingError("The product line couldn't be read, so it wasn't created.");
+  const productLine = normalizedCopy({ ...given, settings: given.settings ?? DEFAULT_PRODUCT_LINE_SETTINGS });
+  return addLinked(productLine, newLinkRecord(link));
+}
+
+export async function find(repoUrl: unknown): Promise<FindReply> {
+  const link = parseRepoUrl(repoUrl);
+  return failingWith("The repo could not be opened.", () =>
+    withRepoLock(link, async () => {
+      const copy = await syncRepo(link);
+      const reply: FindReply = { productLines: [], damagedFiles: [] };
+      for (const file of await listSharedFiles(copy)) {
+        if (!file.name.endsWith(".json")) continue;
+        const id = file.name.slice(0, -".json".length);
+        const pl = parseSharedFile(await readBlob(copy, file.blob), id);
+        if (!pl) {
+          reply.damagedFiles.push(file.name);
+          continue;
+        }
+        const alreadyHere = await withStoreRead((store) => Object.hasOwn(store, id));
+        reply.productLines.push({ id, name: pl.name, description: pl.description, status: pl.status, alreadyHere });
+      }
+      reply.productLines.sort((a, b) => a.name.localeCompare(b.name));
+      return reply;
+    })
+  );
+}
+
+export async function open(repoUrl: unknown, productLineId: unknown): Promise<LinkedProductLine> {
+  const link = parseRepoUrl(repoUrl);
+  if (typeof productLineId !== "string") throw new SharingError("Pick a product line to open.");
+  if (await withStoreRead((store) => Object.hasOwn(store, productLineId))) throw new SharingError(ALREADY_HERE);
+
+  return failingWith("The repo could not be opened.", () =>
+    withRepoLock(link, async () => {
+      const copy = await syncRepo(link);
+      const blob = await approvedBlob(copy, productLineId);
+      if (!blob) throw new SharingError("The repo doesn't hold this product line.");
+      const productLine = parseSharedFile(await readBlob(copy, blob), productLineId);
+      if (!productLine) throw new SharingError(`Couldn't read ${productLineId}.json.`);
+      const record: LinkRecord = {
+        ...newLinkRecord(link),
+        seq: 1,
+        base: { blob, hash: localHash(productLine), seq: 1 },
+      };
+      return addLinked(productLine, record);
+    })
+  );
+}
+
+function linkedRecord(links: Links, id: string): LinkRecord {
+  if (!Object.hasOwn(links, id)) throw new SharingError("This product line isn't linked to a repo.");
+  return links[id];
+}
+
+function productLineIn(store: Store, id: string): ProductLine {
+  if (!Object.hasOwn(store, id)) throw new SharingError("This product line is no longer in the app.");
+  return store[id];
+}
+
+/** Changes a link record on disk. */
+async function updateRecord(id: string, change: (record: LinkRecord) => boolean | void): Promise<LinkRecord> {
+  return withStoreLock(async () => {
+    const links = await readLinks();
+    const record = linkedRecord(links, id);
+    if (change(record) !== false) await writeLinks(links);
+    return record;
+  });
+}
+
+interface Approved {
+  copy: RepoCopy;
+  record: LinkRecord;
+  /** Blob id of the approved file, null when there is none. */
+  blob: string | null;
+}
+
+/** Fetches, then catches up on whether something this computer sent was approved. */
+async function readApproved(link: RepoLink, id: string): Promise<Approved> {
+  const copy = await syncRepo(link);
+  const blob = await approvedBlob(copy, id);
+  const history = await approvedHistory(copy, id);
+  const record = await updateRecord(id, (r) => advanceBase(r, history));
+  return { copy, record, blob };
+}
+
+const isNewer = ({ record, blob }: Approved) => blob !== null && blob !== record.base?.blob;
+
+async function linkOf(id: string): Promise<RepoLink> {
+  return parseRepoUrl(linkedRecord(await readLinks(), id).repoUrl);
+}
+
+/** `startRepo` allows a push without approval, and only into a repo that is still empty. */
+export async function push(productLineId: unknown, startRepo: boolean): Promise<PushReply> {
+  const id = String(productLineId);
+  return shareInFlight(`push:${id}:${startRepo}`, async () => {
+    const link = await linkOf(id);
+    return failingWith("The push failed.", () => withRepoLock(link, () => runPush(link, id, startRepo)));
+  });
+}
+
+async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<PushReply> {
+  // Read once, so edits made while Git runs wait for the next push
+  const pl = await withStoreRead((store) => productLineIn(store, id));
+  const approved = await readApproved(link, id);
+  const { copy, record } = approved;
+  const hash = localHash(pl);
+
+  if (copy.empty) {
+    if (!startRepo) return { outcome: "confirm-start", branch: copy.branch, sharing: sharingInfo(record) };
+    return startEmptyRepo(copy, id, pl, hash);
+  }
+  if (isNewer(approved)) return { outcome: "pull-first", sharing: sharingInfo(record) };
+  if (approved.blob !== null && hash === record.base?.hash) {
+    return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
+  }
+
+  const blob = await writeBlob(copy, serializeSharedFile(pl));
+  const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
+  const branch = newBranchName(record, id);
+  const printed = await pushBranch(copy, commit, branch);
+  const { host, requestUrl } = requestPage(link, copy.branch, branch, pl.name, printed);
+
+  const updated = await updateRecord(id, (r) => {
+    r.seq += 1;
+    r.host = host;
+    r.sent.push({ blob, hash, seq: r.seq, branch, ...(requestUrl ? { requestUrl } : {}) });
+  });
+  return { outcome: "pushed", sharing: sharingInfo(updated), isFirstPush: approved.blob === null };
+}
+
+/** Puts the first version on the default branch. There is nothing to approve it against yet. */
+async function startEmptyRepo(copy: RepoCopy, id: string, pl: ProductLine, hash: string): Promise<PushReply> {
+  const { link, branch } = copy;
+  const blob = await writeBlob(copy, serializeSharedFile(pl));
+  const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
+  // Noted before the push, so a version that arrives while the answer gets lost is still known as our own
+  await updateRecord(id, (r) => {
+    r.seq += 1;
+    r.sent.push({ blob, hash, seq: r.seq, branch });
+  });
+  try {
+    // Git refuses this when the branch exists by now, so it never replaces anything
+    await pushBranch(copy, commit, branch);
+  } catch (err) {
+    const now = await readDefaultBranch(link).catch(() => null);
+    // Someone else was first: from here on it needs approval like any other push
+    if (now !== null) return runPush(link, id, false);
+    if (err instanceof SharingError && err.refused) {
+      throw new SharingError(
+        `This repo doesn't allow pushing straight to ${branch}. Add a first file to it in GitLab or GitHub, such as a README, then push again. Git said: ${err.message}`
+      );
+    }
+    throw err;
+  }
+  const updated = await updateRecord(id, (r) => advanceBase(r, [blob]));
+  return { outcome: "started", branch, sharing: sharingInfo(updated) };
+}
+
+function newBranchName(record: LinkRecord, id: string): string {
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
+  const name = `product-agent/${id}-${stamp}`;
+  // Two pushes within the same second must not share a branch
+  const taken = record.sent.filter((s) => s.branch === name || s.branch.startsWith(`${name}-`)).length;
+  return taken ? `${name}-${taken + 1}` : name;
+}
+
+/** The page where the person creates the request. */
+function requestPage(link: RepoLink, target: string, branch: string, title: string, printed: string) {
+  const ref = (name: string) => name.split("/").map(encodeURIComponent).join("/");
+  if (link.host === "github") {
+    const requestUrl = `${link.webUrl}/compare/${ref(target)}...${ref(branch)}?expand=1&title=${encodeURIComponent(title)}`;
+    return { host: link.host, requestUrl };
+  }
+  if (link.host === "gitlab") {
+    const query = [
+      ["source_branch", branch],
+      ["target_branch", target],
+      ["title", title],
+    ].map(([key, value]) => `merge_request[${key}]=${encodeURIComponent(value)}`);
+    return { host: link.host, requestUrl: `${link.webUrl}/-/merge_requests/new?${query.join("&")}` };
+  }
+  const requestUrl = /^remote:.*?(https?:\/\/\S+)/m.exec(printed)?.[1];
+  const host: RepoHost = requestUrl?.includes("/merge_requests/")
+    ? "gitlab"
+    : requestUrl?.includes("/pull/new/")
+      ? "github"
+      : "other";
+  return { host, requestUrl };
+}
+
+export async function pull(productLineId: unknown, replaceChanges: boolean): Promise<PullReply> {
+  const id = String(productLineId);
+  return shareInFlight(`pull:${id}:${replaceChanges}`, async () => {
+    const link = await linkOf(id);
+    return failingWith("The pull failed.", () => withRepoLock(link, () => runPull(link, id, replaceChanges)));
+  });
+}
+
+async function runPull(link: RepoLink, id: string, replaceChanges: boolean): Promise<PullReply> {
+  const approved = await readApproved(link, id);
+  const { copy, record, blob } = approved;
+  const sharing = sharingInfo(record);
+
+  if (blob === null) {
+    return record.base ? { outcome: "removed", sharing } : { outcome: "not-approved-yet", emptyRepo: copy.empty, sharing };
+  }
+  if (!isNewer(approved)) {
+    const pl = await withStoreRead((store) => productLineIn(store, id));
+    return { outcome: "up-to-date", hasOwnChanges: localHash(pl) !== record.base?.hash, sharing };
+  }
+
+  const incoming = parseSharedFile(await readBlob(copy, blob), id);
+  if (!incoming) throw new SharingError("The approved file is damaged, so nothing was replaced.");
+
+  return withStoreLock(async (store): Promise<PullReply> => {
+    const current = productLineIn(store, id);
+    const links = await readLinks();
+    const latest = linkedRecord(links, id);
+    const replacedChanges = localHash(current) !== latest.base?.hash;
+    if (replacedChanges && !replaceChanges) return { outcome: "confirm", sharing: sharingInfo(latest) };
+    const copyPath = replacedChanges ? await saveCopy(current) : undefined;
+
+    incoming.settings = current.settings ?? incoming.settings;
+    incoming.codePath = current.codePath ?? "";
+    store[id] = incoming;
+    // The store goes first: a base that runs ahead of the content could push old content over the approved one
+    await writeStore(store);
+    latest.seq += 1;
+    latest.revision += 1;
+    latest.base = { blob, hash: localHash(incoming), seq: latest.seq };
+    await writeLinks(links);
+    return {
+      outcome: "pulled",
+      replacedChanges,
+      ...(copyPath ? { copyPath } : {}),
+      productLine: incoming,
+      sharing: sharingInfo(latest),
+    };
+  });
+}
+
+async function saveCopy(pl: ProductLine): Promise<string> {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const copyPath = `${SAVED_COPIES}/${pl.id}-${stamp}.json`;
+  try {
+    await fs.mkdir(path.join(process.cwd(), SAVED_COPIES), { recursive: true });
+    await fs.writeFile(path.join(process.cwd(), copyPath), JSON.stringify(pl, null, 2), { flag: "wx" });
+  } catch {
+    throw new SharingError("The copy of your version could not be saved, so nothing was replaced.");
+  }
+  return copyPath;
+}
