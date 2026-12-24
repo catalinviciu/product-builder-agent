@@ -35,8 +35,11 @@ Read everything through the Product Agent MCP tools (`pa_*`). Never read `store.
 
 1. Read the story with `pa_get_story`, or the solution with `pa_get_entity` for a slice.
 2. For every story in scope, read in full: `acceptanceCriteria`, `context`, `outOfScope`, `dependencies`, `humanVerification` and `analyticsEvents`.
-3. Read the why with `pa_get_context` (`ancestors: true`, `descendantsDepth: 1`, `productLineMeta: true`): the opportunity, the outcomes, the solution's assumptions and the product line's settings.
-4. Check the spec is ready:
+3. Read the why with `pa_get_context` (`ancestors: true`, `descendantsDepth: 2`, `productLineMeta: true`): the opportunity, the outcomes and the solution's assumptions. Read the product line's settings with `pa_get_product_line`. If it returns no settings, use what the prompt gives and treat the rest as not set.
+4. Read the solution's other stories with `pa_get_entity`, at least their titles, `context` and `acceptanceCriteria`. Look for two things:
+   - **Work that belongs to another story.** Leave it to that story, and list it under "What we're not doing".
+   - **Scenarios this build makes out of date.** List them for the builder, with the story's title. Don't change them.
+5. Check the spec is ready:
    - Every story has acceptance criteria.
    - Every dependency exists or is part of this build.
    - The solution's critical assumptions are tested, or the builder has accepted the risk.
@@ -110,6 +113,8 @@ Write a plan that someone who hasn't seen this conversation could build from:
 | Story | Scenario | How |
 |---|---|---|
 
+**Other stories affected:** [scenarios this build makes out of date, or "none"]
+
 **Risks**
 - [the riskiest step, what could break, and how to undo it]
 - [any change to saved data, permissions, or an interface other teams use]
@@ -120,6 +125,7 @@ Write a plan that someone who hasn't seen this conversation could build from:
 Rules for the plan:
 
 - Every acceptance scenario appears in the check table. A step that covers no scenario needs a reason.
+- Put the riskiest part first, with a check that proves it works before the rest is built on it. If that check fails, stop and tell the builder.
 - Follow the patterns already in the code. Say so when you need a new one.
 - With several codebases, give the order to build and release them so nothing breaks in between.
 - If the codebase keeps a story map, include its update as a step (`ProductSkills/story-map-updater/SKILL.md`).
@@ -144,7 +150,9 @@ Present the plan and wait. Start building only after the builder approves it. If
 2. **Scenarios.** Go through every row of the check table. For anything a user sees, use the running product in a browser, with whichever browser tool you have (for example Chrome DevTools or a built-in browser). Do what the scenario says, look at the result, and check the browser console for errors.
    - Use test data. Before a check that would send, delete or publish something real, ask the builder.
    - If a page needs a sign-in, ask the builder to sign in. Never type their password.
-3. **Analytics.** Confirm each event in the spec reaches the platform confirmed in Phase 2, with the right properties.
+3. **Analytics.** Confirm each event in the spec fires at the right moment, with the right properties.
+   - Keep test events out of the real numbers. Use the platform's test project if the builder named one. If not, block sending and check the event in the browser.
+   - If sending was blocked, tell the builder that delivery isn't checked, and list it as something to confirm after release.
 4. **Design.** Review changed screens against the design system confirmed in Phase 2, using its review command or checklist if there is one.
 5. **Rules.** Go back over the rules and skills from Phase 2 and confirm the change follows them.
 
@@ -159,17 +167,21 @@ Fix what fails and check it again. If you couldn't check something, say so. Neve
    | Story | Scenario | Result | How it was checked |
    |---|---|---|---|
 
-   Then list what they should look at themselves, from each story's Human Verification.
+   Then list what they should look at themselves, from each story's Human Verification, and the scenarios in other stories that are now out of date.
 2. When the builder asks for a pull or merge request, open one per codebase, using its template if it has one. Include the final plan and the results table, link the related requests, and say in which order to merge them.
 3. If the repository is public, or people outside the team can read it, leave out private product data: metrics, customer names, evidence and strategy.
-4. If you made the same mistake twice, suggest a rule that would prevent it, and where it belongs: the codebase's instruction file for general rules, a skill for one kind of task.
+4. Once the pull or merge requests are open, mark each story they complete as done: `pa_update_story({ entityId, storyId, patch: { done: true } })`. The app fills in the date.
+   - With several codebases, wait until every request the story needs is open.
+   - Don't mark a story if one of its scenarios failed. Tell the builder which one.
+   - Tell the builder which stories you marked.
+5. If you made the same mistake twice, suggest a rule that would prevent it, and where it belongs: the codebase's instruction file for general rules, a skill for one kind of task.
 
 ---
 
 # STRICT RULES
 
 1. No code changes before the builder approves the plan.
-2. Never change the spec. Never set `done` or `doneAt` on a story, or `commit` or `done` on a solution. Those are the builder's.
+2. Never change the spec. The only thing you write to the tree is `done` on a story, after its pull or merge requests are open. Never change a solution's status.
 3. Never plan or change code you haven't read, or a codebase the builder didn't confirm.
 4. Every acceptance scenario is checked, or reported as not checked.
 5. Never merge or release. The builder or their team does that.
