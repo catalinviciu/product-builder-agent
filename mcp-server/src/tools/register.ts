@@ -77,7 +77,7 @@ export function registerTools(server: McpServer, adapter: StoreAdapter): void {
     "pa_get_product_line",
     {
       title: "Get product line shell",
-      description: "Returns the full product line record EXCLUDING the entity tree (personas, blocks, top-level metadata). Use this when you need the product line's name, personas, or product-line-level blocks but NOT the discovery tree contents.",
+      description: "Returns the full product line record EXCLUDING the entity tree (personas, blocks, settings, top-level metadata). Use this when you need the product line's name, personas, product-line-level blocks or settings (codebase, design system, analytics platform, story map) but NOT the discovery tree contents.",
       inputSchema: { productLineId: z.string() },
     },
     async ({ productLineId }) => ok(await adapter.getProductLine(productLineId))

@@ -16,6 +16,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       status: pl.status,
       personas: pl.personas ?? [],
       codePath: pl.codePath ?? "",
+      settings: pl.settings,
       blocks: pl.blocks ?? [],
       tree: { title: pl.tree.title, description: pl.tree.description, rootChildren: pl.tree.rootChildren },
     };

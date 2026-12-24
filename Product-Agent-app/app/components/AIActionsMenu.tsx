@@ -10,11 +10,11 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import type { Entity, EntityStore, ProductLine } from "@/app/lib/schemas";
-import { cn, buildEntityAnchor, buildOpportunityWriterPrompt, buildSolutionPlanningPrompt, buildSolutionsBrainstormerPrompt, buildAssumptionTesterPrompt, buildPrototypePrompt, buildSolutionSpecLoopPrompt } from "@/app/lib/utils";
+import { cn, buildEntityAnchor, buildOpportunityWriterPrompt, buildSpecToBuildPrompt, buildSolutionsBrainstormerPrompt, buildAssumptionTesterPrompt, buildPrototypePrompt, buildSolutionSpecLoopPrompt } from "@/app/lib/utils";
 import type { SettingsFieldKey } from "@/app/lib/settings-redirect";
 import { useAppStore } from "@/app/lib/store";
 import { runGatedAIAction } from "@/app/lib/ai-action-gate";
-import { getSpecLoopMissing, getSolutionSpecLoopMissing } from "@/app/lib/opportunity-readiness";
+import { getBuildMissing, getSpecLoopMissing, getSolutionSpecLoopMissing } from "@/app/lib/opportunity-readiness";
 import { trackEvent } from "@/app/lib/analytics";
 
 export interface AIAction {
@@ -86,15 +86,18 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
       missingHint: "Fill in the opportunity with \u201cRefine this opportunity\u201d and this solution\u2019s High-Level User Journey.",
       copiedHint: "Paste it in your AI agent with edits allowed, not plan mode. It asks about the codebase and whether to start with a design review or the test loop, then runs on its own.",
     });
+    const buildMissing = getBuildMissing(entity);
     actions.push({
       id: "copy-planning",
       label: "Plan & implement this solution",
-      description: "Full prompt to plan and build this feature — includes opportunity context, solution details, and codebase path",
+      description: "Plan, build and check one slice of this solution\u2019s stories. You pick the slice and approve the plan first",
       icon: Clipboard,
-      getText: () => buildSolutionPlanningPrompt(entities, productLine, entity.id),
+      getText: () => buildSpecToBuildPrompt(productLine, entity.id, { kind: "solution" }),
       requiredSettings: ["codebasePath", "designSystem"] as SettingsFieldKey[],
       actionName: "Plan & Implement (Solution)",
       analyticsAction: "plan-implement",
+      missingContent: buildMissing ? [buildMissing.missing] : [],
+      missingHint: buildMissing?.hint,
     });
     actions.push({
       id: "identify-assumptions",

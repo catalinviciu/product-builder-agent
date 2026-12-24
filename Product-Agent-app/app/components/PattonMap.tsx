@@ -10,7 +10,8 @@ import {
   type StoryMapStep,
   type StoryStepStatus,
 } from "@/app/lib/schemas";
-import { cn, buildPlanImplementIterationPrompt, buildStepAnchor } from "@/app/lib/utils";
+import { cn, buildSpecToBuildPrompt, buildStepAnchor } from "@/app/lib/utils";
+import { runGatedAIAction } from "@/app/lib/ai-action-gate";
 import { analyticsEmitter } from "@/app/lib/analytics-events";
 import { showToast } from "@/components/ui/toast";
 import {
@@ -73,6 +74,7 @@ interface PattonMapProps {
 export function PattonMap({ entityId, stories, backbone: savedBackbone, activePersona, fullScreen = false }: PattonMapProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const openStoryDetail = useAppStore((s) => s.openStoryDetail);
+  const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
   const productLines = useAppStore((s) => s.productLines);
   const currentProductLineId = useAppStore((s) => s.currentProductLineId);
   const productLine = Object.values(productLines).find((pl) => pl.id === currentProductLineId);
@@ -80,15 +82,18 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
   const productLineName = productLine?.name ?? "";
 
   async function handlePlanImplement(row: IterationRow, iterStories: { id: string; title: string }[]) {
-    const text = buildPlanImplementIterationPrompt(
-      entityStore,
-      productLineName,
-      productLine?.id ?? "",
-      entityId,
-      row.label,
-      iterStories,
-    );
-    await navigator.clipboard.writeText(text);
+    if (!productLine) return;
+    const copied = await runGatedAIAction({
+      action: "plan-implement",
+      productLine,
+      requiredSettings: ["codebasePath", "designSystem"],
+      actionName: "Plan & Implement (Story map)",
+      returnEntityId: entityId,
+      scope: "iteration",
+      buildPrompt: () => buildSpecToBuildPrompt(productLine, entityId, { kind: "slice", label: row.label, stories: iterStories }),
+      openSettingsWithRedirect,
+    });
+    if (!copied) return;
     analyticsEmitter.emit("plan_implement_prompt_copied", {
       solution_id: entityId,
       scope: "iteration",
@@ -265,8 +270,8 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
             const rowKey = `${iter.kind}-${iter.label}`;
             const isLastRow = iter.kind === lastIterRow.kind && iter.label === lastIterRow.label;
             const iterStoriesFull = visibleStories
-              .filter((s) => s.iteration.kind === iter.kind && s.iteration.label === iter.label)
-              .map((s) => ({ id: s.id, title: s.title }));
+              .filter((s) => s.iteration.kind === iter.kind && s.iteration.label === iter.label);
+            const unfinished = iterStoriesFull.filter((s) => !s.done);
             const kindBadge = iter.kind === "enh" ? "EN" : iter.kind.toUpperCase();
             return (
               <div key={`row-${rowKey}`} className="contents">
@@ -285,10 +290,10 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                       · {iterStoriesFull.length} {iterStoriesFull.length === 1 ? "story" : "stories"}
                     </span>
                   </span>
-                  {iterStoriesFull.length > 0 && (
+                  {unfinished.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => handlePlanImplement(iter, iterStoriesFull)}
+                      onClick={() => handlePlanImplement(iter, unfinished)}
                       className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                     >
                       Plan & Implement
