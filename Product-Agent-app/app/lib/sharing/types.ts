@@ -5,6 +5,15 @@ import type { RenumberedStory } from "./combine-stories";
 /** Which service hosts the repo. "other" when neither the link nor Git's reply tells. */
 export type RepoHost = "gitlab" | "github" | "other";
 
+/** Who can read a repo: anyone, only people who sign in, or no clear answer. */
+export type RepoAccess = "public" | "private" | "unknown";
+
+export interface CheckReply {
+  access: RepoAccess;
+  /** Short name for the screen, such as "acme/product-context". */
+  repoName: string;
+}
+
 /** What the page knows about a linked product line. Product lines without a repo link have none. */
 export interface SharingInfo {
   /** The link as the person gave it. */

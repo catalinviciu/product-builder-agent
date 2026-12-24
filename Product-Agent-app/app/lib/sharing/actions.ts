@@ -19,11 +19,12 @@ import {
   approvedBlob, approvedHistory, commitFile, listSharedFiles, pushBranch, readBlob,
   readDefaultBranch, readPushedBranch, sharedPath, syncRepo, withCheckedRepo, withRepoLock, writeBlob, type PushedBranch, type RepoCopy,
 } from "./repo-copy";
+import { readAccess } from "./repo-access";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
 import { carryForward, readSentFile, withPulledNumbers, writeCompared, writeSent } from "./sent";
 import { newList, settle, type Settled, type ShownList, type Versions } from "./settle";
 import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
-import type { FindReply, LinkedProductLine, NewerReply, PullReply, PushedBox, PushReply, RepoHost, SharingInfo } from "./types";
+import type { CheckReply, FindReply, LinkedProductLine, NewerReply, PullReply, PushedBox, PushReply, RepoHost, SharingInfo } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
 const ALREADY_HERE = "This product line is already in the app.";
@@ -38,9 +39,11 @@ async function failingWith<T>(prefix: string, fn: () => Promise<T>): Promise<T> 
   }
 }
 
-export async function check(repoUrl: unknown): Promise<Record<string, never>> {
-  await readDefaultBranch(parseRepoUrl(repoUrl));
-  return {};
+/** Proves the person can read the repo, and tells if anyone else can too. */
+export async function check(repoUrl: unknown): Promise<CheckReply> {
+  const link = parseRepoUrl(repoUrl);
+  const branch = await readDefaultBranch(link);
+  return { access: await readAccess(link, branch === null), repoName: link.repoName };
 }
 
 /** Adds a new product line and its link record in one go. */

@@ -36,7 +36,8 @@ function repoDir(name: string): string {
   return path.join(REPOS_DIR, `${name}.git`);
 }
 
-async function probeRepo(): Promise<string> {
+/** An empty repo for commands that only ask questions. */
+export async function probeRepo(): Promise<string> {
   const probe = repoDir("_probe");
   await withLock("repo-probe", () => initBare(probe));
   return probe;

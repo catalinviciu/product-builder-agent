@@ -6,7 +6,8 @@ const PROGRESS_LINE = /\d+% \(|(Enumerating|Counting|Compressing|Writing|Receivi
 
 export interface GitOptions {
   input?: string;
-  env?: Record<string, string>;
+  /** Undefined takes a variable away. */
+  env?: Record<string, string | undefined>;
 }
 
 export interface GitResult {
