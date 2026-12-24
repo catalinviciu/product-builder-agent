@@ -65,6 +65,10 @@ export function startAnalyticsSubscribers(): void {
     trackEvent("ProductLinePulled", props);
   });
 
+  analyticsEmitter.on("ProductLinePullClashed", (props) => {
+    trackEvent("ProductLinePullClashed", props);
+  });
+
   analyticsEmitter.on("Status Change", (props) => {
     trackEvent("Status Change", props);
   });

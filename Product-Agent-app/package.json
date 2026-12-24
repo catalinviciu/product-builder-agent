@@ -7,7 +7,8 @@
     "build": "node ../mcp-server/scripts/ensure-built.mjs && next build",
     "start": "next start",
     "lint": "eslint",
-    "generate:story-map": "npx tsx scripts/generate-story-map.ts"
+    "generate:story-map": "npx tsx scripts/generate-story-map.ts",
+    "check:combine": "npx tsx scripts/check-combine.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
