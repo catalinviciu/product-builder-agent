@@ -43,6 +43,7 @@ You are the coder for the stories below. Build only these. When you finish, anot
 - Use made-up data in a temporary place, never the builder's real data.
 - For a bug fix, write the test first and confirm it fails because of the bug.
 - While you work, run only the tests for the code you're changing. Run all the automatic checks once at the end.
+- Keep tests in proportion. While you work, use a version that takes seconds. Use tests with many random cases only for risky logic that combines or changes saved data, and do one bigger run at the end, only if that logic changed. Save each failing case as its own small test. If one test run would take more than 2 minutes, make it smaller or split it to run in parallel.
 - Never weaken, skip or delete a test to make it pass. Change an existing test only when the spec changes what it checks.
 - Write the least code that meets the criteria. Don't add options, safeguards or clean-up nobody asked for.
 - Don't fix unrelated problems. List them.
@@ -75,6 +76,7 @@ Fix the problems below and nothing else. The acceptance criteria haven't changed
 - Find the cause before you change anything. Fix the cause, not only the example above.
 - If a saved test should have caught this, add or correct it. Confirm it fails without your fix.
 - Try again the scenarios that use the code you changed.
+- Keep tests in proportion. While you work, use a version that takes seconds. Use tests with many random cases only for risky logic that combines or changes saved data, and do one bigger run at the end, only if that logic changed. Save each failing case as its own small test. If one test run would take more than 2 minutes, make it smaller or split it to run in parallel.
 - If you think a finding is wrong, don't change the code. Say which words in the acceptance criteria support you.
 
 Return the cause of each problem, what you changed, which scenarios you tried again, and the output of the automatic checks.
@@ -101,7 +103,7 @@ You are checking a finished change that you didn't write. First try every scenar
 **Folder for screenshots and output:** [path outside the codebase, or one that isn't committed]
 
 **Part 1: scenarios, risky parts first**
-1. Run all the automatic checks once.
+1. Run all the automatic checks once. Keep any test of your own in proportion: use many random cases only for risky logic that combines or changes saved data, and don't repeat a big run that the saved tests already do. If one test run would take more than 2 minutes, make it smaller or split it to run in parallel.
 2. Do what each scenario says in the running product and look at the result. Use a browser for anything a user sees, and check its console for errors. For a scenario with nothing to see, run the code and look at the data it produced.
 3. If a scenario can't be tried by hand, a saved test counts when you've read it and it would fail if the scenario broke.
 4. Confirm each analytics event fires at the right moment with the right properties. Without a test project, block sending and check the event in the browser.
