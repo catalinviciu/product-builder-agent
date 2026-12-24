@@ -7,11 +7,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createGunzip } from 'node:zlib';
 import type { ProductLine } from '../app/lib/schemas';
 
 const PREFIX = 'product-agent-test-';
@@ -47,8 +48,9 @@ export async function openSandbox() {
   const file = (name: string) => path.join(root, 'data', name);
   mkdirSync(file('sharing'), { recursive: true });
 
-  // The computer's own Git settings and sign-ins stay out of it.
-  writeFileSync(path.join(root, 'gitconfig'), '');
+  // The computer's own Git settings and sign-ins stay out of it. These only save time: no clean-up after
+  // each command, and no waiting for the disk.
+  writeFileSync(path.join(root, 'gitconfig'), '[maintenance]\n\tauto = false\n[receive]\n\tautogc = false\n[core]\n\tfsync = none\n');
   Object.assign(process.env, {
     GIT_CONFIG_GLOBAL: path.join(root, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1',
     GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@example.com',
@@ -88,16 +90,21 @@ function openRepo(gitDir: string) {
   const git = (args: string[], input?: string) => execFileSync('git', [`--git-dir=${gitDir}`, ...args], { input, stdio: 'pipe' }).toString().trim();
   mkdirSync(gitDir, { recursive: true });
   git(['init', '--bare', '--quiet', '--initial-branch=main']);
-  git(['config', 'http.receivepack', 'true']);
   const empty = `${gitDir}.empty`;
   cpSync(gitDir, empty, { recursive: true });
   let versions = 0;
+  const commit = (branch: string, id: string, content: string): string => {
+    const size = Buffer.byteLength(content);
+    const parent = existsSync(path.join(gitDir, 'refs', 'heads', 'main')) ? 'from refs/heads/main^0\n' : '';
+    // One Git command for the whole version, because starting Git is slow on Windows
+    git(['fast-import', '--quiet'], `commit refs/heads/${branch}\ncommitter Test <test@example.com> ${++versions} +0000\ndata 8\nApproved\n${parent}M 100644 inline product-agent/${id}.json\ndata ${size}\n${content}\n`);
+    return createHash('sha1').update(`blob ${size}\0${content}`).digest('hex');
+  };
   return {
     /** Starts over with an empty repo. */
     reset() {
       rmSync(gitDir, { recursive: true, force: true, maxRetries: 5 });
       cpSync(empty, gitDir, { recursive: true });
-      versions = 0;
     },
     /** From now on, a push straight to main is refused. Approving still works. */
     protectMain() {
@@ -106,46 +113,39 @@ function openRepo(gitDir: string) {
       writeFileSync(path.join(gitDir, 'hooks', 'pre-receive'), '#!/bin/sh\n! grep -q " refs/heads/main$"\n', { mode: 0o755 });
     },
     /** Approves a version of the file and returns its Git blob id. */
-    approve(id: string, content: string): string {
-      const size = Buffer.byteLength(content);
-      const parent = versions++ ? 'from refs/heads/main^0\n' : '';
-      // One Git command for the whole version, because starting Git is slow on Windows
-      git(['fast-import', '--quiet'], `commit refs/heads/main\ncommitter Test <test@example.com> ${versions} +0000\ndata 8\nApproved\n${parent}M 100644 inline product-agent/${id}.json\ndata ${size}\n${content}\n`);
-      return createHash('sha1').update(`blob ${size}\0${content}`).digest('hex');
-    },
+    approve: (id: string, content: string) => commit('main', id, content),
+    /** Adds a version of the file on a branch of its own, on top of what is approved, the way a push does. */
+    commit,
     branches: () => git(['for-each-ref', '--format=%(refname:short)', 'refs/heads']).split('\n'),
     read: (branch: string, id: string) => git(['show', `${branch}:product-agent/${id}.json`]),
   };
 }
 
-/** Serves the repos in `root` over http, because the app only accepts web and SSH links. */
+/**
+ * Serves the repos in `root` over http, because the app only accepts web and SSH links. It starts Git's own
+ * server programs directly: `git http-backend` does the same, but starts three programs for every request.
+ */
 async function serveRepos(root: string): Promise<http.Server> {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
-    const header = (name: string) => String(req.headers[name] ?? '');
-    const git = spawn('git', ['http-backend'], {
-      env: {
-        ...process.env,
-        GIT_PROJECT_ROOT: root, GIT_HTTP_EXPORT_ALL: '1', GIT_PROTOCOL: header('git-protocol'),
-        PATH_INFO: url.pathname, QUERY_STRING: url.search.slice(1), REQUEST_METHOD: req.method,
-        CONTENT_TYPE: header('content-type'), CONTENT_LENGTH: header('content-length'),
-        HTTP_CONTENT_ENCODING: header('content-encoding'), REMOTE_ADDR: '127.0.0.1',
-      },
-    });
+    const [, repo, action] = /^(\/.+\.git)\/(info\/refs|git-upload-pack|git-receive-pack)$/.exec(url.pathname) ?? [];
+    const listing = action === 'info/refs';
+    const service = listing ? url.searchParams.get('service') : action;
+    if (service !== 'git-upload-pack' && service !== 'git-receive-pack') return void res.writeHead(404).end();
+
+    const protocol = String(req.headers['git-protocol'] ?? '');
+    const git = spawn('git', [
+      service.slice('git-'.length), '--stateless-rpc', ...(listing ? ['--http-backend-info-refs'] : []), path.join(root, repo),
+    ], { env: { ...process.env, GIT_PROTOCOL: protocol } });
     git.stdin.on('error', () => {});
-    req.pipe(git.stdin);
-    const chunks: Buffer[] = [];
-    git.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
-    git.on('close', () => {
-      const reply = Buffer.concat(chunks);
-      const end = reply.indexOf('\r\n\r\n');
-      for (const line of reply.subarray(0, Math.max(end, 0)).toString().split('\r\n').filter(Boolean)) {
-        const [name, value] = line.split(/: (.*)/);
-        if (name === 'Status') res.statusCode = parseInt(value, 10);
-        else res.setHeader(name, value);
-      }
-      res.end(end < 0 ? undefined : reply.subarray(end + 4));
-    });
+    (req.headers['content-encoding'] === 'gzip' ? req.pipe(createGunzip()) : req).pipe(git.stdin);
+    res.setHeader('Content-Type', `application/x-${service}-${listing ? 'advertisement' : 'result'}`);
+    // Only the older protocol starts its list with the name of the service
+    if (listing && !protocol.includes('version=2')) {
+      const line = `# service=${service}\n`;
+      res.write(`${(line.length + 4).toString(16).padStart(4, '0')}${line}0000`);
+    }
+    git.stdout.pipe(res);
   });
   // Any free port, reachable only from this computer
   await new Promise<void>((ready) => server.listen(0, 'localhost', ready));

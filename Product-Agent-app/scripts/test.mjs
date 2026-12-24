@@ -24,7 +24,8 @@ if (tests.length === 0) {
 const checks = [
   ["Types", [command("typescript", "tsc"), "--noEmit"]],
   ["Lint", [command("eslint")]],
-  ["Tests", ["--import", "tsx", "--test", ...tests]],
+  // Most test files start many Git programs, so more files at once would only slow each other down
+  ["Tests", ["--import", "tsx", "--test", "--test-concurrency=4", ...tests]],
 ];
 
 function run([name, args]) {

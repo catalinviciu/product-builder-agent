@@ -48,7 +48,11 @@ export function serializeSharedFile(pl: ProductLine, hash?: string): string {
 
 /** The hash a push left in the file, if any. It isn't part of the product line, so parsing leaves it out. */
 export function pushedHash(content: string): unknown {
-  return JSON.parse(content).pushedContentHash;
+  try {
+    return JSON.parse(content)?.pushedContentHash;
+  } catch {
+    return undefined;
+  }
 }
 
 function canonical(value: unknown): unknown {
