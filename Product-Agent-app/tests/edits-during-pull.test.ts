@@ -192,6 +192,16 @@ test('a save that comes too late for the pull is not counted as part of it', asy
   await assertSaved();
 });
 
+test('the only late edit was already turned down by the server: it is saved after the pull', async () => {
+  await openPage(() => {}, theirTitle);
+  during.afterServer = async () => { setTitle('opp1', 'Late'); await saveEdits(); };
+  await state().pullProductLine('shop');
+  assert.deepEqual(warnings, []);
+  await saveEdits();
+  assert.deepEqual([onServer().entities.opp1.title, onServer().entities.opp2.title], ['Late', 'Theirs']);
+  await assertSaved();
+});
+
 test('an edit made while the page is still saving for the pull reaches the server before the pull', async () => {
   await openPage(() => {}, theirTitle);
   setTitle('opp1', 'First');

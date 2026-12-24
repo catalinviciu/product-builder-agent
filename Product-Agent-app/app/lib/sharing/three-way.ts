@@ -19,31 +19,6 @@ export function same(a: unknown, b: unknown): boolean {
   return a === b || JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 }
 
-/** What tells the items of a list apart: their id, or their content when they have none. */
-function itemKey(item: unknown): string {
-  const id = (item as { id?: unknown } | null)?.id;
-  return typeof id === "string" ? id : JSON.stringify(sorted(item));
-}
-
-/**
- * How many values differ between two versions. An item only one of them has
- * counts once, however much is in it, and so does another order of a list.
- */
-export function countDifferences(a: unknown, b: unknown): number {
-  if (a === b) return 0;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    const [inA, inB] = [a, b].map((list) => new Map(list.map((item) => [itemKey(item), item])));
-    const moved = sameOrder([...inA.keys()], [...inB.keys()]) ? 0 : 1;
-    return moved + countDifferences(Object.fromEntries(inA), Object.fromEntries(inB));
-  }
-  const isObject = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
-  if (!isObject(a) || !isObject(b)) return 1;
-  const [left, right] = [a, b] as Record<string, unknown>[];
-  let count = 0;
-  for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) count += countDifferences(left[key], right[key]);
-  return count;
-}
-
 /** Takes the side that changed. Calls `clash` when both changed it differently, and then keeps theirs. */
 export function pick<T>({ base, mine, theirs }: Three<T>, clash: () => void): T | undefined {
   if (same(mine, theirs) || same(mine, base)) return theirs;

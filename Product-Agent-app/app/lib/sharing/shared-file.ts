@@ -37,8 +37,18 @@ function sharedContent(pl: ProductLine) {
   };
 }
 
-export function serializeSharedFile(pl: ProductLine): string {
-  return JSON.stringify(sharedContent(pl), null, 2) + "\n";
+/**
+ * `hash` is given while there is no approved version yet. It stays in the file
+ * when an approver edits the rest, so a pull can tell which push was approved.
+ */
+export function serializeSharedFile(pl: ProductLine, hash?: string): string {
+  const { schemaVersion, id, ...content } = sharedContent(pl);
+  return JSON.stringify({ schemaVersion, id, pushedContentHash: hash, ...content }, null, 2) + "\n";
+}
+
+/** The hash a push left in the file, if any. It isn't part of the product line, so parsing leaves it out. */
+export function pushedHash(content: string): unknown {
+  return JSON.parse(content).pushedContentHash;
 }
 
 function canonical(value: unknown): unknown {

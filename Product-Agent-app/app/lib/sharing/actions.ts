@@ -15,8 +15,7 @@ import {
   readDefaultBranch, sharedPath, syncRepo, withRepoLock, writeBlob, type RepoCopy,
 } from "./repo-copy";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
-import { localHash, normalizedCopy, parseSharedFile, serializeSharedFile, toProductLine } from "./shared-file";
-import { countDifferences } from "./three-way";
+import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
 import type { FindReply, LinkedProductLine, PullReply, PushReply, RepoHost } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
@@ -164,14 +163,14 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
 
   if (copy.empty) {
     if (!startRepo) return { outcome: "confirm-start", branch: copy.branch, sharing: sharingInfo(record) };
-    return startEmptyRepo(copy, id, pl, hash);
+    return startEmptyRepo(copy, record, pl, hash);
   }
   if (isNewer(approved)) return { outcome: "pull-first", sharing: sharingInfo(record) };
   if (approved.blob !== null && hash === record.base?.hash) {
     return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
   }
 
-  const blob = await writeBlob(copy, serializeSharedFile(pl));
+  const blob = await writeBlob(copy, serializeSharedFile(pl, record.base ? undefined : hash));
   const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
   const branch = newBranchName(record, id);
   const printed = await pushBranch(copy, commit, branch);
@@ -186,9 +185,10 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
 }
 
 /** Puts the first version on the default branch. There is nothing to approve it against yet. */
-async function startEmptyRepo(copy: RepoCopy, id: string, pl: ProductLine, hash: string): Promise<PushReply> {
+async function startEmptyRepo(copy: RepoCopy, record: LinkRecord, pl: ProductLine, hash: string): Promise<PushReply> {
   const { link, branch } = copy;
-  const blob = await writeBlob(copy, serializeSharedFile(pl));
+  const { id } = pl;
+  const blob = await writeBlob(copy, serializeSharedFile(pl, record.base ? undefined : hash));
   const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
   // Noted before the push, so a version that arrives while the answer gets lost is still known as our own
   await updateRecord(id, (r) => {
@@ -267,9 +267,10 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
     return { outcome: "up-to-date", hasOwnChanges: localHash(pl) !== record.base?.hash, sharing };
   }
 
-  const incoming = parseSharedFile(await readBlob(copy, blob), id);
+  const content = await readBlob(copy, blob);
+  const incoming = parseSharedFile(content, id);
   if (!incoming) throw new SharingError("The approved file is damaged, so nothing was replaced.");
-  const start = await readStart(copy, record, id, incoming);
+  const start = await readStart(copy, record, id, pushedHash(content));
 
   return withStoreLock(async (store): Promise<PullReply> => {
     const current = productLineIn(store, id);
@@ -303,23 +304,17 @@ async function runPull(link: RepoLink, id: string): Promise<PullReply> {
   });
 }
 
-/** The version the person started from. Null when it can't be read, which only matters if they changed something. */
-async function readStart(copy: RepoCopy, record: LinkRecord, id: string, approved: ProductLine): Promise<ProductLine | null> {
-  // Without an approved version of its own, the approved one grew out of something sent from here. Git doesn't tell
-  // which, so take the one closest to it. On a tie that's the oldest: from a later one, what the person added since
-  // would look deleted by the approver
-  const blobs = record.base ? [record.base.blob] : new Set(record.sent.map((s) => s.blob));
-  let closest: ProductLine | null = null;
-  let fewest = Infinity;
+/**
+ * The version the person started from. Null when it can't be read, which only matters if they changed something.
+ * `named` is the hash the approved file carries.
+ */
+async function readStart(copy: RepoCopy, record: LinkRecord, id: string, named: unknown): Promise<ProductLine | null> {
+  // Without an approved version of its own, the approved one grew out of something sent from here. When the file
+  // doesn't tell which, take the oldest: from a later one, what the person added since would look deleted
+  const start = record.base ?? record.sent.find((s) => s.hash === named) ?? record.sent[0];
+  if (!start) return null;
   try {
-    for (const blob of blobs) {
-      const version = parseSharedFile(await readBlob(copy, blob), id);
-      // Skipping one could lose work without a warning
-      if (!version) return null;
-      const differences = countDifferences(version, approved);
-      if (differences < fewest) [closest, fewest] = [version, differences];
-    }
-    return closest;
+    return parseSharedFile(await readBlob(copy, start.blob), id);
   } catch (err) {
     console.error("[sharing] start version", err);
     return null;

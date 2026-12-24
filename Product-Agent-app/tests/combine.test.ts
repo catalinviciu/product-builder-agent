@@ -13,7 +13,6 @@ import { activeOutcomeForMetric, createMetric, getMetric, canParentMetric, upser
 import type { ProductLine, Story } from '../app/lib/schemas';
 import { parseSharedFile } from '../app/lib/sharing/shared-file';
 import { brokenLinks, combine } from '../app/lib/sharing/combine';
-import { countDifferences } from '../app/lib/sharing/three-way';
 import { addStep, resolveBackbone, updateActivity, updateStep } from '../app/lib/story-backbone';
 import { add, attach, deleteItem, deleteMetric, deletePersona, item, moveMetric, sample, story, text, type Edit } from './product-line';
 
@@ -252,23 +251,6 @@ check('a deleted story clashes with moving it, not with renaming its step', () =
 
 check('deleting a persona does not clash with deleting an item that had it', () => {
   combined((p) => deletePersona(p, 'p1'), (p) => deleteItem(p, 'opp1'));
-});
-
-// ── How far apart two versions are ────────────────────────────────────────
-
-check('differences are counted value by value, and an item only one version has counts once', () => {
-  const count = (edit: Edit) => {
-    const [a, b] = [sample(), edited(sample(), edit)];
-    assert.equal(countDifferences(a, b), countDifferences(b, a));
-    return countDifferences(a, b);
-  };
-  assert.equal(count(() => {}), 0);
-  assert.equal(count((p) => { p.entities.opp1.title = 'X'; p.entities.opp1.description = 'Y'; }), 2);
-  assert.equal(count((p) => { p.entities.opp1.blocks.shift(); }), 1, 'a removed block does not make the next ones differ');
-  assert.equal(count((p) => { p.entities.opp1.blocks.reverse(); }), 1);
-  assert.equal(count((p) => { p.entities.sol1.stories![0].context = undefined; }), 1);
-  // The item, and its place in the list of its parent
-  assert.equal(count((p) => add(p, item('new', 'solution', 'N', 'opp1'))), 2);
 });
 
 // ── Outcomes under a Business Outcome without a metric ────────────────────
