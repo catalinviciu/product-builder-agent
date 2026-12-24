@@ -4,7 +4,7 @@ description: Writes clear, concise prose free of AI tells. Use before producing 
 license: MIT
 metadata:
   author: Cata Viciu
-  version: 1.0.0
+  version: 1.1.0
   category: writing
   tags: [writing, editing, clarity, communication, ai-tells, product-management]
 ---
@@ -13,9 +13,12 @@ metadata:
 
 Goal: clear, concise prose, free of Claude talk.
 
-Required for every document and every chat reply, one-liners included. No exemptions.
+The rules apply to everything you write. How much checking you do depends on what it is:
 
-## Workflow
+- **Documents and tree text** (anything saved, sent or published): follow the full workflow below.
+- **Chat replies:** follow the rules as you write and reread once before sending. No separate passes.
+
+## Workflow for documents and tree text
 
 1. Read `references/clear-writing-rules.md` and `references/claude-talk.md`.
 2. Write version 1.
@@ -30,4 +33,4 @@ Required for every document and every chat reply, one-liners included. No exempt
 6. Fix everything the three passes named, then present.
 7. On pushback, run passes 3 to 5 again and present again.
 
-Never present version 1 unevaluated. A pass with nothing named is a pass you skipped. A shorter draft that still repeats itself failed the cutting pass, so word count proves nothing on its own.
+Never present version 1 unevaluated. If a pass finds nothing wrong, leave the text alone. Don't invent problems or rewrite sentences that already work. A shorter draft that still repeats itself failed the cutting pass, so word count proves nothing on its own.
