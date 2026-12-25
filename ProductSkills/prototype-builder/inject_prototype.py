@@ -28,6 +28,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from store_file import read_store, write_store  # noqa: E402
+
 STORE_PATH = Path("Product-Agent-app/data/store.json")
 APP_PATH = Path("Product-Agent-app")
 
@@ -103,8 +106,7 @@ def main():
         print(f"Error: {STORE_PATH} not found")
         sys.exit(1)
 
-    with open(STORE_PATH, "r", encoding="utf-8") as f:
-        store = json.load(f)
+    store = read_store(STORE_PATH)
 
     pl = store.get(pl_id)
     if not pl:
@@ -152,8 +154,7 @@ def main():
         action = "Added"
 
     # Write store back
-    with open(STORE_PATH, "w", encoding="utf-8") as f:
-        json.dump(store, f, indent=2, ensure_ascii=False)
+    write_store(STORE_PATH, store)
 
     print(f"{action} Prototype block on entity '{entity.get('title', entity_id)[:60]}'")
     print(f"Prototype available at: http://localhost:3000/prototypes/{pl_slug}/{filename}")

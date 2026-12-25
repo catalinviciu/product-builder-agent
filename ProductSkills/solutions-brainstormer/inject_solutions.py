@@ -35,6 +35,9 @@ import uuid
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from store_file import read_store, write_store  # noqa: E402
+
 STORE_PATH = Path("Product-Agent-app/data/store.json")
 
 LIMITS = {
@@ -132,8 +135,7 @@ def main():
         print(f"Error: {STORE_PATH} not found")
         sys.exit(1)
 
-    with open(STORE_PATH, "r", encoding="utf-8") as f:
-        store = json.load(f)
+    store = read_store(STORE_PATH)
 
     pl = store.get(pl_id)
     if not pl:
@@ -154,8 +156,7 @@ def main():
         entities_added.append(entity)
 
     # Write back
-    with open(STORE_PATH, "w", encoding="utf-8") as f:
-        json.dump(store, f, indent=2, ensure_ascii=False)
+    write_store(STORE_PATH, store)
 
     # Report
     print(f"Injected {len(entities_added)} solutions under opportunity '{opp['title'][:60]}...'")
