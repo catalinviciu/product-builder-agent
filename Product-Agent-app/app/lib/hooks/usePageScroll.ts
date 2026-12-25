@@ -24,6 +24,7 @@ export function usePageScroll() {
   const productLineId = useAppStore((s) => s.currentProductLineId);
   const last = useRef({ entityId, productLineId });
   const places = useRef<Record<string, number>>({});
+  const top = useRef(0);
 
   useLayoutEffect(() => {
     const from = last.current;
@@ -31,11 +32,16 @@ export function usePageScroll() {
     last.current = { entityId, productLineId };
     if (from.productLineId !== productLineId) places.current = {};
     const page = pageRef.current;
-    if (page) page.scrollTop = isAbove(entityId, from.entityId) ? places.current[entityId ?? OVERVIEW] ?? 0 : 0;
+    const target = isAbove(entityId, from.entityId) ? places.current[entityId ?? OVERVIEW] ?? 0 : 0;
+    // Touching the scroll position makes the browser lay out the page right away, so only when it has to move
+    if (!page || target === top.current || useAppStore.getState().viewMode === "metric-tree") return;
+    page.scrollTop = target;
   }, [entityId, productLineId]);
 
   const onScroll = useCallback(() => {
-    if (pageRef.current) places.current[last.current.entityId ?? OVERVIEW] = pageRef.current.scrollTop;
+    if (!pageRef.current) return;
+    top.current = pageRef.current.scrollTop;
+    places.current[last.current.entityId ?? OVERVIEW] = top.current;
   }, []);
 
   return { pageRef, onScroll };
