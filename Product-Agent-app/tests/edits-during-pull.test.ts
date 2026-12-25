@@ -3,6 +3,7 @@
  * straight to the app's server code, and the test decides what happens in between.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, test } from 'node:test';
 // Before any app code, so nothing touches the app's own data
 import { openSandbox, type Sandbox } from './sandbox';
@@ -22,7 +23,7 @@ const events: object[] = [];
 
 const nothing = async () => {};
 /** What happens while the pull runs: before the server combines, after it, and before a save's reply arrives. */
-let during = { beforeServer: nothing, afterServer: nothing, saveReply: nothing };
+let during = { beforeServer: nothing, afterServer: nothing, saveReply: nothing, recountReply: nothing };
 
 let box: Sandbox;
 let page: typeof import('../app/lib/store');
@@ -40,7 +41,9 @@ before(async () => {
     if (input === '/api/store') return route.GET();
     if (input === '/api/sharing/recount') {
       const { productLineId, shown: listed } = JSON.parse(String(init?.body));
-      return Response.json({ ok: true, data: await box.recount(productLineId, listed) });
+      const data = await box.recount(productLineId, listed);
+      await during.recountReply();
+      return Response.json({ ok: true, data });
     }
     await during.beforeServer();
     const { shown: list, confirmed } = JSON.parse(String(init?.body));
@@ -57,7 +60,7 @@ after(() => { globalThis.fetch = realFetch; return box?.close(); });
 beforeEach(() => {
   warnings.length = 0;
   events.length = 0;
-  during = { beforeServer: nothing, afterServer: nothing, saveReply: nothing };
+  during = { beforeServer: nothing, afterServer: nothing, saveReply: nothing, recountReply: nothing };
 });
 
 const state = () => page.useAppStore.getState();
@@ -370,6 +373,45 @@ test('a finish that brings a new list asks for the new prompt first', async () =
   assert.deepEqual([promptCopied, clashes[0].theirs], [false, 'Newest']);
 });
 
+async function until(isDone: () => boolean) {
+  for (let tries = 0; !isDone(); tries++) {
+    assert(tries < 500, 'it took too long');
+    await new Promise((next) => setTimeout(next, 10));
+  }
+}
+
+test('when the page reloads twice, the last count is the one that stays', () => withStorage(async (reload) => {
+  const two = (who: string): Edit => (pl) => { for (const id of ['opp1', 'sol1']) pl.entities[id].title = who; };
+  await openPage(two('Mine'), two('Theirs'));
+  await state().pullProductLine('shop');
+  const settle = (id: string) => { const pl = onServer(); pl.entities[id].title = 'Both'; box.writeStore(pl); };
+  const waiting: (() => void)[] = [];
+  during.recountReply = () => new Promise<void>((answer) => waiting.push(answer));
+  settle('opp1');
+  await reload();
+  await until(() => waiting.length === 1);
+  settle('sol1');
+  await reload();
+  await until(() => waiting.length === 2);
+  const settled = () => state().clashLists.shop.clashes.filter((c) => c.isSettled).length;
+  waiting[0]();
+  await new Promise((next) => setTimeout(next, 50));
+  waiting[1]();
+  await until(() => settled() === 2);
+  during.recountReply = nothing;
+  await state().finishPull('shop');
+}));
+
+test('counting again changes nothing, and doesn\'t ask the repo', async () => {
+  await openPage(describe('Mine'), describe('Theirs'));
+  await state().pullProductLine('shop');
+  const list = state().clashLists.shop;
+  const before = [box.storeText(), readFileSync(box.file('sharing/links.json'), 'utf-8')];
+  assert.equal((await box.recount('shop', list)).clashes.length, 1);
+  await assert.rejects(box.recount('shop', { ...list, blob: '1'.repeat(40) }), /not allowed/);
+  assert.deepEqual([box.storeText(), readFileSync(box.file('sharing/links.json'), 'utf-8')], before);
+});
+
 test('after a reload, clashes a coding agent settled meanwhile are not counted', () => withStorage(async (reload) => {
   const three = (who: string): Edit => (pl) => { for (const id of ['opp1', 'sol1', 'sol2']) pl.entities[id].title = who; };
   await openPage(three('Mine'), three('Theirs'));
@@ -381,7 +423,7 @@ test('after a reload, clashes a coding agent settled meanwhile are not counted',
   box.writeStore(pl);
   await reload();
   const settled = () => Object.fromEntries(state().clashLists.shop.clashes.map((c) => [c.place.id, [!!c.isSettled, !!c.isGone, c.mine]]));
-  while (!settled().opp1[0]) await new Promise((next) => setTimeout(next, 10));
+  await until(() => settled().opp1[0]);
   assert.deepEqual(settled(), { opp1: [true, false, 'Both'], sol1: [true, true, 'Mine'], sol2: [false, false, 'Mine'] });
   assert.equal(state().clashLists.shop.promptCopied, true);
   await state().finishPull('shop');

@@ -162,6 +162,7 @@ test('SSH link: an address that is only for SSH leads to the website', () => {
     ['ssh://git@altssh.gitlab.com:443/acme/shop.git', 'https://gitlab.com/acme/shop'],
     ['git@altssh.bitbucket.org:acme/shop.git', 'https://bitbucket.org/acme/shop'],
     ['git@git.acme.com:acme/shop.git', 'https://git.acme.com/acme/shop'],
+    ['git@constructor:acme/shop.git', 'https://constructor/acme/shop'],
   ];
   for (const [url, webUrl] of links) assert.deepEqual([parseRepoUrl(url).webUrl, parseRepoUrl(url).url], [webUrl, url]);
 });
@@ -171,7 +172,7 @@ test('SSH link: a sign-in question on a website where public repos are open mean
   const proxy = await serve((_, res) => askSignIn(res));
   const settings = `[http]\n\tproxy = ${proxy}\n`;
   const on = (host: string) => ({ ...parseRepoUrl(`git@${host}:acme/shop.git`), webUrl: `http://${host}/acme/shop` });
-  for (const host of ['github.com', 'bitbucket.org', 'codeberg.org']) {
-    assert.equal(await having(settings, {}, () => readAccess(on(host), false)), 'private', host);
+  for (const [host, access] of [['github.com', 'private'], ['bitbucket.org', 'private'], ['codeberg.org', 'unknown']]) {
+    assert.equal(await having(settings, {}, () => readAccess(on(host), false)), access, host);
   }
 });

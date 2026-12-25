@@ -526,13 +526,19 @@ function changeClashBox(id: string, change: Partial<ClashBoxState>) {
   if (box) setClashBox(id, { ...box, ...change });
 }
 
+/** How often each box was counted again, so only the last answer is used. */
+const recounts = new Map<string, number>();
+
 /** Counts again which clashes are settled. A coding agent settles them outside the page, so nothing here tells. */
 async function recountClashes(id: string) {
+  const asked = useAppStore.getState().clashLists[id];
+  if (!asked) return;
+  const turn = (recounts.get(id) ?? 0) + 1;
+  recounts.set(id, turn);
+  const reply = await recountInRepo(id, asked);
   const box = useAppStore.getState().clashLists[id];
-  if (!box) return;
-  const reply = await recountInRepo(id, box);
   // Without an answer the box stays as it is. The next Pull counts too.
-  if (!reply.ok || useAppStore.getState().clashLists[id] !== box) return;
+  if (!reply.ok || recounts.get(id) !== turn || box?.clashes !== asked.clashes) return;
   const now = new Map(reply.data.clashes.map((clash) => [clash.key, clash]));
   const clashes = box.clashes.map(({ isSettled: _was, isGone: _gone, ...clash }) => {
     const found = now.get(clash.key);

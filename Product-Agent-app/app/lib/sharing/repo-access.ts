@@ -12,8 +12,11 @@ import type { RepoAccess } from "./types";
 
 const API_LIMIT_MS = 10_000;
 
-/** Every public repo here can be read on its web address, so a sign-in question there means private. */
-const OPEN_WEBSITES = new Set(["github.com", "bitbucket.org", "codeberg.org"]);
+/**
+ * Every public repo here can be read on its web address, so a sign-in question there means private. Codeberg isn't
+ * one of them: a repo of a "limited" owner asks for a sign-in, and anyone with an account can read it.
+ */
+const OPEN_WEBSITES = new Set(["github.com", "bitbucket.org"]);
 
 /** How the computer reaches the internet. Everything else in Git's settings can hold a sign-in, so it stays out. */
 const CONNECTION_SETTINGS = new Set([

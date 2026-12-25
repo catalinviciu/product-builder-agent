@@ -119,9 +119,9 @@ async function syncCopy(link: RepoLink, suffix: string): Promise<RepoCopy> {
   }
 }
 
-/** The hidden copy as the last push or pull left it, without asking the repo. Call inside withRepoLock. */
+/** The hidden copy as the last push or pull left it. Git can't ask the repo for what is missing in it. Call inside withRepoLock. */
 export function localCopy(link: RepoLink): RepoCopy {
-  return { link, gitDir: repoDir(copyName(link)), branch: "", empty: false, env: {} };
+  return { link, gitDir: repoDir(copyName(link)), branch: "", empty: false, env: { GIT_ALLOW_PROTOCOL: "none" } };
 }
 
 function git(copy: RepoCopy, args: string[], options: GitOptions = {}) {

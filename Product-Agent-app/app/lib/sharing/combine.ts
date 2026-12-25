@@ -505,7 +505,7 @@ function combineOnce(
           add({
             place: { kind: "metric", id: m.id, part: date, field: deletedBy ? "value-deleted" : "value" },
             text: words.both(
-              `recorded different values for the metric "${m.name}" on ${date}`, `changed or deleted the value of the metric "${m.name}" on ${date}`,
+              `recorded different values for the metric "${m.name}" on ${date}`, `added, changed or deleted the value of the metric "${m.name}" on ${date}`,
             ),
             where: `${metricWhere(m)}, value on ${date}`,
             ...values,
