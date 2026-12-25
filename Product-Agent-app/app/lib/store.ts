@@ -1575,7 +1575,16 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       const pl = draft.productLines[draft.currentProductLineId];
       if (!pl) return;
       const persona = (pl.personas ?? []).find((p) => p.id === id);
-      if (persona) Object.assign(persona, updates);
+      if (!persona) return;
+      const before = persona.name;
+      Object.assign(persona, updates);
+      // Stories and story map steps name their persona, so a new name goes to them too
+      if (persona.name === before || pl.personas?.some((p) => p.name === before)) return;
+      for (const { stories, backbone } of Object.values(pl.entities)) {
+        for (const item of [...(stories ?? []), ...(backbone ?? []).flatMap((a) => a.steps)]) {
+          if (item.persona === before) item.persona = persona.name;
+        }
+      }
     }),
 
   deletePersona: (id) =>

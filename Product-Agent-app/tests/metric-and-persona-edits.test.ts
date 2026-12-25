@@ -63,3 +63,15 @@ test('the main persona is not a secondary one as well', () => {
   assignPersona('opp2', 'p-b');
   assert.deepEqual([now().entities.opp2.personaId, now().entities.opp2.secondaryPersonaIds], ['p-b', ['p-c']]);
 });
+
+test('a renamed persona keeps its stories and story map steps', () => {
+  const [id, solution] = Object.entries(pl.entities).find(([, e]) => (e.stories?.length ?? 0) > 1)!;
+  solution.backbone = [{ id: 'activity-9', name: 'Pay', steps: [{ id: 'step-9', name: 'Pay by card', status: 'manual', persona: 'Shopper' }] }];
+  solution.stories![0].persona = 'Courier';
+  show();
+  page.useAppStore.getState().updatePersona('p1', { name: 'Buyer' });
+  const after = now().entities[id];
+  assert.equal(after.stories![0].persona, 'Courier');
+  assert.ok(after.stories!.slice(1).every((s) => s.persona === 'Buyer'));
+  assert.equal(after.backbone![0].steps[0].persona, 'Buyer');
+});
