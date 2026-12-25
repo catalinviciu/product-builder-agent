@@ -474,7 +474,7 @@ export function StoryDetailSlideOver() {
               </div>
 
               {/* Story id */}
-              <span className="text-[10px] font-mono text-muted-foreground/70 tracking-wide">
+              <span className="text-[10px] font-mono text-muted-foreground tracking-wide">
                 {story.id}
               </span>
 
@@ -580,7 +580,7 @@ export function StoryDetailSlideOver() {
                 {story.acceptanceCriteria ? (
                   <AcceptanceCriteria content={story.acceptanceCriteria} />
                 ) : (
-                  <div className="text-[12px] text-muted-foreground/70 italic px-3 py-2.5 border border-dashed border-border-default rounded-md bg-surface-1">
+                  <div className="text-[12px] text-muted-foreground italic px-3 py-2.5 border border-dashed border-border-default rounded-md bg-surface-1">
                     No acceptance criteria yet
                   </div>
                 )}

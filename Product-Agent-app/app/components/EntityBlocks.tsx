@@ -36,7 +36,7 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
       {onCopyAnchor && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <button onClick={handleCopy} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground/60 hover:text-foreground transition-colors">
+            <button onClick={handleCopy} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-foreground transition-colors">
               {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
             </button>
           </TooltipTrigger>
@@ -45,7 +45,7 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
       )}
       <Tooltip>
         <TooltipTrigger asChild>
-          <button onClick={onEdit} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground/60 hover:text-foreground transition-colors">
+          <button onClick={onEdit} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-foreground transition-colors">
             <Pencil size={12} />
           </button>
         </TooltipTrigger>
@@ -57,12 +57,12 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
             <button onClick={onDelete} className="cursor-pointer p-1.5 rounded-md bg-destructive-surface hover:bg-destructive-surface-hover text-destructive transition-colors text-[10px] font-medium px-2">
               Delete
             </button>
-            <button onClick={() => setConfirmDelete(false)} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground/60 transition-colors text-[10px] px-2">
+            <button onClick={() => setConfirmDelete(false)} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground transition-colors text-[10px] px-2">
               Cancel
             </button>
           </div>
         ) : (
-          <button onClick={() => setConfirmDelete(true)} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground/60 hover:text-destructive transition-colors">
+          <button onClick={() => setConfirmDelete(true)} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-destructive transition-colors">
             <Trash2 size={12} />
           </button>
         )
@@ -98,7 +98,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
           <div className={cn("text-right text-[10px]",
             label.length >= labelMaxLength        ? "text-destructive" :
             label.length >= labelMaxLength * 0.85 ? "text-warning" :
-            "text-muted-foreground/40"
+            "text-muted-foreground"
           )}>
             {label.length}/{labelMaxLength}
           </div>
@@ -108,7 +108,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
         <MarkdownToolbar textareaRef={contentRef} draft={content} setDraft={setContent} showPreview={showPreview} setShowPreview={setShowPreview} />
         {showPreview ? (
           <div className="bg-surface-hover border border-border-strong rounded-lg px-3 py-2 min-h-[8rem] max-h-[24rem] overflow-y-auto">
-            {content ? <MarkdownBlock content={content} /> : <span className="text-muted-foreground/40 italic text-sm">Nothing to preview</span>}
+            {content ? <MarkdownBlock content={content} /> : <span className="text-muted-foreground italic text-sm">Nothing to preview</span>}
           </div>
         ) : (
           <textarea ref={contentRef} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Content (markdown)"
@@ -119,7 +119,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
           <div className={cn("text-right text-[10px]",
             content.length >= contentMaxLength        ? "text-destructive" :
             content.length >= contentMaxLength * 0.85 ? "text-warning" :
-            "text-muted-foreground/40"
+            "text-muted-foreground"
           )}>
             {content.length}/{contentMaxLength}
           </div>
@@ -148,10 +148,10 @@ export function PillsBlockEditor({ block, onSave, onCancel }: { block: PillsBloc
             className="bg-surface-hover border border-border-strong rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none w-28" />
           <input value={item.value} onChange={(e) => updateItem(i, "value", e.target.value)} placeholder="Value"
             className="bg-surface-hover border border-border-strong rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none flex-1" />
-          <button onClick={() => setItems(items.filter((_, j) => j !== i))} className="cursor-pointer p-1 text-muted-foreground/40 hover:text-destructive"><X size={14} /></button>
+          <button onClick={() => setItems(items.filter((_, j) => j !== i))} className="cursor-pointer p-1 text-muted-foreground hover:text-destructive"><X size={14} /></button>
         </div>
       ))}
-      <button onClick={() => setItems([...items, { label: "", value: "" }])} className="cursor-pointer text-xs text-muted-foreground/60 hover:text-foreground flex items-center gap-1"><Plus size={12} /> Add item</button>
+      <button onClick={() => setItems([...items, { label: "", value: "" }])} className="cursor-pointer text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Plus size={12} /> Add item</button>
       <div className="flex gap-2">
         <button onClick={() => onSave({ items })} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
         <button onClick={onCancel} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
@@ -219,7 +219,7 @@ export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAncho
             <Quote size={14} className="text-muted-foreground/40 shrink-0 mt-0.5" />
             <div>
               <p>{block.content}</p>
-              {block.attribution && <cite className="text-xs text-muted-foreground/70 not-italic block mt-1.5 font-medium">&mdash; {block.attribution}</cite>}
+              {block.attribution && <cite className="text-xs text-muted-foreground not-italic block mt-1.5 font-medium">&mdash; {block.attribution}</cite>}
             </div>
           </div>
         </blockquote>
@@ -259,7 +259,7 @@ export function AddBlockButton({ idPrefix, onAddBlock }: { idPrefix: string; onA
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors w-full justify-center"
+        className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors w-full justify-center"
       >
         <Plus size={14} /> Add block
       </button>

@@ -46,7 +46,7 @@ function ProductLineSelector() {
         )}
       >
         <div className="flex flex-col gap-0.5 min-w-0">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex items-center gap-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
             Product Line
             {current?.status && (
               <span className={cn("w-1.5 h-1.5 rounded-full", PRODUCT_LINE_STATUS_META[current.status].dotColor)} />
@@ -88,7 +88,7 @@ function ProductLineSelector() {
                       {PRODUCT_LINE_STATUS_META[pl.status].label}
                     </span>
                   </span>
-                  <span className="text-[11px] text-muted-foreground/50">{pl.description}</span>
+                  <span className="text-[11px] text-muted-foreground">{pl.description}</span>
                 </button>
                 <div className="flex items-center gap-1 shrink-0">
                   {isActive && <Check size={14} className="text-emerald-600 dark:text-emerald-400" />}
@@ -98,13 +98,13 @@ function ProductLineSelector() {
           })}
           <button
             onClick={() => { setForm("new"); setOpen(false); }}
-            className="cursor-pointer flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover transition-colors border-t border-border-subtle"
+            className="cursor-pointer flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors border-t border-border-subtle"
           >
             <Plus size={13} /> New product line
           </button>
           <button
             onClick={() => { setForm("open"); setOpen(false); }}
-            className="cursor-pointer flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus transition-colors"
+            className="cursor-pointer flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus transition-colors"
           >
             <FolderDown size={13} /> Open shared product line
           </button>
@@ -159,7 +159,7 @@ export function SectionNav() {
               size={13}
               className={cn(
                 "shrink-0 mt-0.5 transition-colors",
-                isExpanded ? levelMeta.accentColor : "text-muted-foreground/60"
+                isExpanded ? levelMeta.accentColor : "text-muted-foreground"
               )}
             />
           )}

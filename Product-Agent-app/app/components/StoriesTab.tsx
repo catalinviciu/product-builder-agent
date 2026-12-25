@@ -117,7 +117,7 @@ export function StoriesTab({ entity }: StoriesTabProps) {
         </button>
 
         {/* Hint */}
-        <div className="text-xs text-muted-foreground/70">
+        <div className="text-xs text-muted-foreground">
           Copies the slicer prompt to your clipboard. Paste it into Claude Code and refresh when they&apos;re done.
         </div>
       </div>

@@ -37,7 +37,7 @@ function PLSelectorDropdown() {
         )}
       >
         <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex items-center gap-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
             Active product line
             {current?.status && (
               <span className={cn("w-1.5 h-1.5 rounded-full", PRODUCT_LINE_STATUS_META[current.status].dotColor)} />
@@ -78,7 +78,7 @@ function PLSelectorDropdown() {
                     </span>
                   </span>
                   {pl.description && (
-                    <span className="text-[11px] text-muted-foreground/50 truncate">{pl.description}</span>
+                    <span className="text-[11px] text-muted-foreground truncate">{pl.description}</span>
                   )}
                 </div>
                 {isActive && <Check size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />}
@@ -192,7 +192,7 @@ function AppearanceTab() {
               <span className={cn("text-sm font-medium", isSelected ? "text-foreground" : "text-muted-foreground")}>
                 {label}
               </span>
-              <span className="text-xs text-muted-foreground/70">{description}</span>
+              <span className="text-xs text-muted-foreground">{description}</span>
             </div>
             {isSelected && (
               <Check size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -242,7 +242,7 @@ export function SettingsView() {
       {/* ── Left sub-nav ── */}
       <div className="shrink-0 md:w-52 border-b md:border-b-0 md:border-r border-border-subtle bg-surface-1 flex flex-col">
         <div className="px-4 py-3 border-b border-border-subtle">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Settings
           </span>
         </div>

@@ -71,15 +71,15 @@ export function MetricCard({ metric, entityLevel, entityId }: {
     <div className="p-3 rounded-xl bg-surface-2 border border-border-default">
       {/* Header: metric name + frequency badge */}
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">{metric.name}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{metric.name}</span>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface-3 text-muted-foreground/60 font-medium">
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface-3 text-muted-foreground font-medium">
             {METRIC_FREQUENCY_LABELS[metric.frequency]}
           </span>
           <button
             onClick={() => setEditing(true)}
             title="Metric settings"
-            className="cursor-pointer p-1 rounded-md text-muted-foreground/40 hover:text-foreground hover:bg-surface-hover transition-colors"
+            className="cursor-pointer p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
           >
             <Pencil size={11} />
           </button>
@@ -99,7 +99,7 @@ export function MetricCard({ metric, entityLevel, entityId }: {
                 </span>
                 <TrendIndicator dataSeries={series} />
               </div>
-              <span className="text-[10px] text-muted-foreground/60 mt-1">
+              <span className="text-[10px] text-muted-foreground mt-1">
                 Current{lastRecordedDate ? ` · ${formatShortDate(lastRecordedDate)}` : ""}
               </span>
             </div>
@@ -111,14 +111,14 @@ export function MetricCard({ metric, entityLevel, entityId }: {
             <div className="flex items-center gap-2 min-w-0">
               <div className="flex flex-col">
                 <span className="text-lg font-semibold text-foreground/35 leading-none">{startLabel}</span>
-                <span className="text-[10px] text-muted-foreground/60 mt-0.5">
+                <span className="text-[10px] text-muted-foreground mt-0.5">
                   Start{metric.startDate ? ` · ${formatShortDate(metric.startDate)}` : ""}
                 </span>
               </div>
-              <span className="text-muted-foreground/30 text-sm">→</span>
+              <span className="text-muted-foreground text-sm">→</span>
               <div className="flex flex-col">
                 <span className="text-lg font-semibold text-foreground/35 leading-none">{targetLabel}</span>
-                <span className="text-[10px] text-muted-foreground/60 mt-0.5">
+                <span className="text-[10px] text-muted-foreground mt-0.5">
                   Target{metric.endDate ? ` · ${formatShortDate(metric.endDate)}` : (metric.legacyTimeframe ? ` · ${metric.legacyTimeframe}` : "")}
                 </span>
               </div>
@@ -134,7 +134,7 @@ export function MetricCard({ metric, entityLevel, entityId }: {
           {!recording && (
             <button
               onClick={() => setRecording(true)}
-              className="cursor-pointer inline-flex items-center gap-1 text-[11px] text-muted-foreground/50 hover:text-foreground transition-colors pt-2.5"
+              className="cursor-pointer inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors pt-2.5"
             >
               <Plus size={12} /> Record
             </button>

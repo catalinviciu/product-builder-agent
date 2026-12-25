@@ -69,17 +69,17 @@ export function MetricRecordForm({
       <div className={cn("pt-3 border-t border-border-subtle mt-3 flex flex-col gap-2", className)}>
         <div className="flex flex-wrap items-end gap-2">
           <div className="flex flex-col gap-1 flex-1 min-w-[140px]">
-            <label className="text-[10px] text-muted-foreground/50 uppercase tracking-wide">Period</label>
+            <label className="text-[10px] text-muted-foreground uppercase tracking-wide">Period</label>
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
                 <button className="cursor-pointer bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-border-focus transition-colors text-left flex items-center gap-2">
-                  <CalendarDays size={14} className="text-muted-foreground/50 shrink-0" />
+                  <CalendarDays size={14} className="text-muted-foreground shrink-0" />
                   {formatPeriodTrigger(date, frequency)}
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
                 <div className="px-3 pt-3 pb-1">
-                  <span className="text-[11px] text-muted-foreground/60 font-medium">{CALENDAR_HEADER[frequency]}</span>
+                  <span className="text-[11px] text-muted-foreground font-medium">{CALENDAR_HEADER[frequency]}</span>
                 </div>
                 <Calendar
                   mode="single"
@@ -91,13 +91,13 @@ export function MetricRecordForm({
                   modifiersClassNames={{ recorded: "metric-calendar-recorded" }}
                 />
                 <div className="px-3 pb-3 pt-1 border-t border-border-subtle">
-                  <span className="text-[10px] text-muted-foreground/50">{formatPeriodHint(date, frequency)}</span>
+                  <span className="text-[10px] text-muted-foreground">{formatPeriodHint(date, frequency)}</span>
                 </div>
               </PopoverContent>
             </Popover>
           </div>
           <div className="flex flex-col gap-1 flex-1 min-w-[100px]">
-            <label className="text-[10px] text-muted-foreground/50 uppercase tracking-wide">Value</label>
+            <label className="text-[10px] text-muted-foreground uppercase tracking-wide">Value</label>
             <input
               type="number"
               value={valueStr}

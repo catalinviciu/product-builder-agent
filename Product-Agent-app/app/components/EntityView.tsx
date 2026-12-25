@@ -109,7 +109,7 @@ function ChildrenGrid({ entity }: { entity: Entity }) {
       {!showAddForm ? (
         <button
           onClick={() => setShowAddForm(true)}
-          className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/50 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
+          className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
         >
           <Plus size={14} /> Add {LEVEL_META[childLevel].label}
         </button>
@@ -249,7 +249,7 @@ function RootView() {
                 {!showAddForm ? (
                   <button
                     onClick={() => setShowAddForm(true)}
-                    className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/50 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
+                    className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
                   >
                     <Plus size={14} /> Add Business Outcome
                   </button>
@@ -288,7 +288,7 @@ function RootView() {
             {!showAddForm ? (
               <button
                 onClick={() => setShowAddForm(true)}
-                className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/50 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
+                className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
               >
                 <Plus size={14} /> Add Business Outcome
               </button>
@@ -397,7 +397,7 @@ export function EntityView() {
               <button
                 onClick={() => setConfirmDeleteEntity(true)}
                 title="Delete entity"
-                className="cursor-pointer p-1 rounded text-muted-foreground/30 hover:text-destructive transition-colors"
+                className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors"
               >
                 <Trash2 size={14} />
               </button>
@@ -469,7 +469,7 @@ export function EntityView() {
                     <div className={cn("text-right text-[10px] px-1",
                       titleDraft.length >= 120 ? "text-destructive" :
                       titleDraft.length >= 102 ? "text-warning" :
-                      "text-muted-foreground/40"
+                      "text-muted-foreground"
                     )}>
                       {titleDraft.length}/120
                     </div>
@@ -479,7 +479,7 @@ export function EntityView() {
                     {entity.title}
                     <button
                       onClick={(e) => { e.stopPropagation(); setTitleDraft(entity.title); setEditingTitle(true); }}
-                      className="cursor-pointer text-muted-foreground/30 opacity-0 group-hover/collapse:opacity-100 hover:text-muted-foreground transition-all shrink-0 inline-flex align-middle ml-2"
+                      className="cursor-pointer text-muted-foreground opacity-0 group-hover/collapse:opacity-100 hover:text-foreground transition-all shrink-0 inline-flex align-middle ml-2"
                       title="Edit title"
                     >
                       <Pencil size={13} />
@@ -511,7 +511,7 @@ export function EntityView() {
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground/70 italic px-2.5 py-1 rounded-md bg-surface-1 border border-border-subtle inline-block">
+            <p className="text-xs text-muted-foreground italic px-2.5 py-1 rounded-md bg-surface-1 border border-border-subtle inline-block">
               {levelMeta.description}
             </p>
 
@@ -534,7 +534,7 @@ export function EntityView() {
 
             {/* Collapsed hint: block count */}
             {!expanded && hasBlocks && (
-              <span className="text-[11px] text-muted-foreground/50">
+              <span className="text-[11px] text-muted-foreground">
                 {entity.blocks.length} content block{entity.blocks.length !== 1 ? "s" : ""}
               </span>
             )}

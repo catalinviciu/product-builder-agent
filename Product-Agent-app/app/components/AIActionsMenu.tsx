@@ -148,7 +148,7 @@ export function RootAIActionsButton({ actions }: { actions: AIAction[] }) {
   return (
     <DropdownMenu onOpenChange={(open) => { if (!open) setCopiedId(null); }}>
       <DropdownMenuTrigger asChild>
-        <button className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-muted-foreground/60 hover:text-foreground text-xs transition-colors">
+        <button className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground text-xs transition-colors">
           <Sparkles size={12} />
           <span>AI Actions</span>
           <ChevronDown size={10} />
@@ -176,7 +176,7 @@ export function RootAIActionsButton({ actions }: { actions: AIAction[] }) {
                 <span className={copiedId === action.id ? "text-emerald-600 dark:text-emerald-400 font-medium text-xs" : "font-medium text-xs"}>
                   {copiedId === action.id ? "Prompt copied!" : action.label}
                 </span>
-                <span className="text-[11px] text-muted-foreground/60 leading-tight">
+                <span className="text-[11px] text-muted-foreground leading-tight">
                   {copiedId === action.id
                     ? DEFAULT_COPIED_HINT
                     : action.description}
@@ -247,7 +247,7 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
         if (open && showTip) dismissTip();
       }}>
         <DropdownMenuTrigger asChild>
-          <button className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-muted-foreground/60 hover:text-foreground text-xs transition-colors">
+          <button className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground text-xs transition-colors">
             <Sparkles size={12} />
             <span>AI Actions</span>
             <ChevronDown size={10} />
@@ -271,7 +271,7 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
                   {copiedId === action.id ? (
                     <Check size={14} className="text-emerald-600 dark:text-emerald-400" />
                   ) : (
-                    <action.icon size={14} className={action.missingContent?.length ? "text-muted-foreground/40" : "text-muted-foreground"} />
+                    <action.icon size={14} className={action.missingContent?.length ? "text-muted-foreground" : "text-muted-foreground"} />
                   )}
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
@@ -287,7 +287,7 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
                       Fill in first: {action.missingContent.join(", ")}. {action.missingHint ?? "Use \u201cRefine this opportunity\u201d to add them."}
                     </span>
                   ) : (
-                    <span className="text-[11px] text-muted-foreground/60 leading-tight">
+                    <span className="text-[11px] text-muted-foreground leading-tight">
                       {copiedId === action.id ? DEFAULT_COPIED_HINT : action.description}
                     </span>
                   )}

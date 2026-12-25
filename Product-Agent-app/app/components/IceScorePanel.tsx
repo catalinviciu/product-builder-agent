@@ -25,7 +25,7 @@ export function IceScorePanel({ entityId, iceScore }: { entityId: string; iceSco
         <div className="flex items-center justify-between">
           <div>
             <span className="text-sm font-semibold text-foreground">ICE Score</span>
-            <p className="text-xs text-muted-foreground/60 mt-0.5">Prioritize with Impact × Confidence × Ease</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Prioritize with Impact × Confidence × Ease</p>
           </div>
           <button
             onClick={handleInit}
@@ -43,7 +43,7 @@ export function IceScorePanel({ entityId, iceScore }: { entityId: string; iceSco
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold text-foreground">ICE Score</span>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-muted-foreground/40">
+          <span className="text-[10px] text-muted-foreground">
             {current.i} × {current.c} × {current.e} =
           </span>
           <span className={cn("text-sm font-bold px-2.5 py-0.5 rounded-full border", tierColor.text, tierColor.bg, tierColor.border)}>
@@ -62,7 +62,7 @@ export function IceScorePanel({ entityId, iceScore }: { entityId: string; iceSco
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-semibold text-foreground">{val}</span>
-                <span className="text-[10px] text-muted-foreground/60">{dim.valueLabels[val]}</span>
+                <span className="text-[10px] text-muted-foreground">{dim.valueLabels[val]}</span>
               </div>
             </div>
             <input

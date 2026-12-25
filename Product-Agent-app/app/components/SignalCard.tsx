@@ -216,7 +216,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
           </button>
           <button
             onClick={() => setConfirmDelete(true)}
-            className="text-[10px] text-muted-foreground/20 cursor-pointer hover:text-destructive transition-colors ml-1"
+            className="text-[10px] text-muted-foreground cursor-pointer hover:text-destructive transition-colors ml-1"
             title="Delete signal"
           >
             <Trash2 size={10} />
@@ -285,7 +285,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
       ) : (
         <div className="flex items-start justify-between gap-2">
           <span className="text-xs font-medium text-muted-foreground leading-tight">{metric.name}</span>
-          <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-surface-3 text-muted-foreground/50 whitespace-nowrap shrink-0">
+          <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full bg-surface-3 text-muted-foreground whitespace-nowrap shrink-0">
             {METRIC_FREQUENCY_LABELS[metric.frequency]}
           </span>
         </div>
@@ -305,7 +305,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
           >
             {ENTITY_STATUS_META[outcome.status].label}
           </span>
-          <span className="text-[10px] text-muted-foreground/60 truncate group-hover/link:text-foreground transition-colors">
+          <span className="text-[10px] text-muted-foreground truncate group-hover/link:text-foreground transition-colors">
             {outcome.title}
           </span>
           <ArrowUpRight size={10} className="text-muted-foreground/40 shrink-0 group-hover/link:text-foreground transition-colors" />
@@ -341,19 +341,19 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
       {/* Footer */}
       {!isEditing && (
         <div className="flex items-center justify-between pt-1 border-t border-border-subtle">
-          <span className="text-[10px] text-muted-foreground/40">
+          <span className="text-[10px] text-muted-foreground">
             {lastRecordedDate ? `Last: ${lastRecordedDate}` : "No data yet"}
           </span>
           <div className="flex items-center gap-1">
             <button
               onClick={() => onToggleRecord(isRecording ? null : metric.id)}
-              className="text-[10px] font-medium text-muted-foreground/50 cursor-pointer flex items-center gap-1 hover:text-foreground transition-colors"
+              className="text-[10px] font-medium text-muted-foreground cursor-pointer flex items-center gap-1 hover:text-foreground transition-colors"
             >
               <PlusCircle size={10} /> Record
             </button>
             <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
               <DropdownMenuTrigger asChild>
-                <button className="text-muted-foreground/30 cursor-pointer hover:text-muted-foreground transition-colors p-0.5 rounded hover:bg-surface-hover">
+                <button className="text-muted-foreground cursor-pointer hover:text-foreground transition-colors p-0.5 rounded hover:bg-surface-hover">
                   <MoreVertical size={12} />
                 </button>
               </DropdownMenuTrigger>
@@ -386,11 +386,11 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
             <div className="flex flex-col gap-2 pt-2 border-t border-border-subtle" onKeyDown={handleKeyDown}>
               {/* Period picker */}
               <div className="flex flex-col gap-1">
-                <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground/50">Period</label>
+                <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Period</label>
                 <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                   <PopoverTrigger asChild>
                     <button className="flex items-center gap-1.5 bg-surface-2 border border-border-strong rounded-lg px-2.5 py-1.5 text-[12px] text-foreground cursor-pointer hover:border-border-focus transition-colors w-full text-left">
-                      <CalendarDays size={13} className="text-muted-foreground/50 shrink-0" />
+                      <CalendarDays size={13} className="text-muted-foreground shrink-0" />
                       {formatPeriodTrigger(recordDate, metric.frequency)}
                     </button>
                   </PopoverTrigger>
@@ -408,7 +408,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
                       modifiersClassNames={{ recorded: "metric-calendar-recorded" }}
                     />
                     <div className="px-3 pb-3 pt-1 border-t border-border-subtle">
-                      <span className="text-[11px] text-muted-foreground/60">{formatPeriodHint(recordDate, metric.frequency)}</span>
+                      <span className="text-[11px] text-muted-foreground">{formatPeriodHint(recordDate, metric.frequency)}</span>
                     </div>
                   </PopoverContent>
                 </Popover>
@@ -416,7 +416,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
               {/* Value + actions */}
               <div className="flex gap-1.5 items-end">
                 <div className="flex flex-col gap-1 flex-1">
-                  <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground/50">Value</label>
+                  <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Value</label>
                   <input
                     ref={inputRef}
                     type="number"
@@ -437,7 +437,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
                 </div>
               </div>
               {recentValues && (
-                <span className="text-[10px] text-muted-foreground/40">Recent: {recentValues}</span>
+                <span className="text-[10px] text-muted-foreground">Recent: {recentValues}</span>
               )}
             </div>
           </motion.div>

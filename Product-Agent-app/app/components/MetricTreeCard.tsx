@@ -85,7 +85,7 @@ function AddOutcomeForm({ metric, onClose }: { metric: Metric; onClose: () => vo
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground/50">
+      <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
         New {LEVEL_META[level].label}
       </span>
       <input
@@ -400,7 +400,7 @@ export function MetricTreeCard({
             <span className="text-lg font-semibold text-foreground tabular-nums leading-none">
               {currentLabel}
             </span>
-            <span className="text-[10px] text-muted-foreground/60">
+            <span className="text-[10px] text-muted-foreground">
               {METRIC_FREQUENCY_LABELS[metric.frequency].toLowerCase()}
             </span>
           </div>
@@ -421,7 +421,7 @@ export function MetricTreeCard({
           {showRange && (
             <div className="flex items-center gap-1.5 mb-2.5 text-xs">
               <span className="text-muted-foreground tabular-nums">{fromLabel ?? "—"}</span>
-              <span className="text-muted-foreground/50">→</span>
+              <span className="text-muted-foreground">→</span>
               <span className="text-foreground font-medium tabular-nums">{toLabel}</span>
             </div>
           )}
@@ -443,7 +443,7 @@ export function MetricTreeCard({
                   >
                     {ENTITY_STATUS_META[past.status].label}
                   </span>
-                  <span className="text-[10px] text-muted-foreground/60 truncate group-hover/past:text-foreground transition-colors">
+                  <span className="text-[10px] text-muted-foreground truncate group-hover/past:text-foreground transition-colors">
                     {past.title}
                   </span>
                   <ArrowUpRight className="w-2.5 h-2.5 text-muted-foreground/40 shrink-0 group-hover/past:text-foreground transition-colors" />

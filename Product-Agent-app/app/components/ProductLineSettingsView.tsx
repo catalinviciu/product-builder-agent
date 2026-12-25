@@ -488,12 +488,12 @@ export function ProductLineSettingsView() {
           {savedPath && !editing ? (
             <div className="rounded-xl border border-border-default bg-surface-1 px-4 py-3 flex flex-col gap-2">
               <div className="flex items-center gap-3">
-                <FolderOpen size={14} className="text-muted-foreground/50 shrink-0" />
+                <FolderOpen size={14} className="text-muted-foreground shrink-0" />
                 <span className="text-xs font-mono text-foreground flex-1 truncate">{savedPath}</span>
                 <button
                   onClick={handleEdit}
                   aria-label="Edit codebase path"
-                  className="cursor-pointer p-1.5 rounded-md text-muted-foreground/40 hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
+                  className="cursor-pointer p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
                 >
                   <Pencil size={12} />
                 </button>
@@ -518,7 +518,7 @@ export function ProductLineSettingsView() {
             </div>
           ) : !editing && savedPath === null ? (
             <div className="rounded-xl border border-border-subtle bg-surface-1 px-4 py-3 flex items-center gap-3">
-              <span className={cn("text-xs flex-1", stillMissing.includes("codebasePath") ? "text-muted-foreground" : "text-muted-foreground/50")}>No codebase linked</span>
+              <span className={cn("text-xs flex-1", stillMissing.includes("codebasePath") ? "text-muted-foreground" : "text-muted-foreground")}>No codebase linked</span>
               <button
                 onClick={handleEdit}
                 className={cn(
@@ -551,7 +551,7 @@ export function ProductLineSettingsView() {
                   }
                 }}
               />
-              <p className="text-xs text-muted-foreground/60">
+              <p className="text-xs text-muted-foreground">
                 Open your file explorer and copy/paste the codebase folder&apos;s path here.
               </p>
               {inputValue.trim() && !validateCodebasePath(inputValue).ok && (
@@ -580,7 +580,7 @@ export function ProductLineSettingsView() {
                 {!savedPath && (
                   <button
                     onClick={handleSkip}
-                    className="cursor-pointer text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                    className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
                     I don&apos;t have a codebase yet — set up without one.
                   </button>
@@ -592,7 +592,7 @@ export function ProductLineSettingsView() {
 
         {/* ── Inline notice (SKIPPED state only) ── */}
         {isSkipped && (
-          <p className="text-xs text-muted-foreground/60 border-l-2 border-border-subtle pl-3">
+          <p className="text-xs text-muted-foreground border-l-2 border-border-subtle pl-3">
             Plan &amp; Implement needs a codebase. Prototype needs a design-system skill. Story AC writing needs an analytics platform.
           </p>
         )}
@@ -605,7 +605,7 @@ export function ProductLineSettingsView() {
           if (detectionDone && !detecting) {
             return (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground/60">Design system and analytics detected.</span>
+                <span className="text-xs text-muted-foreground">Design system and analytics detected.</span>
                 <button
                   onClick={startDetecting}
                   className="cursor-pointer text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
@@ -669,7 +669,7 @@ export function ProductLineSettingsView() {
                   {/* Cancel */}
                   <button
                     onClick={cancelDetecting}
-                    className="cursor-pointer self-start text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                    className="cursor-pointer self-start text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Cancel
                   </button>
@@ -740,7 +740,7 @@ export function ProductLineSettingsView() {
                     <button
                       onClick={() => setDsMdCollapsedOverride(!dsCollapsed)}
                       aria-label={dsCollapsed ? "Expand design system editor" : "Collapse design system editor"}
-                      className="cursor-pointer p-1 rounded-md text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors"
+                      className="cursor-pointer p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors"
                     >
                       <ChevronDown size={14} className={cn("transition-transform", dsCollapsed && "-rotate-90")} />
                     </button>
@@ -760,7 +760,7 @@ export function ProductLineSettingsView() {
                   )}
 
                   {(dsLibrary || dsTokensHint) && (
-                    <p className="text-xs text-muted-foreground/60">
+                    <p className="text-xs text-muted-foreground">
                       {dsLibrary ?? "Design system"}{dsTokensHint ? ` · tokens: ${dsTokensHint}` : ""}
                     </p>
                   )}
@@ -768,7 +768,7 @@ export function ProductLineSettingsView() {
                   {/* Action row — visible whenever design system has content (detected, template, or edited) */}
                   {!dsCollapsed && (
                     <>
-                      <p className="text-xs text-muted-foreground/60">
+                      <p className="text-xs text-muted-foreground">
                         {dsSource === "template"
                           ? "Using the Product Agent template. Keep editing, switch to a skill file, or clear it."
                           : "Auto-detected from your codebase. Keep editing, switch to a skill file, or clear it."}
@@ -804,7 +804,7 @@ export function ProductLineSettingsView() {
                       <button
                         onClick={() => { setDsInput(savedSkillName ?? ""); setDsExpanded(true); }}
                         aria-label="Edit design system skill path"
-                        className="cursor-pointer p-1.5 rounded-md text-muted-foreground/40 hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
+                        className="cursor-pointer p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
                       >
                         <Pencil size={12} />
                       </button>
@@ -827,7 +827,7 @@ export function ProductLineSettingsView() {
                 ) : (
                   <div className="rounded-xl border border-border-subtle bg-surface-1 px-4 py-3 flex flex-col gap-3">
                     <div className="flex items-center gap-3">
-                      <span className={cn("text-xs flex-1", stillMissing.includes("designSystem") ? "text-muted-foreground" : "text-muted-foreground/50")}>
+                      <span className={cn("text-xs flex-1", stillMissing.includes("designSystem") ? "text-muted-foreground" : "text-muted-foreground")}>
                         {savedPath ? "No design system detected from the codebase" : "No design system linked"}
                       </span>
                       <button
@@ -869,7 +869,7 @@ export function ProductLineSettingsView() {
                       if (e.key === "Escape" && !isSkipped) setDsExpanded(false);
                     }}
                   />
-                  <p className="text-xs text-muted-foreground/60">
+                  <p className="text-xs text-muted-foreground">
                     Open your file explorer and copy/paste the skill file&apos;s path here.
                   </p>
                   <div className="flex gap-2">
@@ -929,7 +929,7 @@ export function ProductLineSettingsView() {
               {showApReasoning && apReasoning && (
                 <p className="text-xs text-muted-foreground">{apReasoning}</p>
               )}
-              <p className="text-xs text-muted-foreground/60">Select a different platform to override:</p>
+              <p className="text-xs text-muted-foreground">Select a different platform to override:</p>
               <div className="flex flex-col gap-1">
                 {ANALYTICS_OPTIONS.map((opt) => (
                   <label
@@ -974,7 +974,7 @@ export function ProductLineSettingsView() {
                   <button
                     onClick={() => setApExpanded(true)}
                     aria-label="Edit analytics platform"
-                    className="cursor-pointer p-1.5 rounded-md text-muted-foreground/40 hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
+                    className="cursor-pointer p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
                   >
                     <Pencil size={12} />
                   </button>
@@ -996,7 +996,7 @@ export function ProductLineSettingsView() {
               </div>
             ) : (
               <div className="rounded-xl border border-border-subtle bg-surface-1 px-4 py-3 flex items-center gap-3">
-                <span className={cn("text-xs flex-1", stillMissing.includes("analyticsPlatform") ? "text-muted-foreground" : "text-muted-foreground/50")}>No platform selected</span>
+                <span className={cn("text-xs flex-1", stillMissing.includes("analyticsPlatform") ? "text-muted-foreground" : "text-muted-foreground")}>No platform selected</span>
                 <button
                   onClick={() => setApExpanded(true)}
                   className={cn(
@@ -1054,7 +1054,7 @@ export function ProductLineSettingsView() {
                     </button>
                   </div>
                   {savedOtherName && (
-                    <p className="text-xs text-muted-foreground/60">Currently saved: {savedOtherName}</p>
+                    <p className="text-xs text-muted-foreground">Currently saved: {savedOtherName}</p>
                   )}
                 </div>
               )}
@@ -1078,7 +1078,7 @@ export function ProductLineSettingsView() {
             </p>
           </div>
           <div className="rounded-xl border border-border-default bg-surface-1 px-4 py-3 flex items-center gap-3">
-            <FolderOpen size={14} className="text-muted-foreground/50 shrink-0" />
+            <FolderOpen size={14} className="text-muted-foreground shrink-0" />
             <span className="text-xs font-mono text-foreground flex-1">Product-Agent-app/public/prototypes/</span>
             <TooltipProvider delayDuration={300}>
               <Tooltip>
@@ -1086,7 +1086,7 @@ export function ProductLineSettingsView() {
                   <button
                     type="button"
                     aria-label="About the prototype output path"
-                    className="cursor-pointer p-1 rounded-md text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
+                    className="cursor-pointer p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors shrink-0"
                   >
                     <HelpCircle size={14} />
                   </button>
@@ -1120,9 +1120,9 @@ export function ProductLineSettingsView() {
                   { label: "Regenerate command", value: storyMapConfig.generateCommand },
                 ].map((row) => (
                   <div key={row.label} className="flex flex-col gap-1">
-                    <span className="text-[11px] font-medium text-muted-foreground/70">{row.label}</span>
+                    <span className="text-[11px] font-medium text-muted-foreground">{row.label}</span>
                     <div className="rounded-xl border border-border-default bg-surface-1 px-4 py-3 flex items-center gap-3">
-                      <FolderOpen size={14} className="text-muted-foreground/50 shrink-0" />
+                      <FolderOpen size={14} className="text-muted-foreground shrink-0" />
                       <span className="text-xs font-mono text-foreground flex-1">{row.value}</span>
                     </div>
                   </div>

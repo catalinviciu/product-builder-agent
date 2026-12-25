@@ -32,8 +32,8 @@ export function KanbanColumn({ columnKey, label, dotColor, accentBorder, childre
     >
       <div className="flex items-center gap-2 px-1 py-1">
         <span className={cn("w-2 h-2 rounded-full shrink-0", dotColor)} />
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/60">{label}</span>
-        <span className="text-[10px] text-muted-foreground/40 ml-auto">{count}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
+        <span className="text-[10px] text-muted-foreground ml-auto">{count}</span>
       </div>
       <div className="flex flex-col gap-2 flex-1">
         {children}

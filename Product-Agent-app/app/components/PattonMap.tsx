@@ -54,7 +54,7 @@ function moveTargets<T extends { id: string }>(shown: T[], all: T[], id: string)
 function HeaderBadge({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <Icon size={11} className="text-muted-foreground/60 shrink-0" />
+      <Icon size={11} className="text-muted-foreground shrink-0" />
       <span className="text-[9px] font-mono uppercase px-1 py-px rounded bg-surface-3 text-muted-foreground">
         {label}
       </span>
@@ -193,7 +193,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                         className="group/head min-w-0 flex items-center gap-2 text-left text-[13px] font-semibold text-foreground tracking-tight cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                       >
                         {activity.name}
-                        <Pencil size={11} className="text-muted-foreground/60 group-hover/head:text-foreground shrink-0 transition-colors" />
+                        <Pencil size={11} className="text-muted-foreground group-hover/head:text-foreground shrink-0 transition-colors" />
                       </button>
                     }
                   />
@@ -402,7 +402,7 @@ function StepHeader({ entityId, step, activityName, activityNames, stories, isSy
           {isOutsideProduct(status) && step.description && (
             <span className="text-[11px] leading-snug text-muted-foreground">{step.description}</span>
           )}
-          <Pencil size={11} className="absolute top-2.5 right-2.5 text-muted-foreground/60 group-hover/head:text-foreground transition-colors" />
+          <Pencil size={11} className="absolute top-2.5 right-2.5 text-muted-foreground group-hover/head:text-foreground transition-colors" />
         </button>
       }
     />

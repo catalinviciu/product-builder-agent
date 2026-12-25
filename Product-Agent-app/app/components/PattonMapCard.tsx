@@ -60,7 +60,7 @@ export function PattonMapCard({ story, onClick }: PattonMapCardProps) {
           />
         </div>
       )}
-      <span className="text-[9.5px] font-mono uppercase text-muted-foreground/70 tracking-wide">
+      <span className="text-[9.5px] font-mono uppercase text-muted-foreground tracking-wide">
         {story.id}
       </span>
       <span className="text-[12px] font-medium text-foreground leading-snug tracking-tight">

@@ -44,7 +44,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
       <div className="relative flex flex-col bg-surface-2 border border-border-default rounded-xl overflow-hidden">
         <button
           onClick={handleDone}
-          className="absolute top-3 right-3 p-1 text-muted-foreground/40 hover:text-muted-foreground transition-colors rounded z-10"
+          className="absolute top-3 right-3 p-1 text-muted-foreground hover:text-foreground transition-colors rounded z-10"
           aria-label="Close"
         >
           <X size={14} />
@@ -98,7 +98,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
           <div className="flex items-center gap-3 pt-1">
             <button
               onClick={handleRecopy}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               <Copy size={12} /> Re-copy the prompt
             </button>
@@ -112,7 +112,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
     <div className="relative flex flex-col bg-surface-2 border border-border-default rounded-xl overflow-hidden">
       <button
         onClick={handleSkip}
-        className="absolute top-3 right-3 p-1 text-muted-foreground/40 hover:text-muted-foreground transition-colors rounded z-10"
+        className="absolute top-3 right-3 p-1 text-muted-foreground hover:text-foreground transition-colors rounded z-10"
         aria-label="Skip"
       >
         <X size={14} />
@@ -151,7 +151,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
 
           <button
             onClick={handleSkip}
-            className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             Skip for now
           </button>
@@ -178,7 +178,7 @@ export function CoworkerEmptyButton() {
   return (
     <button
       onClick={handleStart}
-      className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/70 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
+      className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
     >
       {copied ? <Check size={14} /> : <Bot size={14} />}
       {copied ? "Copied — paste into your agent →" : "Define your product with Builder co-worker →"}

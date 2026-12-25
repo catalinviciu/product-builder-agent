@@ -26,10 +26,10 @@ export function PersonaManager() {
           expanded && "bg-surface-hover"
         )}
       >
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex items-center gap-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
           <Users size={11} className="text-muted-foreground/40" />
           Personas
-          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/50 font-medium">
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground font-medium">
             {personas.length}
           </span>
         </span>
@@ -85,13 +85,13 @@ export function PersonaManager() {
                   <>
                     <button
                       onClick={() => openPersonaPanel(persona.id)}
-                      className="cursor-pointer p-1 rounded text-muted-foreground/30 hover:text-foreground opacity-0 group-hover/persona:opacity-100 transition-opacity"
+                      className="cursor-pointer p-1 rounded text-muted-foreground hover:text-foreground opacity-0 group-hover/persona:opacity-100 transition-opacity"
                     >
                       <Pencil size={11} />
                     </button>
                     <button
                       onClick={() => setConfirmDeleteId(persona.id)}
-                      className="cursor-pointer p-1 rounded text-muted-foreground/30 hover:text-destructive opacity-0 group-hover/persona:opacity-100 transition-opacity"
+                      className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/persona:opacity-100 transition-opacity"
                     >
                       <Trash2 size={11} />
                     </button>
@@ -103,7 +103,7 @@ export function PersonaManager() {
 
           <button
             onClick={() => openPersonaPanel()}
-            className="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover transition-colors"
+            className="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
           >
             <Plus size={12} /> Add persona
           </button>

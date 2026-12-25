@@ -109,7 +109,7 @@ export function PersonaSlideOver() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Fleet Manager, Driver, Dispatcher"
                   autoFocus
-                  className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-border-focus transition-colors"
+                  className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:border-border-focus transition-colors"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleSave();
                   }}
@@ -123,7 +123,7 @@ export function PersonaSlideOver() {
                 <MarkdownToolbar textareaRef={descriptionRef} draft={description} setDraft={setDescription} showPreview={showPreview} setShowPreview={setShowPreview} />
                 {showPreview ? (
                   <div className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 min-h-[192px]">
-                    {description ? <MarkdownBlock content={description} /> : <span className="text-muted-foreground/40 italic text-sm">Nothing to preview</span>}
+                    {description ? <MarkdownBlock content={description} /> : <span className="text-muted-foreground italic text-sm">Nothing to preview</span>}
                   </div>
                 ) : (
                   <textarea
@@ -133,10 +133,10 @@ export function PersonaSlideOver() {
                     placeholder="Who is this persona? What are their goals, pain points, and behaviors?"
                     rows={8}
                     maxLength={1024}
-                    className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-border-focus transition-colors resize-none"
+                    className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:border-border-focus transition-colors resize-none"
                   />
                 )}
-                <span className="text-[10px] text-muted-foreground/40 text-right">
+                <span className="text-[10px] text-muted-foreground text-right">
                   {description.length}/1024
                 </span>
               </div>

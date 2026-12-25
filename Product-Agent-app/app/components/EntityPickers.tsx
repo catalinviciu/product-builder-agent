@@ -97,7 +97,7 @@ export function PersonaPicker({ entityId, personaId, secondaryPersonaIds }: { en
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
             className={cn(
               "cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1",
-              currentPersona ? "text-foreground/70" : "text-muted-foreground/50"
+              currentPersona ? "text-foreground/70" : "text-muted-foreground"
             )}
           >
             <User size={10} />
@@ -210,7 +210,7 @@ export function SecondaryPersonaPicker({ entityId, secondaryPersonaIds, excludeP
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground/50"
+            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground"
           >
             <Users size={10} />
             Add personas
@@ -283,7 +283,7 @@ export function AssumptionTypePicker({ entityId, assumptionType }: { entityId: s
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground/50"
+            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground"
           >
             Set type
           </button>
@@ -355,7 +355,7 @@ export function TestTypePicker({ entityId, testType }: { entityId: string; testT
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground/50"
+            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground"
           >
             Set type
           </button>

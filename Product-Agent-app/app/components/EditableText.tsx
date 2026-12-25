@@ -33,7 +33,7 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
   if (!editing) {
     const display = as === "textarea" && value
       ? <MarkdownBlock content={value} />
-      : <span>{value || <span className="text-muted-foreground/40 italic">{placeholder || "Click to edit"}</span>}</span>;
+      : <span>{value || <span className="text-muted-foreground italic">{placeholder || "Click to edit"}</span>}</span>;
 
     return (
       <button
@@ -41,7 +41,7 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
         className="cursor-pointer text-left group inline-flex items-start gap-1.5 hover:bg-surface-hover rounded-md px-1 -mx-1 transition-colors"
       >
         {display}
-        <Pencil size={12} className="text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-1" />
+        <Pencil size={12} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-1" />
       </button>
     );
   }
@@ -63,7 +63,7 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
     <div className={cn("text-right text-[10px]",
       draft.length >= maxLength        ? "text-destructive" :
       draft.length >= maxLength * 0.85 ? "text-warning" :
-      "text-muted-foreground/40"
+      "text-muted-foreground"
     )}>
       {draft.length}/{maxLength}
     </div>
@@ -82,7 +82,7 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
           />
           {showPreview ? (
             <div className="w-full bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-sm min-h-[6rem] max-h-[24rem] overflow-y-auto">
-              {draft ? <MarkdownBlock content={draft} /> : <span className="text-muted-foreground/40 italic">Nothing to preview</span>}
+              {draft ? <MarkdownBlock content={draft} /> : <span className="text-muted-foreground italic">Nothing to preview</span>}
             </div>
           ) : (
             <textarea ref={textareaRef} {...(maxLength ? { maxLength } : {})} {...common}

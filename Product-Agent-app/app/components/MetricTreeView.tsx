@@ -602,7 +602,7 @@ export function MetricTreeView() {
         </div>
         <button
           onClick={() => setAdding(true)}
-          className="text-xs font-medium text-muted-foreground/60 border border-dashed border-border-default rounded-lg px-3.5 py-1.5 cursor-pointer flex items-center gap-1 shrink-0 hover:text-foreground hover:border-border-strong hover:bg-surface-hover transition-all"
+          className="text-xs font-medium text-muted-foreground border border-dashed border-border-default rounded-lg px-3.5 py-1.5 cursor-pointer flex items-center gap-1 shrink-0 hover:text-foreground hover:border-border-strong hover:bg-surface-hover transition-all"
         >
           <Plus size={12} /> Add metric
         </button>

@@ -105,7 +105,7 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
   return (
     <div className="px-2 mb-3">
       <div className="rounded-lg border border-border-strong p-3 flex flex-col gap-2 bg-surface-1">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
           New Product Line
         </span>
         <input

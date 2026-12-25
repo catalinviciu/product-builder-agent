@@ -83,7 +83,7 @@ export function ChildEntityCard({ id, title, level, preview, status, badge, hide
         </div>
       </div>
 
-      <p className="text-xs text-muted-foreground/60 leading-relaxed line-clamp-2 mt-0.5">{preview}</p>
+      <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-0.5">{preview}</p>
 
       {(personaName || badge || assumptionTypeLabel || testTypeLabel || iceScore != null) && (
         <div className="flex items-center justify-end gap-1.5 flex-wrap">
@@ -96,7 +96,7 @@ export function ChildEntityCard({ id, title, level, preview, status, badge, hide
             assumptionTypeDescription ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/70 flex items-center gap-1">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground flex items-center gap-1">
                     <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", assumptionTypeDotColor)} />
                     {assumptionTypeLabel}
                   </span>
@@ -104,7 +104,7 @@ export function ChildEntityCard({ id, title, level, preview, status, badge, hide
                 <TooltipContent>{assumptionTypeDescription}</TooltipContent>
               </Tooltip>
             ) : (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/70 flex items-center gap-1">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground flex items-center gap-1">
                 <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", assumptionTypeDotColor)} />
                 {assumptionTypeLabel}
               </span>
@@ -114,7 +114,7 @@ export function ChildEntityCard({ id, title, level, preview, status, badge, hide
             testTypeDescription ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/70 flex items-center gap-1">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground flex items-center gap-1">
                     <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", testTypeDotColor)} />
                     {testTypeLabel}
                   </span>
@@ -122,14 +122,14 @@ export function ChildEntityCard({ id, title, level, preview, status, badge, hide
                 <TooltipContent>{testTypeDescription}</TooltipContent>
               </Tooltip>
             ) : (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/70 flex items-center gap-1">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground flex items-center gap-1">
                 <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", testTypeDotColor)} />
                 {testTypeLabel}
               </span>
             )
           )}
           {badge && (
-            <span className="text-[10px] text-muted-foreground/50 font-medium whitespace-nowrap">
+            <span className="text-[10px] text-muted-foreground font-medium whitespace-nowrap">
               {badge}
             </span>
           )}
@@ -137,22 +137,22 @@ export function ChildEntityCard({ id, title, level, preview, status, badge, hide
             personaDescription ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/70 flex items-center gap-1">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground flex items-center gap-1">
                     <User size={9} className="shrink-0" />
                     {personaName}
                     {secondaryPersonaCount != null && secondaryPersonaCount > 0 && (
-                      <span className="text-muted-foreground/40 ml-0.5">+{secondaryPersonaCount}</span>
+                      <span className="text-muted-foreground ml-0.5">+{secondaryPersonaCount}</span>
                     )}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent><MarkdownBlock content={personaDescription} /></TooltipContent>
               </Tooltip>
             ) : (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/70 flex items-center gap-1">
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground flex items-center gap-1">
                 <User size={9} className="shrink-0" />
                 {personaName}
                 {secondaryPersonaCount != null && secondaryPersonaCount > 0 && (
-                  <span className="text-muted-foreground/40 ml-0.5">+{secondaryPersonaCount}</span>
+                  <span className="text-muted-foreground ml-0.5">+{secondaryPersonaCount}</span>
                 )}
               </span>
             )

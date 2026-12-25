@@ -48,7 +48,7 @@ export function MarkdownBlock({ content, className, components }: {
       [&_strong]:text-foreground/90 [&_strong]:font-semibold
       [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline
       [&_code]:text-blue-600 dark:[&_code]:text-blue-300 [&_code]:text-xs [&_code]:bg-surface-hover [&_code]:px-1 [&_code]:rounded
-      [&_blockquote]:text-muted-foreground/70 [&_blockquote]:border-l-2 [&_blockquote]:border-border-strong
+      [&_blockquote]:text-muted-foreground [&_blockquote]:border-l-2 [&_blockquote]:border-border-strong
       [&_blockquote]:pl-4 [&_blockquote]:text-[13px] [&_blockquote]:italic [&_blockquote]:my-2`, className)}
     >
       <ReactMarkdown
@@ -134,7 +134,7 @@ export function MarkdownToolbar({
   showPreview: boolean;
   setShowPreview: (v: boolean) => void;
 }) {
-  const btnClass = "cursor-pointer p-1.5 rounded-md hover:bg-surface-hover text-muted-foreground/60 hover:text-foreground transition-colors";
+  const btnClass = "cursor-pointer p-1.5 rounded-md hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors";
   return (
     <div className="flex items-center gap-0.5 pb-1.5 border-b border-border-subtle mb-1.5">
       <button type="button" title="Bold" className={btnClass} onClick={() => wrapSelection(textareaRef, "**", "**", draft, setDraft)}>
@@ -158,7 +158,7 @@ export function MarkdownToolbar({
           "cursor-pointer flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors",
           showPreview
             ? "bg-surface-3 text-foreground hover:bg-surface-active"
-            : "text-muted-foreground/60 hover:text-foreground hover:bg-surface-hover"
+            : "text-muted-foreground hover:text-foreground hover:bg-surface-hover"
         )}
         onClick={() => setShowPreview(!showPreview)}>
         {showPreview ? <><EyeOff size={13} /> Edit</> : <><Eye size={13} /> Preview</>}

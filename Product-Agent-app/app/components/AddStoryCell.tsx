@@ -115,7 +115,7 @@ export function AddStoryCell({
             setMode("editing");
           }}
           aria-label="Add story"
-          className="inline-flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground/50 hover:text-muted-foreground hover:bg-surface-hover transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center w-7 h-7 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
         >
           <Plus size={14} />
         </button>

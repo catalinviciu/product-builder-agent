@@ -30,7 +30,7 @@ export function AccordionSection({ label, children, defaultOpen = false, onToggl
             open && "rotate-90"
           )}
         />
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
           {label}
         </span>
       </button>
