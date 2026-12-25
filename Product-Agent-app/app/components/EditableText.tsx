@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Pencil, Check, X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { starterHint } from "@/app/lib/schemas";
+import { useKeepDraft } from "@/app/lib/hooks/useKeepDraft";
 import { MarkdownBlock, MarkdownToolbar } from "./MarkdownToolbar";
 
 function useAutoResize(ref: React.RefObject<HTMLTextAreaElement | null>, value: string) {
@@ -33,6 +34,9 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
   const textareaRef = ref as React.RefObject<HTMLTextAreaElement>;
   useAutoResize(textareaRef, draft);
 
+  const isChanged = editing && draft !== (hint ? "" : value) && !!draft.trim();
+  const settleDraft = useKeepDraft(isChanged, () => onSave(draft));
+
   if (!editing) {
     const display = as === "textarea" && value
       ? <MarkdownBlock content={value} />
@@ -49,8 +53,8 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
     );
   }
 
-  const save = () => { onSave(hint && !draft.trim() ? value : draft); setEditing(false); };
-  const cancel = () => setEditing(false);
+  const save = () => { settleDraft(); onSave(hint && !draft.trim() ? value : draft); setEditing(false); };
+  const cancel = () => { settleDraft(); setEditing(false); };
 
   const common = {
     value: draft,
@@ -58,7 +62,8 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "Enter" && as === "input") save();
-      if (e.key === "Escape") cancel();
+      // Escape closes a long text only when nothing was typed, so a stray key never throws text away
+      if (e.key === "Escape" && !(as === "textarea" && isChanged)) cancel();
     },
     className: "w-full bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-border-focus",
   };

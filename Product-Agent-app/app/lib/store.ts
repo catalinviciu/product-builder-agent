@@ -38,6 +38,7 @@ import {
   type SharingMap,
 } from "./sharing/types";
 import { showToast } from "@/components/ui/toast";
+import { saveOpenDrafts } from "./hooks/useKeepDraft";
 import { StoryMapError } from "./story-backbone";
 import { writeTreeFocus } from "./tree-focus-memory";
 
@@ -1015,6 +1016,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
 
   switchProductLine: (id) => {
     if (typeof window !== "undefined") localStorage.setItem("pa-current-pl", id);
+    saveOpenDrafts();
     set({ currentProductLineId: id, currentEntityId: null, personaPanelOpen: false, personaPanelId: null, viewMode: "discovery", sidebarOpen: true, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, focusedMetricId: null, treeFocusMetricId: null, expandedMetricIds: {} });
   },
   navigateTo: (id) => set({ currentEntityId: id, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, settingsOpen: false }),
@@ -1077,6 +1079,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   }),
 
   addProductLine: (pl, sharing) => {
+    saveOpenDrafts();
     const plWithSettings = { ...pl, settings: pl.settings ?? DEFAULT_PRODUCT_LINE_SETTINGS };
     if (sharing) {
       serverEpoch++;

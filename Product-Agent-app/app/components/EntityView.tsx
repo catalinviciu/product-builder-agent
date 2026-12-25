@@ -215,6 +215,7 @@ function RootView() {
     <div className="flex items-center gap-2">
       <h1 className="text-lg font-semibold text-foreground">
         <EditableText
+          key={plId}
           value={tree.title}
           onSave={(v) => updateTree(plId, { title: v })}
           maxLength={80}
@@ -324,6 +325,7 @@ export function EntityView() {
   const [confirmDeleteEntity, setConfirmDeleteEntity] = useState(false);
   const [confirmDrop, setConfirmDrop] = useState(false);
   const [activeTab, setActiveTab] = useState<"discovery" | "signals" | "stories">("discovery");
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -624,6 +626,7 @@ export function EntityView() {
                         <div className="flex flex-col lg:flex-row lg:items-start gap-4">
                           <div className="lg:w-[60%] min-w-0 text-[length:var(--text-body)] text-foreground/80 leading-[var(--text-body-leading)]">
                             <EditableText
+                              key={entity.id}
                               value={entity.description}
                               onSave={(v) => updateEntity(entity.id, { description: v })}
                               as="textarea"
@@ -640,13 +643,15 @@ export function EntityView() {
                             block={block}
                             onUpdateBlock={(bid, upd) => updateBlock(entity.id, bid, upd)}
                             onRemoveBlock={(bid) => removeBlock(entity.id, bid)}
+                            startEditing={block.id === justAddedId}
+                            onStarted={() => setJustAddedId(null)}
                             onCopyAnchor={() => {
                               const text = buildBlockAnchor(productLine.entities, productLine.id, productLine.name, entity.id, block.id);
                               navigator.clipboard.writeText(text);
                             }}
                           />
                         ))}
-                        <AddBlockButton idPrefix={entity.id} onAddBlock={(block) => addBlock(entity.id, block)} />
+                        <AddBlockButton idPrefix={entity.id} onAddBlock={(block) => { setJustAddedId(block.id); addBlock(entity.id, block); }} />
                       </>
                     ) : (
                       <>

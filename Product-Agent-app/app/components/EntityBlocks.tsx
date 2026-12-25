@@ -6,6 +6,7 @@ import { Pencil, Trash2, Plus, X, Check, Copy, Quote } from "lucide-react";
 import { cn, buildBlockAnchor, getSectionPreview } from "@/app/lib/utils";
 import type { Entity, Block, AccordionBlock, PillsBlock, QuoteBlock } from "@/app/lib/schemas";
 import { starterHint } from "@/app/lib/schemas";
+import { useKeepDraft } from "@/app/lib/hooks/useKeepDraft";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -83,6 +84,8 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
   const [content, setContent] = useState(hint ? "" : block.content);
   const [showPreview, setShowPreview] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
+  const updates = { label, content: hint && !content.trim() ? block.content : content };
+  const settleDraft = useKeepDraft(updates.label !== block.label || updates.content !== block.content, () => onSave(updates));
 
   // Auto-resize textarea
   useEffect(() => {
@@ -130,8 +133,8 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
         )}
       </div>
       <div className="flex gap-2">
-        <button onClick={() => onSave({ label, content: hint && !content.trim() ? block.content : content })} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
-        <button onClick={onCancel} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
+        <button onClick={() => { settleDraft(); onSave(updates); }} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
+        <button onClick={() => { settleDraft(); onCancel(); }} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
       </div>
     </div>
   );
@@ -139,6 +142,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
 
 export function PillsBlockEditor({ block, onSave, onCancel }: { block: PillsBlock; onSave: (b: Partial<PillsBlock>) => void; onCancel: () => void }) {
   const [items, setItems] = useState(block.items.map((i) => ({ ...i })));
+  const settleDraft = useKeepDraft(JSON.stringify(items) !== JSON.stringify(block.items), () => onSave({ items }));
   const updateItem = (idx: number, field: "label" | "value", val: string) => {
     const next = [...items];
     next[idx] = { ...next[idx], [field]: val };
@@ -157,8 +161,8 @@ export function PillsBlockEditor({ block, onSave, onCancel }: { block: PillsBloc
       ))}
       <button onClick={() => setItems([...items, { label: "", value: "" }])} className="cursor-pointer text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Plus size={12} /> Add item</button>
       <div className="flex gap-2">
-        <button onClick={() => onSave({ items })} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
-        <button onClick={onCancel} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
+        <button onClick={() => { settleDraft(); onSave({ items }); }} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
+        <button onClick={() => { settleDraft(); onCancel(); }} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
       </div>
     </div>
   );
@@ -167,6 +171,7 @@ export function PillsBlockEditor({ block, onSave, onCancel }: { block: PillsBloc
 export function QuoteBlockEditor({ block, onSave, onCancel }: { block: QuoteBlock; onSave: (b: Partial<QuoteBlock>) => void; onCancel: () => void }) {
   const [content, setContent] = useState(block.content);
   const [attribution, setAttribution] = useState(block.attribution || "");
+  const settleDraft = useKeepDraft(content !== block.content || attribution !== (block.attribution || ""), () => onSave({ content, attribution: attribution || undefined }));
   return (
     <div className="rounded-xl border border-border-strong p-4 flex flex-col gap-3 bg-surface-1">
       <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={3} placeholder="Quote text"
@@ -174,8 +179,8 @@ export function QuoteBlockEditor({ block, onSave, onCancel }: { block: QuoteBloc
       <input value={attribution} onChange={(e) => setAttribution(e.target.value)} placeholder="Attribution (optional)"
         className="bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:border-border-focus" />
       <div className="flex gap-2">
-        <button onClick={() => onSave({ content, attribution: attribution || undefined })} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
-        <button onClick={onCancel} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
+        <button onClick={() => { settleDraft(); onSave({ content, attribution: attribution || undefined }); }} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
+        <button onClick={() => { settleDraft(); onCancel(); }} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
       </div>
     </div>
   );
@@ -185,9 +190,11 @@ export function QuoteBlockEditor({ block, onSave, onCancel }: { block: QuoteBloc
 
 // ── Block renderer ────────────────────────────────────────────────────────
 
-export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAnchor, canDeleteBlock = true, startEditing = false }: {
+export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAnchor, canDeleteBlock = true, startEditing = false, onStarted }: {
   block: Block;
   startEditing?: boolean;
+  /** Called once a new block has opened, so it doesn't open again when the builder comes back to this item. */
+  onStarted?: () => void;
   onUpdateBlock: (blockId: string, updates: Partial<Block>) => void;
   onRemoveBlock: (blockId: string) => void;
   onCopyAnchor?: () => void;
@@ -196,6 +203,10 @@ export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAncho
   const [editing, setEditing] = useState(startEditing);
 
   const [isNew, setIsNew] = useState(startEditing);
+
+  useEffect(() => {
+    if (startEditing) onStarted?.();
+  }, [startEditing, onStarted]);
 
   const handleSave = (updates: Partial<Block>) => {
     onUpdateBlock(block.id, updates);
@@ -308,6 +319,7 @@ export function BlockList({ entity }: { entity: Entity }) {
     <div className="flex flex-col gap-4">
       <div className="text-[length:var(--text-body)] text-foreground/80 leading-[var(--text-body-leading)]">
         <EditableText
+          key={entity.id}
           value={entity.description}
           onSave={(v) => updateEntity(entity.id, { description: v })}
           as="textarea"
@@ -323,6 +335,7 @@ export function BlockList({ entity }: { entity: Entity }) {
           onRemoveBlock={(bid) => removeBlock(entity.id, bid)}
           onCopyAnchor={() => handleCopyAnchor(block.id)}
           startEditing={block.id === justAddedId}
+          onStarted={() => setJustAddedId(null)}
         />
       ))}
       <AddBlockButton idPrefix={entity.id} onAddBlock={(block) => { setJustAddedId(block.id); addBlock(entity.id, block); }} />
@@ -345,6 +358,7 @@ export function ProductLineBlockList({ plId, description, onDescriptionSave, blo
     <div className="flex flex-col gap-4">
       <div className="text-[length:var(--text-body)] text-foreground/80 leading-[var(--text-body-leading)]">
         <EditableText
+          key={plId}
           value={description}
           onSave={onDescriptionSave}
           as="textarea"
@@ -359,6 +373,7 @@ export function ProductLineBlockList({ plId, description, onDescriptionSave, blo
           onUpdateBlock={(bid, upd) => updateProductLineBlock(plId, bid, upd)}
           onRemoveBlock={(bid) => removeProductLineBlock(plId, bid)}
           startEditing={block.id === justAddedId}
+          onStarted={() => setJustAddedId(null)}
         />
       ))}
       <AddBlockButton idPrefix={plId} onAddBlock={(block) => { setJustAddedId(block.id); addProductLineBlock(plId, block); }} />
