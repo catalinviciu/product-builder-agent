@@ -93,10 +93,12 @@ export function EntityGridView({
       onReorder(arrayMove(currentIds, oldIdx, newIdx));
     }
 
-    // Cross-column: also change status
-    if (activeEntity.status !== overEntity.status) {
-      onStatusChange(draggedId, overEntity.status);
-    }
+    // Cross-column: also change status. An archived or dropped card sits in the Done column,
+    // and a drop there means Done: dropping an item has its own question about what is below it.
+    const isPutAway = (status: EntityStatus) => status === "archived" || status === "dropped";
+    if (isPutAway(activeEntity.status) && isPutAway(overEntity.status)) return;
+    const target = isPutAway(overEntity.status) ? "done" : overEntity.status;
+    if (activeEntity.status !== target) onStatusChange(draggedId, target);
   }
 
   const activeChild = activeId ? items.find(c => c.id === activeId) : null;
