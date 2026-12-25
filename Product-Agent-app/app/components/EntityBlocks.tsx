@@ -233,10 +233,11 @@ export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAncho
           <MarkdownBlock content={block.content} />
         </AccordionSection>
       )}
-      {block.type === "pills" && <Pills items={block.items} />}
+      {/* On touch the buttons always show, so labels and quotes leave room for them */}
+      {block.type === "pills" && <div className="pointer-coarse:pr-24"><Pills items={block.items} /></div>}
       {block.type === "quote" && (
         <blockquote className="quote-block text-sm text-foreground/80 italic">
-          <div className="flex gap-2">
+          <div className="flex gap-2 pointer-coarse:pt-6">
             <Quote size={14} className="text-muted-foreground/40 shrink-0 mt-0.5" />
             <div>
               <p>{block.content}</p>

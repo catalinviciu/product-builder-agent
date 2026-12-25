@@ -105,7 +105,7 @@ export function MetricRecordForm({
               value={valueStr}
               onChange={(e) => setValueStr(e.target.value)}
               placeholder="0"
-              className="bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-border-focus transition-colors w-full"
+              className="bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-border-focus transition-colors w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
               onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") onClose(); }}
               autoFocus
               onFocus={(e) => e.target.select()}
