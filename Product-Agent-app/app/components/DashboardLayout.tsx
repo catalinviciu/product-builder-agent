@@ -9,6 +9,7 @@ import { PersonaSlideOver } from "./PersonaSlideOver";
 import { StoryDetailSlideOver } from "./StoryDetailSlideOver";
 import { AccountMenu } from "./AccountMenu";
 import { useAppStore } from "@/app/lib/store";
+import { usePageScroll } from "@/app/lib/hooks/usePageScroll";
 import { Menu, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { initIfConsented } from "@/app/lib/analytics";
@@ -38,6 +39,7 @@ export function DashboardLayout() {
     (s) => Boolean(s.productLines[s.currentProductLineId] ?? Object.values(s.productLines)[0])
   );
   const isMobile = useIsMobile();
+  const { pageRef, onScroll } = usePageScroll();
   const openLinkedId = useAppStore((s) => (s.isHydrated && s.sharing[s.currentProductLineId] ? s.currentProductLineId : null));
   const checkForNewer = useAppStore((s) => s.checkForNewer);
 
@@ -147,7 +149,7 @@ export function DashboardLayout() {
         </div>
 
         {/* ── Main content ── */}
-        <main className={cn("flex-1 overflow-y-auto transition-[padding] duration-300", !sidebarOpen && "md:pl-10")}>
+        <main ref={pageRef} onScroll={onScroll} className={cn("flex-1 overflow-y-auto transition-[padding] duration-300", !sidebarOpen && "md:pl-10")}>
           {/* Desktop: toggle button (visible >= md) */}
           <button
             onClick={toggleSidebar}
