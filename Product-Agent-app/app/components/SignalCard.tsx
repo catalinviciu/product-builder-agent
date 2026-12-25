@@ -167,14 +167,12 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
     [metric.dataSeries],
   );
 
-  // Pre-fill value if date already recorded
+  // Pre-fill value if date already recorded. Watching the value, and not the whole series, keeps
+  // what is being typed when the page brings in a change made somewhere else.
+  const savedValue = metric.dataSeries.find((dp) => dp.date === recordDate)?.value;
   useEffect(() => {
-    if (isRecording) {
-      const existing = metric.dataSeries.find((dp) => dp.date === recordDate);
-      if (existing) setRecordValue(String(existing.value));
-      else setRecordValue("");
-    }
-  }, [recordDate, isRecording, metric.dataSeries]);
+    if (isRecording) setRecordValue(savedValue === undefined ? "" : String(savedValue));
+  }, [recordDate, isRecording, savedValue]);
 
   const isPaused = metric.status === "paused";
   const latestValue = metric.dataSeries.length > 0 ? metric.dataSeries[metric.dataSeries.length - 1] : null;

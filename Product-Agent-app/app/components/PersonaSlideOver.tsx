@@ -22,21 +22,27 @@ export function PersonaSlideOver() {
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  // What the form opened with. A coding agent can change the persona while it is being edited here.
+  const [opened, setOpened] = useState({ name: "", description: "" });
   const [showPreview, setShowPreview] = useState(false);
   const [askDiscard, setAskDiscard] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  const isChanged = name !== (existing?.name ?? "") || description !== (existing?.description ?? "");
+  const isChanged = name !== opened.name || description !== opened.description;
   // Leaving by accident (Escape, a click outside, the X) asks first when there is unsaved text.
   const leave = useCallback(() => { if (isChanged) setAskDiscard(true); else closePanel(); }, [isChanged, closePanel]);
 
   // Sync form when panel opens or editId changes
   useEffect(() => {
     if (open) {
-      setName(existing?.name ?? "");
-      setDescription(existing?.description ?? "");
+      const start = { name: existing?.name ?? "", description: existing?.description ?? "" };
+      setOpened(start);
+      setName(start.name);
+      setDescription(start.description);
       setShowPreview(false);
     }
-  }, [open, editId, existing?.name, existing?.description]);
+    // Only on opening: a later change to the persona must not replace what is being typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editId]);
 
   // Auto-close if the persona being edited was deleted
   useEffect(() => {
@@ -60,7 +66,10 @@ export function PersonaSlideOver() {
   const handleSave = () => {
     if (!name.trim()) return;
     if (isEdit && editId) {
-      updatePersona(editId, { name: name.trim(), description: description.trim() });
+      updatePersona(editId, {
+        ...(name !== opened.name && { name: name.trim() }),
+        ...(description !== opened.description && { description: description.trim() }),
+      });
     } else {
       const id = "persona-" + Date.now();
       addPersona({ id, name: name.trim(), description: description.trim() });
