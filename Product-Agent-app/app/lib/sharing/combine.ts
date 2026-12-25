@@ -18,6 +18,7 @@ import {
   type ProductLine,
   type StatusHistoryEntry,
 } from "@/app/lib/schemas";
+import { renameInStories } from "@/app/lib/story-backbone";
 import { clashKey, hadThing, PULL_WORDS, type AddClash, type Clash, type ClashPlace, type ClashWords, type Returned, type Shown } from "./clashes";
 import { combineStories, type RenumberedStory } from "./combine-stories";
 import { combineOrder, combineSet, pick, pickFields, same } from "./three-way";
@@ -618,6 +619,12 @@ function combineOnce(
     settings: structuredClone(mine.settings),
     codePath: mine.codePath,
   };
+
+  // A story written under a name the other one changed
+  for (const { id, name } of base.personas ?? []) {
+    const now = productLine.personas?.find((p) => p.id === id);
+    if (now) renameInStories(productLine, name, now.name);
+  }
 
   findMissing(original, productLine, gone, addDeleted, wasPutBack, words);
   const pass = { productLine, renumbered, clashes, returned };

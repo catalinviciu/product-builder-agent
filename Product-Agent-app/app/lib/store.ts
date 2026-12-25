@@ -45,7 +45,7 @@ import {
 } from "./sharing/types";
 import { showToast } from "@/components/ui/toast";
 import { saveOpenDrafts } from "./hooks/useKeepDraft";
-import { StoryMapError } from "./story-backbone";
+import { renameInStories, StoryMapError } from "./story-backbone";
 import { writeTreeFocus } from "./tree-focus-memory";
 
 /** Result of the last Push or Pull of a linked product line, shown until dismissed. */
@@ -1587,13 +1587,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!persona) return;
       const before = persona.name;
       Object.assign(persona, updates);
-      // Stories and story map steps name their persona, so a new name goes to them too
-      if (persona.name === before || pl.personas?.some((p) => p.name === before)) return;
-      for (const { stories, backbone } of Object.values(pl.entities)) {
-        for (const item of [...(stories ?? []), ...(backbone ?? []).flatMap((a) => a.steps)]) {
-          if (item.persona === before) item.persona = persona.name;
-        }
-      }
+      renameInStories(pl, before, persona.name);
     }),
 
   deletePersona: (id) =>

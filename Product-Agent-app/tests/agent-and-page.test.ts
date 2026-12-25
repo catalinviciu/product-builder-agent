@@ -95,6 +95,15 @@ test('both added a story to the same solution', async () => {
   assert.equal(new Set(stories.map((s) => s.id)).size, 2);
 });
 
+test('a story the agent added under the old name of a persona follows the new name', async () => {
+  const persona = state().productLines[state().currentProductLineId].personas![0];
+  const before = onDisk().entities.sol2.stories ?? [];
+  await agentWrites('sol2', { stories: [...before, { ...story('story-91', 'By the agent'), persona: persona.name }] });
+  state().updatePersona(persona.id, { name: 'Renamed' });
+  await page.flushSave();
+  assert.equal(onDisk().entities.sol2.stories!.at(-1)!.persona, 'Renamed');
+});
+
 test('the agent writes again while the page is catching up', async () => {
   await agentWrites('sol2', { title: 'First' });
   beforeReply = () => agentWrites('sol2', { title: 'Second' });
