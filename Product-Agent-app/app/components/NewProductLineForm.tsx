@@ -5,7 +5,9 @@ import { Check, Loader2, X } from "lucide-react";
 import { DEFAULT_PRODUCT_LINE_SETTINGS, type ProductLine } from "@/app/lib/schemas";
 import { useAppStore } from "@/app/lib/store";
 import { checkRepo, createInRepo } from "@/app/lib/sharing/client";
+import type { CheckReply } from "@/app/lib/sharing/types";
 import { cn } from "@/app/lib/utils";
+import { PublicRepoBox } from "./PublicRepoBox";
 
 export const FORM_INPUT_CLASS =
   "bg-surface-hover border border-border-strong rounded-md px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-border-focus disabled:opacity-50 disabled:cursor-not-allowed";
@@ -28,7 +30,9 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
   const [repoUrl, setRepoUrl] = useState("");
   const [busy, setBusy] = useState<"checking" | "creating" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<CheckReply | null>(null);
   const addProductLine = useAppStore((s) => s.addProductLine);
+  const linkInput = useRef<HTMLInputElement>(null);
   const running = useRef(false);
   // Aborted on Cancel and when the form goes away, so that check never creates.
   const check = useRef<AbortController | null>(null);
@@ -53,7 +57,8 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
   };
 
   const handleSubmit = async () => {
-    if (!name.trim() || running.current) return;
+    // With the warning on screen, only its own button is a yes
+    if (!name.trim() || warning || running.current) return;
     const link = repoUrl.trim();
     if (!link) {
       addProductLine(buildProductLine(false));
@@ -69,22 +74,27 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
 
     const checked = await checkRepo(link, controller.signal);
     if (controller.signal.aborted) return;
-    let failure = checked.ok ? null : checked.error;
-
-    if (!failure) {
-      setBusy("creating");
-      const created = await createInRepo(link, buildProductLine(true));
-      if (created.ok) {
-        addProductLine(created.data.productLine, created.data.sharing);
-        onClose();
-        return;
-      }
-      failure = created.error;
-    }
-
     running.current = false;
     setBusy(null);
-    setError(failure);
+    if (!checked.ok) setError(checked.error);
+    else if (checked.data.access === "private") void handleCreateLinked();
+    else setWarning(checked.data);
+  };
+
+  const handleCreateLinked = async () => {
+    if (running.current) return;
+    running.current = true;
+    setWarning(null);
+    setBusy("creating");
+    const created = await createInRepo(repoUrl.trim(), buildProductLine(true));
+    if (created.ok) {
+      addProductLine(created.data.productLine, created.data.sharing);
+      onClose();
+      return;
+    }
+    running.current = false;
+    setBusy(null);
+    setError(created.error);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -118,8 +128,9 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
           onKeyDown={onKeyDown}
         />
         <input
+          ref={linkInput}
           value={repoUrl}
-          onChange={(e) => { setRepoUrl(e.target.value); setError(null); }}
+          onChange={(e) => { setRepoUrl(e.target.value); setWarning(null); setError(null); }}
           placeholder="GitLab or GitHub repo link (optional)"
           aria-label="Repo link"
           aria-describedby="new-product-line-repo-help"
@@ -132,11 +143,22 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
           Everyone who can open the repo can read this product line.
         </p>
         {error && <FormError>{error}</FormError>}
+        {warning && (
+          <PublicRepoBox
+            found={warning}
+            confirmLabel="Create anyway"
+            canConfirm={!!name.trim()}
+            onConfirm={handleCreateLinked}
+            onUseAnother={() => { setWarning(null); linkInput.current?.select(); }}
+          />
+        )}
         <div className="flex flex-wrap gap-2">
-          <button onClick={handleSubmit} disabled={!name.trim() || !!busy} className={FORM_PRIMARY_BUTTON_CLASS}>
-            {busy ? <Loader2 size={10} className="animate-spin" /> : <Check size={10} />}
-            {busy === "checking" ? "Checking the repo" : busy === "creating" ? "Creating" : "Create"}
-          </button>
+          {!warning && (
+            <button onClick={handleSubmit} disabled={!name.trim() || !!busy} className={FORM_PRIMARY_BUTTON_CLASS}>
+              {busy ? <Loader2 size={10} className="animate-spin" /> : <Check size={10} />}
+              {busy === "checking" ? "Checking the repo" : busy === "creating" ? "Creating" : "Create"}
+            </button>
+          )}
           <button onClick={onClose} disabled={busy === "creating"} className={FORM_GHOST_BUTTON_CLASS}>
             <X size={10} /> Cancel
           </button>
