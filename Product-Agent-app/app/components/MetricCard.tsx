@@ -93,7 +93,7 @@ export function MetricCard({ metric, entityLevel, entityId }: {
           <div className="flex items-center gap-4 flex-wrap">
             {/* Current — hero */}
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-x-1.5 flex-wrap">
                 <span className="text-4xl lg:text-5xl font-bold text-foreground leading-none">
                   {currentValue !== undefined ? fmt(currentValue) : "—"}
                 </span>

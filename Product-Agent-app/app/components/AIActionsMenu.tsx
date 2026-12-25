@@ -162,7 +162,7 @@ export function RootAIActionsButton({ actions }: { actions: AIAction[] }) {
       <DropdownMenuTrigger asChild>
         <button className="cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border-default bg-surface-1 text-foreground text-xs font-medium hover:bg-surface-hover hover:border-border-strong active:bg-surface-active data-[state=open]:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus transition-colors">
           <Sparkles size={12} />
-          <span>AI Actions</span>
+          <span className="whitespace-nowrap">AI Actions</span>
           <ChevronDown size={10} />
         </button>
       </DropdownMenuTrigger>
@@ -249,7 +249,7 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
         <DropdownMenuTrigger asChild>
           <button className="cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border-default bg-surface-1 text-foreground text-xs font-medium hover:bg-surface-hover hover:border-border-strong active:bg-surface-active data-[state=open]:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus transition-colors">
             <Sparkles size={12} />
-            <span>AI Actions</span>
+            <span className="whitespace-nowrap">AI Actions</span>
             <ChevronDown size={10} />
           </button>
         </DropdownMenuTrigger>

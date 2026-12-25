@@ -593,7 +593,7 @@ export function MetricTreeView() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex-shrink-0 flex items-start justify-between gap-3 px-[var(--spacing-page-px)] pt-[var(--spacing-page-py)] pb-4 pr-14">
+      <div className="flex-shrink-0 flex items-start justify-between gap-3 pl-14 md:pl-[var(--spacing-page-px)] pt-[var(--spacing-page-py)] pb-4 pr-14">
         <div>
           <h2 className="text-base font-semibold text-foreground">Metric Tree</h2>
           <p className="text-xs text-muted-foreground mt-0.5">

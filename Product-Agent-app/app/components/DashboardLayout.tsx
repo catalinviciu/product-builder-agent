@@ -147,7 +147,7 @@ export function DashboardLayout() {
         </div>
 
         {/* ── Main content ── */}
-        <main className={cn("flex-1 overflow-y-auto transition-[padding] duration-300", !sidebarOpen && "pl-10")}>
+        <main className={cn("flex-1 overflow-y-auto transition-[padding] duration-300", !sidebarOpen && "md:pl-10")}>
           {/* Desktop: toggle button (visible >= md) */}
           <button
             onClick={toggleSidebar}

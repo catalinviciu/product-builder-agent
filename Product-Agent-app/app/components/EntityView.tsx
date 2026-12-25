@@ -227,7 +227,7 @@ function RootView() {
   // Empty state — no business outcomes yet
   if (roots.length === 0) {
     return (
-      <div className="px-8 py-8 pb-28 flex flex-col gap-6">
+      <div className="px-4 md:px-8 pt-16 md:pt-8 pb-28 flex flex-col gap-6">
         {header}
         <ProductLineBlockList
           plId={plId}
@@ -269,7 +269,7 @@ function RootView() {
   }
 
   return (
-    <div className="px-8 py-8 pb-28 flex flex-col gap-6">
+    <div className="px-4 md:px-8 pt-16 md:pt-8 pb-28 flex flex-col gap-6">
       {header}
       <ProductLineBlockList
         plId={plId}
