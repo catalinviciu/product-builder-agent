@@ -32,6 +32,8 @@ export function MetricRecordForm({
     return existing ? String(existing.value) : "";
   });
 
+  const existingValue = metric.dataSeries.find((dp) => dp.date === date)?.value;
+
   const recordMetricValue = useAppStore((s) => s.recordMetricValue);
 
   const recordedDateObjects = useMemo(
@@ -72,7 +74,7 @@ export function MetricRecordForm({
             <label className="text-[10px] text-muted-foreground uppercase tracking-wide">Period</label>
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
-                <button className="cursor-pointer bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-border-focus transition-colors text-left flex items-center gap-2">
+                <button className="cursor-pointer whitespace-nowrap bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-border-focus transition-colors text-left flex items-center gap-2">
                   <CalendarDays size={14} className="text-muted-foreground shrink-0" />
                   {formatPeriodTrigger(date, frequency)}
                 </button>
@@ -106,13 +108,20 @@ export function MetricRecordForm({
               className="bg-surface-2 border border-border-strong rounded-lg px-3 py-1.5 text-sm text-foreground focus:outline-none focus:border-border-focus transition-colors w-full"
               onKeyDown={(e) => { if (e.key === "Enter") handleSave(); if (e.key === "Escape") onClose(); }}
               autoFocus
+              onFocus={(e) => e.target.select()}
+              aria-label="Value"
             />
           </div>
-          <button onClick={handleSave} className="cursor-pointer text-xs px-2.5 py-1.5 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1">
+        </div>
+        {existingValue !== undefined && (
+          <p className="text-[11px] text-muted-foreground">Already recorded. Saving replaces it.</p>
+        )}
+        <div className="flex gap-2">
+          <button onClick={handleSave} disabled={isNaN(parseFloat(valueStr))} className="cursor-pointer text-xs px-2.5 py-1.5 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
             <Check size={12} /> Save
           </button>
           <button onClick={onClose} className="cursor-pointer text-xs px-2.5 py-1.5 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1">
-            <X size={12} />
+            <X size={12} /> Cancel
           </button>
         </div>
       </div>
