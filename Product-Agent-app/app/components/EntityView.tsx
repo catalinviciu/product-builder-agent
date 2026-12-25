@@ -184,27 +184,29 @@ function RootView() {
     return { preview: preview || getEntityPreview(entity), badge };
   }
 
-  const rootActions = [
-    {
-      id: "setup-coworker",
-      label: "Define your product with Builder co-worker",
-      description: "Copy a prompt and paste it into Claude Code or your agentic tool. Your co-worker will interview you and set up your Business Outcome, Product Outcome, and first Opportunities.",
-      icon: MessageSquarePlus,
-      getText: () => buildNewProductLineSetupPrompt(productLine),
-    },
+  const setupAction: AIAction = {
+    id: "setup-coworker",
+    label: "Define your product with Builder co-worker",
+    description: "They interview you and set up a Business Outcome, a Product Outcome and your first Opportunities",
+    icon: MessageSquarePlus,
+    getText: () => buildNewProductLineSetupPrompt(productLine),
+  };
+  const briefingAction: AIAction = {
+    id: "wip-briefing",
+    label: "Get a progress briefing",
+    description: "Metric health, what moved and what needs attention, per Product Outcome",
+    icon: FileBarChart,
+    getText: () => buildWipBriefingPrompt(productLine.name),
+  };
+  const rootActions: AIAction[] = [
+    // An empty product line starts with the setup, a filled one is past it
+    ...(roots.length === 0 ? [setupAction, briefingAction] : [briefingAction, setupAction]),
     {
       id: "copy-anchor",
       label: "Copy a reference",
       description: "Points your AI tool at this product line, for a question of your own",
       icon: Copy,
       getText: () => buildRootAnchor(productLine.name, productLine.id),
-    },
-    {
-      id: "wip-briefing",
-      label: "Get a progress briefing",
-      description: "Metric health, what moved and what needs attention, per Product Outcome",
-      icon: FileBarChart,
-      getText: () => buildWipBriefingPrompt(productLine.name),
     },
   ];
 
@@ -284,7 +286,6 @@ function RootView() {
         getCardProps={getRootCardProps}
         addButton={
           <div className="flex flex-col gap-2">
-            <CoworkerEmptyButton />
             {!showAddForm ? (
               <button
                 onClick={() => setShowAddForm(true)}
