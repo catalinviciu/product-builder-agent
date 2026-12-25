@@ -69,7 +69,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
               <div>
                 <p className="text-sm font-medium text-foreground">Open Claude Code and paste</p>
                 <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-                  Switch to Claude Code (or the coding agent you use), paste the copied prompt, and press Enter. Your co-worker will take it from there.
+                  Switch to Claude Code (or the coding agent you use), paste the prompt and press Enter.
                 </p>
               </div>
             </div>
@@ -79,7 +79,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
               <div>
                 <p className="text-sm font-medium text-foreground">Answer their questions</p>
                 <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-                  Your co-worker will interview you about your product in plain language — no product management terminology required.
+                  Your co-worker asks about your product in plain language. You don&apos;t need any product management terms.
                 </p>
               </div>
             </div>
@@ -89,7 +89,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
               <div>
                 <p className="text-sm font-medium text-foreground">Come back when they&apos;re done</p>
                 <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-                  After the conversation, your co-worker will automatically fill in your Business Outcome, Product Outcome, and first Opportunities — right here in this app. Come back once the session is complete and your tree will be ready.
+                  Your business outcome, product outcome and first opportunities will be here, ready to review.
                 </p>
               </div>
             </div>
@@ -100,7 +100,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
               onClick={handleRecopy}
               className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
-              <Copy size={12} /> Re-copy the prompt
+              <Copy size={12} /> Copy the prompt again
             </button>
           </div>
         </div>
@@ -125,7 +125,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">Meet your Product Builder co-worker</h2>
-          <p className="text-sm text-muted-foreground mt-0.5">They live in Claude Code — this app shows what you build together.</p>
+          <p className="text-sm text-muted-foreground mt-0.5">You talk to them in Claude Code or another coding agent. This app shows what you build together.</p>
         </div>
       </div>
 
@@ -133,10 +133,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
       <div className="flex flex-col gap-6 px-6 py-6">
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Product Agent is your AI co-worker for product thinking. You have conversations with them in Claude Code or another coding agent, and this app keeps a living record of what you build together — your Business Outcomes, Product Outcomes, Opportunities, Solutions, and more.
-          </p>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            To get started, click the button below. It copies a setup prompt to your clipboard. Paste it into Claude Code and your co-worker will interview you about your product in plain language — no product management terminology required — and automatically set up your product structure here.
+            The button copies a prompt. Paste it into your coding agent, and your co-worker asks about your product in plain language. Your business outcome, product outcome and first opportunities then appear here.
           </p>
         </div>
 
@@ -146,14 +143,14 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
             className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity"
           >
             <Copy size={14} />
-            Define your product with Builder co-worker →
+            Define your product with Builder co-worker
           </button>
 
           <button
             onClick={handleSkip}
             className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
-            Skip for now
+            Skip, I&apos;ll add things myself
           </button>
         </div>
       </div>
@@ -181,7 +178,7 @@ export function CoworkerEmptyButton() {
       className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
     >
       {copied ? <Check size={14} /> : <Bot size={14} />}
-      {copied ? "Copied. Paste it into your coding agent" : "Define your product with Builder co-worker →"}
+      {copied ? "Copied. Paste it into your coding agent" : "Define your product with Builder co-worker"}
     </button>
   );
 }
