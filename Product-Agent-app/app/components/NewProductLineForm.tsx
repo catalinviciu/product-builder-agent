@@ -131,17 +131,19 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
           ref={linkInput}
           value={repoUrl}
           onChange={(e) => { setRepoUrl(e.target.value); setWarning(null); setError(null); }}
-          placeholder="GitLab or GitHub repo link (optional)"
+          placeholder="Repo link to share it (optional)"
           aria-label="Repo link"
-          aria-describedby="new-product-line-repo-help"
+          aria-describedby={repoUrl.trim() ? "new-product-line-repo-help" : undefined}
           aria-invalid={!!error}
           className={cn(FORM_INPUT_CLASS, error && "border-destructive focus:border-destructive")}
           disabled={!!busy}
           onKeyDown={onKeyDown}
         />
-        <p id="new-product-line-repo-help" className="text-[11px] text-muted-foreground">
-          Everyone who can open the repo can read this product line.
-        </p>
+        {repoUrl.trim() && (
+          <p id="new-product-line-repo-help" className="text-[11px] text-muted-foreground">
+            Everyone who can open the repo can read this product line.
+          </p>
+        )}
         {error && <FormError>{error}</FormError>}
         {warning && (
           <PublicRepoBox

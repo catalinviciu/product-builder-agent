@@ -17,7 +17,7 @@ type SeedProductLine = Omit<ProductLine, "metrics" | "entities"> & { entities: S
 
 const FRESHCART_TREE: DiscoveryTree = {
   title: "Product Line: FreshCart",
-  description: "Grocery delivery product discovery — mapping business outcomes to validated experiments",
+  description: "This is an example, a made-up grocery delivery app, to show how a product line looks once it is filled in. To start your own, open the product line menu at the top left and choose New product line.",
   rootChildren: ["bo-1", "bo-2"],
 };
 
@@ -421,7 +421,7 @@ const FRESHCART_ENTITIES: SeedEntityStore = {
 
 const INSIGHTPULSE_TREE: DiscoveryTree = {
   title: "Product Line: InsightPulse",
-  description: "B2B analytics platform for e-commerce teams — turning raw store data into actionable growth insights",
+  description: "This is an example, a made-up analytics platform for online shops, to show how a product line looks once it is filled in. To start your own, open the product line menu at the top left and choose New product line.",
   rootChildren: ["ip-bo-1", "ip-bo-2"],
 };
 
@@ -782,7 +782,7 @@ const SEED_PRODUCT_LINES: Record<string, SeedProductLine> = {
   freshcart: {
     id: "freshcart",
     name: "FreshCart",
-    description: "B2C grocery delivery",
+    description: "Example: grocery delivery",
     status: "active",
     personas: [
       { id: "persona-fc-busy-parent", name: "Busy Parent", description: "Age 30-42, dual-income household, 1-2 kids. Orders 2-3× per week, average basket €45. Pain: substitutions ruin meal plans; delivery slots are confusing." },
@@ -796,7 +796,7 @@ const SEED_PRODUCT_LINES: Record<string, SeedProductLine> = {
   insightpulse: {
     id: "insightpulse",
     name: "InsightPulse",
-    description: "B2B e-commerce analytics",
+    description: "Example: analytics for online shops",
     status: "active",
     personas: [
       { id: "persona-ip-data-analyst", name: "Data Analyst", description: "Mid-level analyst at a DTC brand. Builds dashboards and reports weekly. Pain: exporting data across tools is tedious and error-prone." },
