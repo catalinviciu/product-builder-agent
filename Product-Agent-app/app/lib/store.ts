@@ -122,7 +122,7 @@ export interface AppStore {
   setViewMode: (mode: "discovery" | "metric-tree") => void;
   settingsOpen: boolean;
   settingsTab: "product-line" | "appearance";
-  openSettings: (source: "creation" | "header-link") => void;
+  openSettings: (source: "header-link") => void;
   closeSettings: () => void;
   setSettingsTab: (tab: "product-line" | "appearance") => void;
   settingsRedirect: {
@@ -1091,6 +1091,8 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (sharing) draft.sharing[plWithSettings.id] = sharing;
       draft.currentProductLineId = plWithSettings.id;
       draft.currentEntityId = null;
+      // Its overview says how to start. An AI action that needs a setting asks for it later.
+      draft.viewMode = "discovery";
     });
     analyticsEmitter.emit("Product Line Created", {
       status: plWithSettings.status,
@@ -1098,9 +1100,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       persona_count: (plWithSettings.personas ?? []).length,
     });
     if (sharing) tabChannel?.postMessage("linked-changed");
-    // Open settings so user lands on Settings page after creation
-    analyticsEmitter.emit("SettingsPageOpened", { source: "creation", productLineId: plWithSettings.id });
-    set({ settingsOpen: true, settingsTab: "product-line", currentEntityId: null });
   },
 
   updateProductLine: (id, updates) =>
