@@ -101,7 +101,7 @@ export function PersonaPicker({ entityId, personaId, secondaryPersonaIds }: { en
             )}
           >
             <User size={10} />
-            {currentPersona ? currentPersona.name : "Unassigned"}
+            {currentPersona ? currentPersona.name : "Set persona"}
           </button>
         )}
       </TooltipProvider>
@@ -141,8 +141,11 @@ export function PersonaPicker({ entityId, personaId, secondaryPersonaIds }: { en
                 !personaId && "bg-surface-3"
               )}
             >
-              <span className={!personaId ? "text-foreground font-medium" : "text-muted-foreground"}>Unassigned</span>
+              <span className={!personaId ? "text-foreground font-medium" : "text-muted-foreground"}>No persona</span>
             </button>
+          )}
+          {personas.length === 0 && (
+            <p className="px-3 py-2 text-[11px] text-muted-foreground max-w-[200px]">Add personas in the sidebar to pick one here.</p>
           )}
           {personas.map((p) => (
             <button
@@ -298,7 +301,7 @@ export function AssumptionTypePicker({ entityId, assumptionType }: { entityId: s
               !assumptionType && "bg-surface-3"
             )}
           >
-            <span className={!assumptionType ? "text-foreground font-medium" : "text-muted-foreground"}>Unassigned</span>
+            <span className={!assumptionType ? "text-foreground font-medium" : "text-muted-foreground"}>No type</span>
           </button>
           {ASSUMPTION_TYPES.map((type) => {
             const meta = ASSUMPTION_TYPE_META[type];
@@ -370,7 +373,7 @@ export function TestTypePicker({ entityId, testType }: { entityId: string; testT
               !testType && "bg-surface-3"
             )}
           >
-            <span className={!testType ? "text-foreground font-medium" : "text-muted-foreground"}>Unassigned</span>
+            <span className={!testType ? "text-foreground font-medium" : "text-muted-foreground"}>No type</span>
           </button>
           {TEST_TYPES.map((type) => {
             const meta = TEST_TYPE_META[type];

@@ -536,7 +536,7 @@ export function EntityView() {
                   {
                     key: "discovery" as const,
                     icon: Target,
-                    label: entity.level === "business_outcome" ? "Business Outcome Metric" : "Product Outcome Metric",
+                    label: "Details",
                   },
                   { key: "signals" as const, icon: Activity, label: "Signals" },
                 ] as const).map(({ key, icon: Icon, label }) => {
@@ -565,7 +565,7 @@ export function EntityView() {
                 })
               ) : (
                 ([
-                  { key: "discovery" as const, icon: Target, label: "Discovery" },
+                  { key: "discovery" as const, icon: Target, label: "Details" },
                   { key: "stories" as const, icon: LayoutGrid, label: "Stories" },
                 ] as const).map(({ key, icon: Icon, label }) => {
                   const storyCount = (entity.stories ?? []).length;
