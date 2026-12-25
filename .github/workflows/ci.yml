@@ -27,6 +27,10 @@ jobs:
         working-directory: Product-Agent-app
         run: npm run build
 
+      - name: Browser tests
+        working-directory: Product-Agent-app
+        run: npm run test:browser
+
   tests:
     runs-on: ubuntu-latest
     # Types, lint and the saved tests. The same command runs on your computer.
