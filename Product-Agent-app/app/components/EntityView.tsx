@@ -469,7 +469,7 @@ export function EntityView() {
                     </div>
                   </div>
                 ) : (
-                  <h1 className={cn(tierTitleClasses, "text-foreground")}>
+                  <h1 className={cn(tierTitleClasses, "wrap-anywhere text-foreground")}>
                     {entity.title}
                     <button
                       onClick={(e) => { e.stopPropagation(); setTitleDraft(entity.title); setEditingTitle(true); }}

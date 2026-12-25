@@ -74,7 +74,7 @@ export function ChildEntityCard({ id, title, level, preview, status, badge, hide
           </div>
         )}
         <div className="flex flex-col flex-1 min-w-0">
-          <span className="text-sm font-semibold text-foreground line-clamp-3">{title}</span>
+          <span className="text-sm font-semibold text-foreground wrap-anywhere line-clamp-3">{title}</span>
         </div>
       </div>
 

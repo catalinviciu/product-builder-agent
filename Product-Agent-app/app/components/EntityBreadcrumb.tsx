@@ -54,8 +54,8 @@ export function EntityBreadcrumb() {
         const IconComponent = LEVEL_ICON_MAP[levelMeta.icon];
 
         return (
-          // One row at any depth: the levels above give up their width first, and a phone keeps only the parent
-          <span key={seg.id} className={cn("flex items-center gap-2 min-w-0", !isLast && "md:shrink-[6]", i < segments.length - 2 && "max-md:hidden")}>
+          // One row at any depth: the levels above give up their width first, and a phone or tablet keeps only the parent
+          <span key={seg.id} className={cn("flex items-center gap-2 min-w-0", !isLast && "lg:shrink-[6]", i < segments.length - 2 && "max-lg:hidden")}>
             <ChevronRight size={12} className="shrink-0 text-muted-foreground/30" />
             {isLast ? (
               <span title={seg.title} className={cn("flex items-center gap-1.5 min-w-0 font-medium px-1.5 py-0.5", levelMeta.accentColor)}>

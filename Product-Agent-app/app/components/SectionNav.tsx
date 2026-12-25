@@ -167,7 +167,7 @@ export function SectionNav() {
           )}
           <span
             className={cn(
-              "flex-1 min-w-0 text-xs font-medium leading-snug",
+              "flex-1 min-w-0 wrap-anywhere text-xs font-medium leading-snug",
               isActive && "text-foreground"
             )}
           >
