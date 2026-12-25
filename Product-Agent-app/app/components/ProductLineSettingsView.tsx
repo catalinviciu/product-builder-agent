@@ -13,6 +13,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { type SettingsFieldKey, isSettingsFieldFilled, joinFieldLabels } from "@/app/lib/settings-redirect";
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import { AccordionSection } from "./AccordionSection";
+import { same } from "@/app/lib/sharing/three-way";
 import { getStoryMapConfig } from "@/app/lib/story-map-config";
 
 /** Confidence chip — glyph encodes level (● high · ◐ medium · ○ low); neutral token color. */
@@ -118,8 +119,9 @@ export function ProductLineSettingsView() {
   useEffect(() => {
     if (!detecting) return;
 
-    const dsChanged = settings?.designSystem !== detectBaselineDs.current;
-    const apChanged = settings?.analyticsPlatform !== detectBaselineAp.current;
+    // By content: a reload brings new copies of the same settings
+    const dsChanged = !same(settings?.designSystem, detectBaselineDs.current);
+    const apChanged = !same(settings?.analyticsPlatform, detectBaselineAp.current);
     const hasError = !!settings?.detectionError;
 
     if (dsChanged || apChanged || hasError) {
@@ -217,6 +219,7 @@ export function ProductLineSettingsView() {
         onConfirm: () => {
           updateProductLineSettings(id, {
             codebasePath: trimmed,
+            detectionError: null,
             designSystem: CLEARED_DESIGN_SYSTEM,
             analyticsPlatform: EMPTY_ANALYTICS,
           });
@@ -228,7 +231,7 @@ export function ProductLineSettingsView() {
     }
 
     // First save or same path
-    updateProductLineSettings(id, { codebasePath: trimmed });
+    updateProductLineSettings(id, { codebasePath: trimmed, detectionError: null });
     analyticsEmitter.emit("CodebasePicked", { productLineId: id });
     setEditing(false);
   };
@@ -297,6 +300,8 @@ export function ProductLineSettingsView() {
   const startDetecting = () => {
     detectBaselineDs.current = settings?.designSystem;
     detectBaselineAp.current = settings?.analyticsPlatform;
+    // The error of the last try would end this one right away
+    if (settings?.detectionError) updateProductLineSettings(id, { detectionError: null });
     setDetecting(true);
     setStuck(false);
     detectStartedAt.current = Date.now();
@@ -595,16 +600,23 @@ export function ProductLineSettingsView() {
           const detectionDone =
             (dsObj?.mode === "designMd") ||
             (apObj?.mode === "detected");
+          // An error ends the detection, so it shows beside the button that starts the next one
+          const lastError = detectionError && (
+            <p role="alert" className="text-xs text-destructive break-words">{detectionError}</p>
+          );
           if (detectionDone && !detecting) {
             return (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Design system and analytics detected.</span>
-                <button
-                  onClick={startDetecting}
-                  className="cursor-pointer text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
-                >
-                  Re-detect
-                </button>
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Design system and analytics detected.</span>
+                  <button
+                    onClick={startDetecting}
+                    className="cursor-pointer text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+                  >
+                    Re-detect
+                  </button>
+                </div>
+                {lastError}
               </div>
             );
           }
@@ -647,11 +659,6 @@ export function ProductLineSettingsView() {
                     Paste into Claude Code. This page updates automatically.
                   </p>
 
-                  {/* Error state */}
-                  {detectionError && (
-                    <p className="text-xs text-destructive">{detectionError}</p>
-                  )}
-
                   {/* Stuck state */}
                   {stuck && !detectionError && (
                     <p className="text-xs text-muted-foreground">
@@ -683,6 +690,7 @@ export function ProductLineSettingsView() {
                       Detect
                     </button>
                   </div>
+                  {lastError}
                 </>
               )}
             </div>

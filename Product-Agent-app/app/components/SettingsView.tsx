@@ -224,6 +224,7 @@ function SettingsBreadcrumb() {
 // ── Main SettingsView ─────────────────────────────────────────────────────────
 
 export function SettingsView() {
+  const currentProductLineId = useAppStore((s) => s.currentProductLineId);
   const settingsTab = useAppStore((s) => s.settingsTab);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
 
@@ -273,8 +274,9 @@ export function SettingsView() {
                 <PLSelectorDropdown />
               </div>
             </div>
-            <ProductLineSettingsView />
-            <DeleteProductLine />
+            {/* The key starts both afresh for another product line, so nothing typed for one ends up in the other */}
+            <ProductLineSettingsView key={currentProductLineId} />
+            <DeleteProductLine key={`delete-${currentProductLineId}`} />
           </div>
         ) : (
           <div className="px-8 pt-8 pb-8 max-w-lg">
