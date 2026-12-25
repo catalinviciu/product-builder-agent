@@ -514,7 +514,7 @@ export const ICE_DIMENSIONS: IceDimensionMeta[] = [
   {
     key: "i",
     label: "Impact",
-    description: "How much will this move the product outcome?",
+    description: "How much it moves the outcome",
     color: "text-blue-600 dark:text-blue-400",
     dotColor: "bg-blue-500 dark:bg-blue-400",
     valueLabels: {
@@ -525,7 +525,7 @@ export const ICE_DIMENSIONS: IceDimensionMeta[] = [
   {
     key: "c",
     label: "Confidence",
-    description: "How strong is the evidence supporting this?",
+    description: "How strong the evidence is",
     color: "text-violet-600 dark:text-violet-400",
     dotColor: "bg-violet-500 dark:bg-violet-400",
     valueLabels: {
@@ -536,12 +536,12 @@ export const ICE_DIMENSIONS: IceDimensionMeta[] = [
   {
     key: "e",
     label: "Ease",
-    description: "How easy is this to address?",
+    description: "How simple the problem is",
     color: "text-emerald-600 dark:text-emerald-400",
     dotColor: "bg-emerald-500 dark:bg-emerald-400",
     valueLabels: {
-      1: "Enormous effort", 2: "Very hard", 3: "Hard", 4: "Significant work", 5: "Moderate effort",
-      6: "Manageable", 7: "Fairly easy", 8: "Easy", 9: "Very easy", 10: "Trivial",
+      1: "Mostly unknown", 2: "Very complex", 3: "Complex", 4: "Many unknowns", 5: "Some unknowns",
+      6: "Few unknowns", 7: "Fairly simple", 8: "Simple", 9: "Very simple", 10: "Fully understood",
     },
   },
 ];

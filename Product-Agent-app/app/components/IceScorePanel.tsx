@@ -44,7 +44,7 @@ export function IceScorePanel({ entityId, iceScore }: { entityId: string; iceSco
         <span className="text-sm font-semibold text-foreground">ICE Score</span>
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-muted-foreground">
-            {current.i} × {current.c} × {current.e} =
+            {current.i} × {current.c} × {current.e}, out of 1,000
           </span>
           <span className={cn("text-sm font-bold px-2.5 py-0.5 rounded-full border", tierColor.text, tierColor.bg, tierColor.border)}>
             {total}
@@ -55,12 +55,13 @@ export function IceScorePanel({ entityId, iceScore }: { entityId: string; iceSco
         const val = current[dim.key];
         return (
           <div key={dim.key} className="flex flex-col gap-1">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <span className={cn("w-2 h-2 rounded-full", dim.dotColor)} />
-                <span className={cn("text-xs font-medium", dim.color)}>{dim.label}</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className={cn("w-2 h-2 rounded-full shrink-0", dim.dotColor)} />
+                <span title={dim.description} className={cn("text-xs font-medium", dim.color)}>{dim.label}</span>
+                <span className="hidden xl:inline text-[10px] text-muted-foreground truncate">{dim.description}</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <span className="text-xs font-semibold text-foreground">{val}</span>
                 <span className="text-[10px] text-muted-foreground">{dim.valueLabels[val]}</span>
               </div>
@@ -70,6 +71,8 @@ export function IceScorePanel({ entityId, iceScore }: { entityId: string; iceSco
               min={1}
               max={10}
               value={val}
+              aria-label={dim.label}
+              aria-valuetext={`${val}, ${dim.valueLabels[val]}`}
               onChange={(e) => handleChange(dim.key, Number(e.target.value))}
               className="w-full h-1.5 rounded-full appearance-none bg-surface-3 cursor-pointer accent-current"
               style={{ accentColor: dim.key === "i" ? "#3b82f6" : dim.key === "c" ? "#8b5cf6" : "#10b981" }}
