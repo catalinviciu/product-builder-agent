@@ -7,7 +7,7 @@ import {
   ChevronRight, Pencil, Trash2, Plus, Copy, FileBarChart, MessageSquarePlus,
   Target, Activity, LayoutGrid,
 } from "lucide-react";
-import type { Entity, EntityStatus } from "@/app/lib/schemas";
+import type { Entity, EntityStatus, EntityStore } from "@/app/lib/schemas";
 import { LEVEL_META, CHILD_LEVEL, PERSONA_LEVELS, MULTI_PERSONA_LEVELS, ASSUMPTION_TYPE_META, TEST_TYPE_META, getIceScoreColor } from "@/app/lib/schemas";
 import { LEVEL_ICON_MAP } from "@/app/lib/icons";
 import { useAppStore } from "@/app/lib/store";
@@ -18,6 +18,7 @@ import { EntityBreadcrumb } from "./EntityBreadcrumb";
 // Extracted components
 import { AIActionsMenu, RootAIActionsButton, type AIAction } from "./AIActionsMenu";
 import { StatusPicker, PersonaPicker, SecondaryPersonaPicker, AssumptionTypePicker, TestTypePicker } from "./EntityPickers";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { EditableText } from "./EditableText";
 import { BlockRenderer, AddBlockButton, BlockList, ProductLineBlockList } from "./EntityBlocks";
 import { MetricCard } from "./MetricCard";
@@ -304,6 +305,13 @@ function RootView() {
   );
 }
 
+function countBelow(entities: EntityStore, entity: Entity): number {
+  return entity.children.reduce((sum, id) => {
+    const child = getEntity(entities, id);
+    return child ? sum + 1 + countBelow(entities, child) : sum;
+  }, 0);
+}
+
 // ── Main component ───────────────────────────────────────────────────────
 
 export function EntityView() {
@@ -379,53 +387,35 @@ export function EntityView() {
           }} />
           <AIActionsMenu entity={entity} entities={entities} productLine={productLine} />
           {entity.children.length === 0 && (
-            confirmDeleteEntity ? (
-              <div className="flex items-center gap-1 ml-1">
-                <button
-                  onClick={() => { deleteEntity(entity.id); setConfirmDeleteEntity(false); }}
-                  className="cursor-pointer text-[10px] font-medium px-2 py-1 rounded-md bg-destructive-surface hover:bg-destructive-surface-hover text-destructive transition-colors"
-                >
-                  Yes
-                </button>
-                <button
-                  onClick={() => setConfirmDeleteEntity(false)}
-                  className="cursor-pointer text-[10px] font-medium px-2 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors"
-                >
-                  No
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={() => setConfirmDeleteEntity(true)}
-                title="Delete entity"
-                className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors"
-              >
-                <Trash2 size={14} />
-              </button>
-            )
+            <button
+              onClick={() => setConfirmDeleteEntity(true)}
+              title={`Delete this ${levelMeta.label}`}
+              aria-label={`Delete this ${levelMeta.label}`}
+              className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors"
+            >
+              <Trash2 size={14} />
+            </button>
           )}
         </div>
 
-        {/* Cascade drop warning */}
-        {confirmDrop && (
-          <div className="inline-flex items-center gap-3 px-3 py-2 bg-destructive-surface border border-destructive-border rounded-b-lg rounded-tr-lg text-sm">
-            <span className="text-destructive text-xs">
-              This will also drop all {entity.children.length} {entity.children.length === 1 ? 'child' : 'children'}. Continue?
-            </span>
-            <button
-              onClick={() => { dropEntityCascade(entity.id); setConfirmDrop(false); }}
-              className="cursor-pointer text-[10px] font-medium px-2.5 py-1 rounded-md bg-destructive-surface hover:bg-destructive-surface-hover text-destructive transition-colors"
-            >
-              Drop all
-            </button>
-            <button
-              onClick={() => setConfirmDrop(false)}
-              className="cursor-pointer text-[10px] font-medium px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        )}
+        <ConfirmDialog
+          open={confirmDeleteEntity}
+          title={`Delete this ${levelMeta.label}?`}
+          message={`"${entity.title}" will be removed for good.${outcomeMetric ? " Its metric and the recorded values stay in the Metric Tree." : ""}`}
+          confirmLabel="Delete"
+          destructive
+          onConfirm={() => { setConfirmDeleteEntity(false); deleteEntity(entity.id); }}
+          onCancel={() => setConfirmDeleteEntity(false)}
+        />
+        <ConfirmDialog
+          open={confirmDrop}
+          title={`Drop this ${levelMeta.label}?`}
+          message={`Everything below it is dropped too: ${countBelow(entities, entity)} ${countBelow(entities, entity) === 1 ? "item" : "items"}. You can change each status back later.`}
+          confirmLabel="Drop all"
+          destructive
+          onConfirm={() => { setConfirmDrop(false); dropEntityCascade(entity.id); }}
+          onCancel={() => setConfirmDrop(false)}
+        />
 
         {/* Body */}
         <div className="rounded-xl rounded-tl-none border border-border-default bg-background flex flex-col">
