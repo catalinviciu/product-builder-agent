@@ -6,6 +6,7 @@ import { MarkdownToolbar, MarkdownBlock } from "./MarkdownToolbar";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export function PersonaSlideOver() {
   const open = useAppStore((s) => s.personaPanelOpen);
@@ -22,7 +23,11 @@ export function PersonaSlideOver() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const isChanged = name !== (existing?.name ?? "") || description !== (existing?.description ?? "");
+  // Leaving by accident (Escape, a click outside, the X) asks first when there is unsaved text.
+  const leave = useCallback(() => { if (isChanged) setAskDiscard(true); else closePanel(); }, [isChanged, closePanel]);
 
   // Sync form when panel opens or editId changes
   useEffect(() => {
@@ -43,9 +48,9 @@ export function PersonaSlideOver() {
   // Escape key
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) closePanel();
+      if (e.key === "Escape" && open && !askDiscard) leave();
     },
-    [open, closePanel]
+    [open, askDiscard, leave]
   );
   useEffect(() => {
     document.addEventListener("keydown", handleKeyDown);
@@ -64,6 +69,17 @@ export function PersonaSlideOver() {
   };
 
   return (
+    <>
+    <ConfirmDialog
+      open={open && askDiscard}
+      title={isEdit ? "Leave without saving your changes?" : "Leave without saving this persona?"}
+      message="What you typed will be lost."
+      confirmLabel="Leave"
+      cancelLabel="Keep editing"
+      destructive
+      onConfirm={() => { setAskDiscard(false); closePanel(); }}
+      onCancel={() => setAskDiscard(false)}
+    />
     <AnimatePresence>
       {open && (
         <>
@@ -73,7 +89,7 @@ export function PersonaSlideOver() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={closePanel}
+            onClick={leave}
             className="fixed inset-0 bg-overlay z-40"
           />
 
@@ -88,10 +104,11 @@ export function PersonaSlideOver() {
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
               <h2 className="text-sm font-semibold text-foreground">
-                {isEdit ? "Edit Persona" : "New Persona"}
+                {isEdit ? "Edit persona" : "New persona"}
               </h2>
               <button
-                onClick={closePanel}
+                onClick={leave}
+                aria-label="Close"
                 className="cursor-pointer p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
               >
                 <X size={16} />
@@ -162,5 +179,6 @@ export function PersonaSlideOver() {
         </>
       )}
     </AnimatePresence>
+    </>
   );
 }

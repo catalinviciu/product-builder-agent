@@ -68,16 +68,16 @@ export function PersonaManager() {
               {persona.description ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="text-xs text-foreground/80 truncate flex-1 cursor-default">
+                    <button onClick={() => openPersonaPanel(persona.id)} className="cursor-pointer text-left text-xs text-foreground/80 hover:text-foreground truncate flex-1 transition-colors">
                       {persona.name}
-                    </span>
+                    </button>
                   </TooltipTrigger>
                   <TooltipContent><MarkdownBlock content={persona.description} /></TooltipContent>
                 </Tooltip>
               ) : (
-                <span className="text-xs text-foreground/80 truncate flex-1">
+                <button onClick={() => openPersonaPanel(persona.id)} className="cursor-pointer text-left text-xs text-foreground/80 hover:text-foreground truncate flex-1 transition-colors">
                   {persona.name}
-                </span>
+                </button>
               )}
               <div className="flex items-center gap-0.5 shrink-0">
                 <button
