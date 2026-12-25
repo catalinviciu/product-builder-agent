@@ -56,7 +56,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
             <Check size={22} className="text-foreground" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-foreground">Prompt copied — now paste it in your agent</h2>
+            <h2 className="text-base font-semibold text-foreground">Prompt copied. Now paste it into your coding agent</h2>
             <p className="text-sm text-muted-foreground mt-0.5">Your co-worker is ready to start the conversation.</p>
           </div>
         </div>
@@ -69,7 +69,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
               <div>
                 <p className="text-sm font-medium text-foreground">Open Claude Code and paste</p>
                 <p className="text-sm text-muted-foreground leading-relaxed mt-1">
-                  Switch to Claude Code (or your preferred agentic tool), paste the copied prompt, and press Enter. Your co-worker will take it from there.
+                  Switch to Claude Code (or the coding agent you use), paste the copied prompt, and press Enter. Your co-worker will take it from there.
                 </p>
               </div>
             </div>
@@ -133,7 +133,7 @@ export function CoworkerIntroCard({ onDismiss }: CoworkerIntroCardProps) {
       <div className="flex flex-col gap-6 px-6 py-6">
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Product Agent is your AI co-worker for product thinking. You have conversations with them in Claude Code or your preferred agentic tool, and this app keeps a living record of what you build together — your Business Outcomes, Product Outcomes, Opportunities, Solutions, and more.
+            Product Agent is your AI co-worker for product thinking. You have conversations with them in Claude Code or another coding agent, and this app keeps a living record of what you build together — your Business Outcomes, Product Outcomes, Opportunities, Solutions, and more.
           </p>
           <p className="text-sm text-muted-foreground leading-relaxed">
             To get started, click the button below. It copies a setup prompt to your clipboard. Paste it into Claude Code and your co-worker will interview you about your product in plain language — no product management terminology required — and automatically set up your product structure here.
@@ -181,7 +181,7 @@ export function CoworkerEmptyButton() {
       className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
     >
       {copied ? <Check size={14} /> : <Bot size={14} />}
-      {copied ? "Copied — paste into your agent →" : "Define your product with Builder co-worker →"}
+      {copied ? "Copied. Paste it into your coding agent" : "Define your product with Builder co-worker →"}
     </button>
   );
 }

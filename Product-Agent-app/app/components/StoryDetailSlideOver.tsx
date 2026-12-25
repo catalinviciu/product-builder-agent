@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { X, ChevronRight, ChevronLeft, CheckCircle2, Circle, User, Server } from "lucide-react";
+import { X, ChevronRight, ChevronLeft, CheckCircle2, Circle, User, Server, Copy } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import type { Components } from "react-markdown";
@@ -157,7 +157,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       solution_id: solutionId,
       story_id: story.id,
     });
-    showToast({ message: "Refine prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   async function handleWriteAc() {
@@ -181,7 +181,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       solution_id: solutionId,
       story_id: story.id,
     });
-    showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   async function handleCopy() {
@@ -197,7 +197,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       openSettingsWithRedirect,
     });
     if (copied) {
-      showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+      showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
     } else {
       close();
     }
@@ -245,9 +245,10 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
           {navButtons}
           <button
             onClick={handleRefine}
+            title="Copies a prompt for your coding agent"
             className="cursor-pointer inline-flex items-center justify-center gap-2 bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-foreground rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
           >
-            Refine story
+            <Copy size={14} className="shrink-0" /> Refine story
           </button>
         </div>
       </div>
@@ -274,9 +275,10 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
           {hasAc ? (
             <button
               onClick={handleCopy}
+              title="Copies a prompt for your coding agent"
               className="cursor-pointer inline-flex items-center justify-center gap-2 bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-foreground rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
             >
-              Plan &amp; Implement story
+              <Copy size={14} className="shrink-0" /> Plan &amp; Implement story
             </button>
           ) : (
             <button

@@ -31,7 +31,7 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
     <div className={cn("absolute top-1 right-1 transition-opacity flex items-center gap-1 z-10", copied ? "opacity-100" : "opacity-0 group-hover/block:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100")}>
       {copied && (
         <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap bg-surface-1 border border-emerald-500/30 rounded-md px-2 py-0.5">
-          Copied! Paste in Claude Code
+          Copied. Paste it into your coding agent
         </span>
       )}
       {onCopyAnchor && (

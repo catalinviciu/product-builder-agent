@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { AppWindow, ExternalLink, Hand, Pencil, Plus, Server, type LucideIcon } from "lucide-react";
+import { AppWindow, ExternalLink, Hand, Pencil, Plus, Server, type LucideIcon, Copy } from "lucide-react";
 import { useAppStore } from "@/app/lib/store";
 import {
   STORY_STEP_STATUS_META,
@@ -100,7 +100,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
       scope: "iteration",
       story_count: iterStories.length,
     });
-    showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   const { visibleStories, fullBackbone, backbone, columns } = useMemo(() => {
@@ -293,9 +293,10 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                     <button
                       type="button"
                       onClick={() => handlePlanImplement(iter, unfinished)}
+                      title="Copies a prompt for your coding agent"
                       className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                     >
-                      Plan & Implement
+                      <Copy size={11} className="shrink-0" /> Plan & Implement
                     </button>
                   )}
                 </div>

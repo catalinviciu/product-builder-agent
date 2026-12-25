@@ -54,7 +54,7 @@ export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onTogg
       solution_id: entityId,
       stories_without_ac: slicedStoriesWithoutAcCount,
     });
-    showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   return (

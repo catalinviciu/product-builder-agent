@@ -34,13 +34,13 @@ export interface AIAction {
   missingHint?: string;
 }
 
-const DEFAULT_COPIED_HINT = "Paste it in Claude Code (or your AI tool) in plan mode to get started";
+const DEFAULT_COPIED_HINT = "Paste it into your coding agent, in plan mode, to get started";
 
 function HowItWorks() {
   return (
     <>
       <DropdownMenuLabel className="text-[11px] font-normal leading-snug text-muted-foreground">
-        Pick an action to copy its prompt, then paste it in Claude Code or your AI tool.
+        Pick an action to copy its prompt, then paste it into Claude Code or another coding agent.
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
     </>

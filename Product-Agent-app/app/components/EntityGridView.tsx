@@ -190,7 +190,7 @@ export function EntityGridView({
                 ? doneItems
                 : items.filter((c) => col.statuses.includes(c.status));
 
-              const totalCount = col.key === "done" ? doneItems.length + archivedOrDroppedItems.length : colChildren.length;
+              const totalCount = colChildren.length;
 
               return (
                 <KanbanColumn
@@ -244,7 +244,7 @@ export function EntityGridView({
                         className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 px-1 py-1"
                       >
                         <ChevronDown size={12} className={cn("transition-transform", showArchived && "rotate-180")} />
-                        {showArchived ? "Hide" : "Show"} {archivedOrDroppedItems.length} archived/dropped
+                        {showArchived ? "Hide" : "Show"} {archivedOrDroppedItems.length} archived or dropped
                       </button>
                       {showArchived && archivedOrDroppedItems.map((child) => {
                         const cardProps = getCardProps(child);
