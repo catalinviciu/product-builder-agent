@@ -60,7 +60,7 @@ export function MetricParentList({
     <div className="flex flex-col min-h-0">
       <div className="p-2 border-b border-border-subtle">
         <div className="relative">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground/50 pointer-events-none" />
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground pointer-events-none" />
           <input
             type="text"
             value={query}
@@ -175,7 +175,7 @@ export function MetricParentField({
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="text-[10px] text-muted-foreground/50">{label}</label>
+      <label className="text-[10px] text-muted-foreground">{label}</label>
       <div ref={ref} className="relative">
         <button
           type="button"
@@ -202,7 +202,7 @@ export function MetricParentField({
           </div>
         )}
       </div>
-      <span className="text-[10px] text-muted-foreground/50">
+      <span className="text-[10px] text-muted-foreground">
         {selected
           ? "This metric will feed the one above, showing as a signal on its outcome."
           : "This metric will sit at the top of the tree, driven by nothing above it."}

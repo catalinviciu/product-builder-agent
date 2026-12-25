@@ -62,6 +62,8 @@ export function MetricCard({ metric, entityLevel, entityId }: {
   const startLabel = startingValue !== undefined ? fmt(startingValue) : (metric.legacyCurrentValue ?? "—");
   const targetLabel = target !== undefined ? fmt(target) : (metric.legacyTargetValue ?? "—");
 
+  const isEmpty = series.length === 0 && startingValue === undefined && target === undefined && !metric.legacyCurrentValue && !metric.legacyTargetValue;
+
   const formatShortDate = (dateStr: string) => {
     const d = new Date(dateStr + "T00:00:00");
     return d.toLocaleString("en", { month: "short", day: "numeric" });
@@ -71,54 +73,75 @@ export function MetricCard({ metric, entityLevel, entityId }: {
     <div className="p-3 rounded-xl bg-surface-2 border border-border-default">
       {/* Header: metric name + frequency badge */}
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">{metric.name}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{metric.name}</span>
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface-3 text-muted-foreground/60 font-medium">
+          <span className="text-[10px] px-2 py-0.5 rounded-full bg-surface-3 text-muted-foreground font-medium">
             {METRIC_FREQUENCY_LABELS[metric.frequency]}
           </span>
           <button
             onClick={() => setEditing(true)}
             title="Metric settings"
-            className="cursor-pointer p-1 rounded-md text-muted-foreground/40 hover:text-foreground hover:bg-surface-hover transition-colors"
+            className="cursor-pointer p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
           >
             <Pencil size={11} />
           </button>
         </div>
       </div>
 
-      {/* Side-by-side: summary left, chart right */}
+      {isEmpty && !recording ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-1 rounded-lg border border-border-subtle px-4 py-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">Which number shows that you got there?</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Name it, then set where it starts and the target. Record its value over time to see the trend.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setRecording(true)}
+              className="cursor-pointer text-xs px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active transition-colors"
+            >
+              Record a value
+            </button>
+            <button
+              onClick={() => setEditing(true)}
+              className="cursor-pointer text-xs px-3 py-1.5 rounded-lg font-medium text-foreground bg-surface-3 hover:bg-surface-hover active:bg-surface-active border border-border-default transition-colors"
+            >
+              Set up the metric
+            </button>
+          </div>
+        </div>
+      ) : (
+      /* Side-by-side: summary left, chart right */
       <div className="flex flex-col lg:flex-row gap-2">
         {/* Left: metric summary panel */}
         <div className="lg:w-[35%] min-w-0 bg-surface-1 rounded-lg border border-border-subtle px-4 py-3">
           <div className="flex items-center gap-4 flex-wrap">
             {/* Current — hero */}
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-x-1.5 flex-wrap">
                 <span className="text-4xl lg:text-5xl font-bold text-foreground leading-none">
                   {currentValue !== undefined ? fmt(currentValue) : "—"}
                 </span>
                 <TrendIndicator dataSeries={series} />
               </div>
-              <span className="text-[10px] text-muted-foreground/60 mt-1">
-                Current{lastRecordedDate ? ` · ${formatShortDate(lastRecordedDate)}` : ""}
+              <span className="text-[10px] text-muted-foreground mt-1">
+                {lastRecordedDate
+                  ? `Current · ${formatShortDate(lastRecordedDate)}`
+                  : currentValue !== undefined ? "Starting value, nothing recorded yet" : "Nothing recorded yet"}
               </span>
             </div>
 
-            {/* Vertical divider */}
-            <div className="w-px self-stretch bg-border-subtle" />
-
             {/* Start → Target */}
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
               <div className="flex flex-col">
-                <span className="text-lg font-semibold text-foreground/35 leading-none">{startLabel}</span>
-                <span className="text-[10px] text-muted-foreground/60 mt-0.5">
+                <span className="text-base md:text-lg font-semibold text-muted-foreground leading-none">{startLabel}</span>
+                <span className="text-[10px] text-muted-foreground mt-0.5">
                   Start{metric.startDate ? ` · ${formatShortDate(metric.startDate)}` : ""}
                 </span>
               </div>
-              <span className="text-muted-foreground/30 text-sm">→</span>
+              <span className="text-muted-foreground text-sm">→</span>
               <div className="flex flex-col">
-                <span className="text-lg font-semibold text-foreground/35 leading-none">{targetLabel}</span>
-                <span className="text-[10px] text-muted-foreground/60 mt-0.5">
+                <span className="text-base md:text-lg font-semibold text-foreground leading-none">{targetLabel}</span>
+                <span className="text-[10px] text-muted-foreground mt-0.5">
                   Target{metric.endDate ? ` · ${formatShortDate(metric.endDate)}` : (metric.legacyTimeframe ? ` · ${metric.legacyTimeframe}` : "")}
                 </span>
               </div>
@@ -134,25 +157,31 @@ export function MetricCard({ metric, entityLevel, entityId }: {
           {!recording && (
             <button
               onClick={() => setRecording(true)}
-              className="cursor-pointer inline-flex items-center gap-1 text-[11px] text-muted-foreground/50 hover:text-foreground transition-colors pt-2.5"
+              className="cursor-pointer inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors pt-2.5"
             >
-              <Plus size={12} /> Record
+              <Plus size={12} /> Record a value
             </button>
           )}
         </div>
 
         {/* Right: chart */}
         <div className="lg:w-[65%] min-w-0 bg-surface-1 rounded-lg border border-border-subtle p-1.5">
+          {series.length === 0 ? (
+            <p className="flex h-full min-h-[96px] items-center justify-center px-4 text-center text-xs text-muted-foreground">The chart starts with the first value you record.</p>
+          ) : (
           <MetricChart
             dataSeries={series}
+            height={160}
             target={target}
             endDate={metric.endDate}
             color={color}
             formatValue={fmt}
             solutionMarkers={solutionMarkers}
           />
+          )}
         </div>
       </div>
+      )}
     </div>
   );
 }

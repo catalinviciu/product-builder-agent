@@ -53,7 +53,7 @@ export function StoriesTab({ entity }: StoriesTabProps) {
       solution_id: entity.id,
       persona_count: (productLine.personas ?? []).length,
     });
-    showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   if (resolveBackbone(entity).length > 0) {
@@ -104,7 +104,7 @@ export function StoriesTab({ entity }: StoriesTabProps) {
 
         {/* Subtitle */}
         <p className="text-sm text-muted-foreground leading-relaxed">
-          Slice the User Journey block on this solution into a Patton story map. Your co-worker will write structured stories, grouped by activity, task, and iteration.
+          Your co-worker reads the user journey on this solution and splits it into small stories, laid out step by step, with the thinnest version that works at the top.
         </p>
 
         {/* CTA */}
@@ -117,8 +117,8 @@ export function StoriesTab({ entity }: StoriesTabProps) {
         </button>
 
         {/* Hint */}
-        <div className="text-xs text-muted-foreground/70">
-          Copies the slicer prompt to your clipboard. Paste it into Claude Code and refresh when they&apos;re done.
+        <div className="text-xs text-muted-foreground">
+          Copies a prompt. Paste it into your coding agent, and the stories appear here on their own.
         </div>
       </div>
     </div>

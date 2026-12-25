@@ -15,10 +15,12 @@ export const KANBAN_COLUMNS = [
   { key: "done",    label: "Done",     statuses: ["done", "archived", "dropped"] as EntityStatus[],  accentBorder: "border-violet-400/30",  dotColor: "bg-violet-500 dark:bg-violet-400" },
 ];
 
-export function KanbanColumn({ columnKey, label, dotColor, accentBorder, children, count }: {
-  columnKey: string; label: string; dotColor: string; accentBorder: string; children: React.ReactNode; count: number;
+export function KanbanColumn({ columnKey, label, dotColor, accentBorder, children, count, itemIds }: {
+  columnKey: string; label: string; dotColor: string; accentBorder: string; children: React.ReactNode; count: number; itemIds: string[];
 }) {
-  const { isOver, setNodeRef } = useDroppable({ id: columnKey });
+  const { isOver, over, setNodeRef } = useDroppable({ id: columnKey });
+  // Hovering a card in this column drops here too, so the column lights up for both
+  const isTarget = isOver || (!!over && itemIds.includes(String(over.id)));
 
   return (
     <div
@@ -27,13 +29,13 @@ export function KanbanColumn({ columnKey, label, dotColor, accentBorder, childre
         "rounded-lg bg-surface-1 border border-border-subtle p-2 flex flex-col gap-2 min-w-[75vw] md:min-w-[220px] xl:min-w-0 snap-center xl:snap-align-none",
         "border-t-2",
         accentBorder,
-        isOver && "border-border-strong bg-surface-2",
+        isTarget && "border-border-strong bg-surface-2",
       )}
     >
       <div className="flex items-center gap-2 px-1 py-1">
         <span className={cn("w-2 h-2 rounded-full shrink-0", dotColor)} />
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/60">{label}</span>
-        <span className="text-[10px] text-muted-foreground/40 ml-auto">{count}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
+        <span className="text-[10px] text-muted-foreground ml-auto">{count}</span>
       </div>
       <div className="flex flex-col gap-2 flex-1">
         {children}

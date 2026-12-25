@@ -87,7 +87,7 @@ export type AnalyticsEventMap = {
     story_id: string;
   };
   SettingsPageOpened: {
-    source: "creation" | "header-link";
+    source: "header-link";
     productLineId: string;
   };
   CodebasePicked: {

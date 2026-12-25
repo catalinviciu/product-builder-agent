@@ -8,7 +8,7 @@
  *
  * Used by the UI (through the Zustand store) and by the /api/store routes.
  */
-import type { Entity, Story, StoryMapActivity, StoryMapStep, StoryStepStatus } from "./schemas";
+import type { Entity, ProductLine, Story, StoryMapActivity, StoryMapStep, StoryStepStatus } from "./schemas";
 
 type Solution = Pick<Entity, "stories" | "backbone">;
 
@@ -34,6 +34,16 @@ export function isActivityOutside(activity: StoryMapActivity, stories: Story[]):
       (step) => isOutsideProduct(step.status) && storiesOfStep(stories, activity.name, step.name).length === 0,
     )
   );
+}
+
+/** Stories and steps name their persona, so a new name goes to them too, unless another persona has the old one. */
+export function renameInStories(pl: ProductLine, before: string, after: string): void {
+  if (before === after || pl.personas?.some((p) => p.name === before)) return;
+  for (const { stories, backbone } of Object.values(pl.entities)) {
+    for (const item of [...(stories ?? []), ...(backbone ?? []).flatMap((a) => a.steps)]) {
+      if (item.persona === before) item.persona = after;
+    }
+  }
 }
 
 function idCounter(prefix: string, ids: string[]): () => string {

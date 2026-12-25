@@ -1,8 +1,8 @@
 /** What the last push sent, for going back when it's declined and for the summary. */
 import fs from "fs/promises";
 import path from "path";
-import { randomUUID } from "crypto";
 import type { ProductLine } from "@/app/lib/schemas";
+import { replaceFile } from "@/app/lib/replace-file";
 import { combine } from "./combine";
 import type { RenumberedStory } from "./combine-stories";
 import { withNewStoryNumbers } from "./late-edits";
@@ -13,9 +13,7 @@ const sentFile = (id: string) => path.join(FOLDER, "sent", `${id}.json`);
 
 async function writeWhole(file: string, content: string): Promise<void> {
   await fs.mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${randomUUID()}.tmp`;
-  await fs.writeFile(tmp, content, "utf-8");
-  await fs.rename(tmp, file);
+  await replaceFile(file, content);
 }
 
 /**

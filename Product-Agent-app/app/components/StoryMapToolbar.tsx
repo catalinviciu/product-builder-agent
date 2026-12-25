@@ -33,13 +33,15 @@ export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onTogg
   const subtitle = stories.length === 0
     ? "Only steps so far. Slice the user journey, or add a story to a step."
     : hasAnyMissingAc
-    ? "No acceptance criteria yet. Add AC before you plan & implement."
+    ? stories.some((s) => s.acceptanceCriteria)
+      ? `${slicedStoriesWithoutAcCount} of ${stories.length} still ${slicedStoriesWithoutAcCount === 1 ? "needs" : "need"} acceptance criteria.`
+      : "No acceptance criteria yet. Add them before you plan & implement."
     : "Pick a scope to plan & implement: whole map, an iteration row, or a single story.";
 
   async function handleCopy() {
     if (!isSettingsFieldFilled(productLine.settings, "analyticsPlatform")) {
       openSettingsWithRedirect(productLine.id, {
-        actionName: "Add Acceptance Criteria",
+        actionName: "Add acceptance criteria",
         missingFields: ["analyticsPlatform"],
         returnEntityId: entityId,
       });
@@ -52,7 +54,7 @@ export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onTogg
       solution_id: entityId,
       stories_without_ac: slicedStoriesWithoutAcCount,
     });
-    showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   return (

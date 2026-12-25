@@ -6,6 +6,7 @@ import { MarkdownToolbar, MarkdownBlock } from "./MarkdownToolbar";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export function PersonaSlideOver() {
   const open = useAppStore((s) => s.personaPanelOpen);
@@ -21,17 +22,27 @@ export function PersonaSlideOver() {
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  // What the form opened with. A coding agent can change the persona while it is being edited here.
+  const [opened, setOpened] = useState({ name: "", description: "" });
   const [showPreview, setShowPreview] = useState(false);
+  const [askDiscard, setAskDiscard] = useState(false);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const isChanged = name !== opened.name || description !== opened.description;
+  // Leaving by accident (Escape, a click outside, the X) asks first when there is unsaved text.
+  const leave = useCallback(() => { if (isChanged) setAskDiscard(true); else closePanel(); }, [isChanged, closePanel]);
 
   // Sync form when panel opens or editId changes
   useEffect(() => {
     if (open) {
-      setName(existing?.name ?? "");
-      setDescription(existing?.description ?? "");
+      const start = { name: existing?.name ?? "", description: existing?.description ?? "" };
+      setOpened(start);
+      setName(start.name);
+      setDescription(start.description);
       setShowPreview(false);
     }
-  }, [open, editId, existing?.name, existing?.description]);
+    // Only on opening: a later change to the persona must not replace what is being typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editId]);
 
   // Auto-close if the persona being edited was deleted
   useEffect(() => {
@@ -43,9 +54,9 @@ export function PersonaSlideOver() {
   // Escape key
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) closePanel();
+      if (e.key === "Escape" && open && !askDiscard) leave();
     },
-    [open, closePanel]
+    [open, askDiscard, leave]
   );
   useEffect(() => {
     document.addEventListener("keydown", handleKeyDown);
@@ -55,7 +66,10 @@ export function PersonaSlideOver() {
   const handleSave = () => {
     if (!name.trim()) return;
     if (isEdit && editId) {
-      updatePersona(editId, { name: name.trim(), description: description.trim() });
+      updatePersona(editId, {
+        ...(name !== opened.name && { name: name.trim() }),
+        ...(description !== opened.description && { description: description.trim() }),
+      });
     } else {
       const id = "persona-" + Date.now();
       addPersona({ id, name: name.trim(), description: description.trim() });
@@ -64,6 +78,17 @@ export function PersonaSlideOver() {
   };
 
   return (
+    <>
+    <ConfirmDialog
+      open={open && askDiscard}
+      title={isEdit ? "Leave without saving your changes?" : "Leave without saving this persona?"}
+      message="What you typed will be lost."
+      confirmLabel="Leave"
+      cancelLabel="Keep editing"
+      destructive
+      onConfirm={() => { setAskDiscard(false); closePanel(); }}
+      onCancel={() => setAskDiscard(false)}
+    />
     <AnimatePresence>
       {open && (
         <>
@@ -73,7 +98,7 @@ export function PersonaSlideOver() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={closePanel}
+            onClick={leave}
             className="fixed inset-0 bg-overlay z-40"
           />
 
@@ -88,10 +113,11 @@ export function PersonaSlideOver() {
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
               <h2 className="text-sm font-semibold text-foreground">
-                {isEdit ? "Edit Persona" : "New Persona"}
+                {isEdit ? "Edit persona" : "New persona"}
               </h2>
               <button
-                onClick={closePanel}
+                onClick={leave}
+                aria-label="Close"
                 className="cursor-pointer p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
               >
                 <X size={16} />
@@ -109,7 +135,7 @@ export function PersonaSlideOver() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Fleet Manager, Driver, Dispatcher"
                   autoFocus
-                  className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-border-focus transition-colors"
+                  className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:border-border-focus transition-colors"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleSave();
                   }}
@@ -123,7 +149,7 @@ export function PersonaSlideOver() {
                 <MarkdownToolbar textareaRef={descriptionRef} draft={description} setDraft={setDescription} showPreview={showPreview} setShowPreview={setShowPreview} />
                 {showPreview ? (
                   <div className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 min-h-[192px]">
-                    {description ? <MarkdownBlock content={description} /> : <span className="text-muted-foreground/40 italic text-sm">Nothing to preview</span>}
+                    {description ? <MarkdownBlock content={description} /> : <span className="text-muted-foreground italic text-sm">Nothing to preview</span>}
                   </div>
                 ) : (
                   <textarea
@@ -133,10 +159,10 @@ export function PersonaSlideOver() {
                     placeholder="Who is this persona? What are their goals, pain points, and behaviors?"
                     rows={8}
                     maxLength={1024}
-                    className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-border-focus transition-colors resize-none"
+                    className="bg-surface-1 border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:border-border-focus transition-colors resize-none"
                   />
                 )}
-                <span className="text-[10px] text-muted-foreground/40 text-right">
+                <span className="text-[10px] text-muted-foreground text-right">
                   {description.length}/1024
                 </span>
               </div>
@@ -162,5 +188,6 @@ export function PersonaSlideOver() {
         </>
       )}
     </AnimatePresence>
+    </>
   );
 }

@@ -85,7 +85,7 @@ function AddOutcomeForm({ metric, onClose }: { metric: Metric; onClose: () => vo
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground/50">
+      <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
         New {LEVEL_META[level].label}
       </span>
       <input
@@ -159,7 +159,7 @@ export function MetricTreeCard({
 
   const last = latestPoint(metric);
   const fmt = (v: number) => formatMetricValue(v, metric.valueFormat);
-  const currentLabel = last ? fmt(last.value) : metric.legacyCurrentValue ?? "—";
+  const currentLabel = last ? fmt(last.value) : metric.legacyCurrentValue;
 
   // The from -> to pair is what the outcome signed up for, so it only shows
   // when one is attached and a target exists.
@@ -265,7 +265,7 @@ export function MetricTreeCard({
             onClick={(e) => { e.stopPropagation(); setReparentOpen((v) => !v); }}
             title="Move under another metric"
             className={cn(
-              "p-1 rounded-md transition-all opacity-0 group-hover:opacity-100",
+              "p-1 rounded-md transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
               reparentOpen ? "opacity-100 bg-surface-active" : "hover:bg-surface-hover",
             )}
           >
@@ -276,7 +276,7 @@ export function MetricTreeCard({
               <button
                 onClick={(e) => e.stopPropagation()}
                 title="Metric actions"
-                className="p-1 rounded-md transition-all opacity-0 group-hover:opacity-100 hover:bg-surface-hover data-[state=open]:opacity-100"
+                className="p-1 rounded-md transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 hover:bg-surface-hover data-[state=open]:opacity-100"
               >
                 <MoreVertical className={cn("w-3 h-3", levelMeta?.accentColor ?? "text-muted-foreground")} />
               </button>
@@ -397,10 +397,12 @@ export function MetricTreeCard({
                 last ? "bg-emerald-500" : "bg-border-default",
               )}
             />
-            <span className="text-lg font-semibold text-foreground tabular-nums leading-none">
-              {currentLabel}
-            </span>
-            <span className="text-[10px] text-muted-foreground/60">
+            {currentLabel ? (
+              <span className="text-lg font-semibold text-foreground tabular-nums leading-none">{currentLabel}</span>
+            ) : (
+              <span className="text-xs text-muted-foreground">No value yet</span>
+            )}
+            <span className="text-[10px] text-muted-foreground">
               {METRIC_FREQUENCY_LABELS[metric.frequency].toLowerCase()}
             </span>
           </div>
@@ -421,7 +423,7 @@ export function MetricTreeCard({
           {showRange && (
             <div className="flex items-center gap-1.5 mb-2.5 text-xs">
               <span className="text-muted-foreground tabular-nums">{fromLabel ?? "—"}</span>
-              <span className="text-muted-foreground/50">→</span>
+              <span className="text-muted-foreground">→</span>
               <span className="text-foreground font-medium tabular-nums">{toLabel}</span>
             </div>
           )}
@@ -443,7 +445,7 @@ export function MetricTreeCard({
                   >
                     {ENTITY_STATUS_META[past.status].label}
                   </span>
-                  <span className="text-[10px] text-muted-foreground/60 truncate group-hover/past:text-foreground transition-colors">
+                  <span className="text-[10px] text-muted-foreground truncate group-hover/past:text-foreground transition-colors">
                     {past.title}
                   </span>
                   <ArrowUpRight className="w-2.5 h-2.5 text-muted-foreground/40 shrink-0 group-hover/past:text-foreground transition-colors" />

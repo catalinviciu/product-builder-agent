@@ -4,12 +4,13 @@ import { withStoreMutex } from "@/app/lib/storeAccess";
 import {
   getMetric,
   activeOutcomeForMetric,
+  attachBlockedBecause,
   nearestOutcomeAncestor,
   levelForMetric,
   placeOutcome,
   syncOutcomeParentage,
 } from "@/app/lib/metrics";
-import { createBlockTemplate } from "@/app/lib/schemas";
+import { createBlockTemplate, todayIso } from "@/app/lib/schemas";
 import type { Entity } from "@/app/lib/schemas";
 
 /**
@@ -50,10 +51,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           throw new Error("Conflict: only a Business or Product Outcome can attach to a metric");
         }
         if (existing.metricId) throw new Error("Conflict: that outcome already has a metric");
+        const reason = attachBlockedBecause(pl, metricId, existing);
+        if (reason) throw new Error(`Conflict: ${reason}`);
         entity = existing;
       } else {
         const level = levelForMetric(pl, metricId);
-        const today = new Date().toISOString().slice(0, 10);
+        const today = todayIso();
         const newId = randomUUID();
         entity = {
           id: newId,

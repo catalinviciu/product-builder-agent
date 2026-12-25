@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { reopenBlockedBy } from "@/app/lib/metrics";
 import type { Entity } from "@/app/lib/schemas";
-import { findEntity, patchEntity, readStore, deleteEntity, EntityHasChildrenError, EntityHasContentError, withStoreMutex } from "@/app/lib/storeAccess";
+import { findEntity, invalidEntityFields, patchEntity, readStore, deleteEntity, EntityHasChildrenError, EntityHasContentError, withStoreMutex } from "@/app/lib/storeAccess";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -22,17 +23,23 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ ok: false, error: "Invalid body" }, { status: 400 });
     }
     const patch = body as Partial<Entity>;
+    const invalid = invalidEntityFields(patch);
+    if (invalid) return NextResponse.json({ ok: false, error: invalid }, { status: 400 });
 
     const updated = await withStoreMutex(async (store) => {
       const found = findEntity(store, id);
       if (!found) throw new Error("Entity not found");
+      const working = patch.status && reopenBlockedBy(found.productLine, found.entity, patch.status);
+      if (working) {
+        throw new Error(`Conflict: "${working.title}" is already being worked on for this metric. Finish or drop it first.`);
+      }
       patchEntity(found.entity, patch);
       return { store, result: found.entity };
     });
     return NextResponse.json({ ok: true, data: updated });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    const status = msg === "Entity not found" ? 404 : 500;
+    const status = msg === "Entity not found" ? 404 : msg.startsWith("Conflict") ? 409 : 500;
     return NextResponse.json({ ok: false, error: msg }, { status });
   }
 }

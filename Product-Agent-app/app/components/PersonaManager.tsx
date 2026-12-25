@@ -6,6 +6,7 @@ import { cn } from "@/app/lib/utils";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { MarkdownBlock } from "./MarkdownToolbar";
 
 export function PersonaManager() {
@@ -14,9 +15,22 @@ export function PersonaManager() {
   const { deletePersona, openPersonaPanel } = useAppStore();
   const productLine = useProductLine();
   const personas = productLine.personas ?? [];
+  const toDelete = personas.find((p) => p.id === confirmDeleteId);
+  const usedBy = toDelete
+    ? Object.values(productLine.entities).filter((e) => e.personaId === toDelete.id || e.secondaryPersonaIds?.includes(toDelete.id)).length
+    : 0;
 
   return (
     <div className="px-2 mb-1">
+      <ConfirmDialog
+        open={!!toDelete}
+        title="Delete this persona?"
+        message={`"${toDelete?.name}" will be removed for good.${usedBy > 0 ? ` ${usedBy} ${usedBy === 1 ? "item uses" : "items use"} it and will be left without it.` : ""}`}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => { deletePersona(toDelete!.id); setConfirmDeleteId(null); }}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
       {/* Section toggle */}
       <button
         onClick={() => setExpanded(!expanded)}
@@ -26,10 +40,10 @@ export function PersonaManager() {
           expanded && "bg-surface-hover"
         )}
       >
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex items-center gap-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
           <Users size={11} className="text-muted-foreground/40" />
           Personas
-          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground/50 font-medium">
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-surface-2 border border-border-subtle text-muted-foreground font-medium">
             {personas.length}
           </span>
         </span>
@@ -54,56 +68,41 @@ export function PersonaManager() {
               {persona.description ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span className="text-xs text-foreground/80 truncate flex-1 cursor-default">
+                    <button onClick={() => openPersonaPanel(persona.id)} className="cursor-pointer text-left text-xs text-foreground/80 hover:text-foreground truncate flex-1 transition-colors">
                       {persona.name}
-                    </span>
+                    </button>
                   </TooltipTrigger>
                   <TooltipContent><MarkdownBlock content={persona.description} /></TooltipContent>
                 </Tooltip>
               ) : (
-                <span className="text-xs text-foreground/80 truncate flex-1">
+                <button onClick={() => openPersonaPanel(persona.id)} className="cursor-pointer text-left text-xs text-foreground/80 hover:text-foreground truncate flex-1 transition-colors">
                   {persona.name}
-                </span>
+                </button>
               )}
               <div className="flex items-center gap-0.5 shrink-0">
-                {confirmDeleteId === persona.id ? (
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => { deletePersona(persona.id); setConfirmDeleteId(null); }}
-                      className="cursor-pointer text-[10px] px-1.5 py-0.5 rounded bg-destructive-surface text-destructive hover:bg-destructive-surface-hover"
-                    >
-                      Yes
-                    </button>
-                    <button
-                      onClick={() => setConfirmDeleteId(null)}
-                      className="cursor-pointer text-[10px] px-1.5 py-0.5 rounded bg-surface-hover text-muted-foreground"
-                    >
-                      No
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => openPersonaPanel(persona.id)}
-                      className="cursor-pointer p-1 rounded text-muted-foreground/30 hover:text-foreground opacity-0 group-hover/persona:opacity-100 transition-opacity"
-                    >
-                      <Pencil size={11} />
-                    </button>
-                    <button
-                      onClick={() => setConfirmDeleteId(persona.id)}
-                      className="cursor-pointer p-1 rounded text-muted-foreground/30 hover:text-destructive opacity-0 group-hover/persona:opacity-100 transition-opacity"
-                    >
-                      <Trash2 size={11} />
-                    </button>
-                  </>
-                )}
+                <button
+                  onClick={() => openPersonaPanel(persona.id)}
+                  aria-label={`Edit ${persona.name}`}
+                  title="Edit persona"
+                  className="cursor-pointer p-1 rounded text-muted-foreground hover:text-foreground opacity-0 group-hover/persona:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
+                >
+                  <Pencil size={11} />
+                </button>
+                <button
+                  onClick={() => setConfirmDeleteId(persona.id)}
+                  aria-label={`Delete ${persona.name}`}
+                  title="Delete persona"
+                  className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/persona:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
+                >
+                  <Trash2 size={11} />
+                </button>
               </div>
             </div>
           ))}
 
           <button
             onClick={() => openPersonaPanel()}
-            className="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground/50 hover:text-foreground hover:bg-surface-hover transition-colors"
+            className="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
           >
             <Plus size={12} /> Add persona
           </button>

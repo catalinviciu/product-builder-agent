@@ -102,13 +102,13 @@ export interface StatusHistoryEntry {
 }
 export type ProductLineStatus = "active" | "closed" | "archived";
 
-export const ENTITY_STATUS_META: Record<EntityStatus, { label: string; color: string; dotColor: string }> = {
-  draft:    { label: "Draft",    color: "text-zinc-600 dark:text-zinc-400 bg-zinc-400/10 border-zinc-400/25",         dotColor: "bg-zinc-500 dark:bg-zinc-400" },
-  explore:  { label: "Explore",  color: "text-blue-600 dark:text-blue-400 bg-blue-400/10 border-blue-400/25",         dotColor: "bg-blue-500 dark:bg-blue-400" },
-  commit:   { label: "Commit",   color: "text-emerald-600 dark:text-emerald-400 bg-emerald-400/10 border-emerald-400/25", dotColor: "bg-emerald-500 dark:bg-emerald-400" },
-  done:     { label: "Done",     color: "text-violet-600 dark:text-violet-400 bg-violet-400/10 border-violet-400/25",   dotColor: "bg-violet-500 dark:bg-violet-400" },
-  archived: { label: "Archived", color: "text-zinc-500 bg-zinc-500/10 border-zinc-500/25",         dotColor: "bg-zinc-600" },
-  dropped:  { label: "Dropped",  color: "text-rose-600 dark:text-rose-400 bg-rose-400/10 border-rose-400/25",         dotColor: "bg-rose-500 dark:bg-rose-400" },
+export const ENTITY_STATUS_META: Record<EntityStatus, { label: string; meaning: string; color: string; dotColor: string }> = {
+  draft:    { label: "Draft",    meaning: "Still being written", color: "text-zinc-600 dark:text-zinc-400 bg-zinc-400/10 border-zinc-400/25",         dotColor: "bg-zinc-500 dark:bg-zinc-400" },
+  explore:  { label: "Explore",  meaning: "Looking into it", color: "text-blue-600 dark:text-blue-400 bg-blue-400/10 border-blue-400/25",         dotColor: "bg-blue-500 dark:bg-blue-400" },
+  commit:   { label: "Commit",   meaning: "Decided to do it", color: "text-emerald-600 dark:text-emerald-400 bg-emerald-400/10 border-emerald-400/25", dotColor: "bg-emerald-500 dark:bg-emerald-400" },
+  done:     { label: "Done",     meaning: "Finished, or live for users", color: "text-violet-600 dark:text-violet-400 bg-violet-400/10 border-violet-400/25",   dotColor: "bg-violet-500 dark:bg-violet-400" },
+  archived: { label: "Archived", meaning: "Kept, but no longer in use", color: "text-zinc-500 bg-zinc-500/10 border-zinc-500/25",         dotColor: "bg-zinc-600" },
+  dropped:  { label: "Dropped",  meaning: "Decided not to do it", color: "text-rose-600 dark:text-rose-400 bg-rose-400/10 border-rose-400/25",         dotColor: "bg-rose-500 dark:bg-rose-400" },
 };
 
 export const PRODUCT_LINE_STATUS_META: Record<ProductLineStatus, { label: string; color: string; dotColor: string }> = {
@@ -154,6 +154,23 @@ export interface QuoteBlock extends BlockBase {
   attribution?: string;
 }
 
+/** Fills in what a block needs to be shown. A coding agent can leave parts out, such as the text of a section. */
+export function fillBlock(block: Block): Block {
+  switch (block.type) {
+    case "accordion":
+      block.label ??= "New section";
+      block.content ??= "";
+      break;
+    case "pills":
+      block.items ??= [];
+      break;
+    case "quote":
+      block.content ??= "";
+      break;
+  }
+  return block;
+}
+
 // ── Metric tracking ─────────────────────────────────────────────────────
 
 export type MetricFrequency = "daily" | "weekly" | "monthly" | "quarterly";
@@ -197,6 +214,11 @@ export function getPeriodDate(date: Date, frequency: MetricFrequency): string {
       return `${y}-${String(quarterMonth + 1).padStart(2, "0")}-01`;
     }
   }
+}
+
+/** Today's date where the user is. `toISOString` gives the UTC date, which can be a day off. */
+export function todayIso(): string {
+  return getPeriodDate(new Date(), "daily");
 }
 
 /** 1-4, from a date's month. */
@@ -514,7 +536,7 @@ export const ICE_DIMENSIONS: IceDimensionMeta[] = [
   {
     key: "i",
     label: "Impact",
-    description: "How much will this move the product outcome?",
+    description: "How much it moves the outcome",
     color: "text-blue-600 dark:text-blue-400",
     dotColor: "bg-blue-500 dark:bg-blue-400",
     valueLabels: {
@@ -525,7 +547,7 @@ export const ICE_DIMENSIONS: IceDimensionMeta[] = [
   {
     key: "c",
     label: "Confidence",
-    description: "How strong is the evidence supporting this?",
+    description: "How strong the evidence is",
     color: "text-violet-600 dark:text-violet-400",
     dotColor: "bg-violet-500 dark:bg-violet-400",
     valueLabels: {
@@ -536,12 +558,12 @@ export const ICE_DIMENSIONS: IceDimensionMeta[] = [
   {
     key: "e",
     label: "Ease",
-    description: "How easy is this to address?",
+    description: "How simple the problem is",
     color: "text-emerald-600 dark:text-emerald-400",
     dotColor: "bg-emerald-500 dark:bg-emerald-400",
     valueLabels: {
-      1: "Enormous effort", 2: "Very hard", 3: "Hard", 4: "Significant work", 5: "Moderate effort",
-      6: "Manageable", 7: "Fairly easy", 8: "Easy", 9: "Very easy", 10: "Trivial",
+      1: "Mostly unknown", 2: "Very complex", 3: "Complex", 4: "Many unknowns", 5: "Some unknowns",
+      6: "Few unknowns", 7: "Fairly simple", 8: "Simple", 9: "Very simple", 10: "Fully understood",
     },
   },
 ];
@@ -620,6 +642,18 @@ export function createBlockTemplate(level: EntityLevel, entityId: string): Block
     default:
       return [];
   }
+}
+
+const STARTER_HINTS = new Set(
+  (Object.keys(LEVEL_META) as EntityLevel[]).flatMap((level) => [
+    getDescriptionPlaceholder(level),
+    ...createBlockTemplate(level, "").map((block) => (block.type === "accordion" ? block.content : "")),
+  ]).filter(Boolean),
+);
+
+/** The question a new entity starts with, without its markdown. Null once somebody has written over it. */
+export function starterHint(text: string): string | null {
+  return STARTER_HINTS.has(text) ? text.slice(1, -1) : null;
 }
 
 // ── Tree / Product Line ───────────────────────────────────────────────────

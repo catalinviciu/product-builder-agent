@@ -8,10 +8,11 @@
  * tree; the metric itself is independent of any outcome.
  */
 
-import { getPeriodDate, formatMetricValue, CLOSED_OUTCOME_STATUSES, CURRENT_SCHEMA_VERSION } from "./schemas";
+import { getPeriodDate, todayIso, formatMetricValue, CLOSED_OUTCOME_STATUSES, CURRENT_SCHEMA_VERSION } from "./schemas";
 import type {
   Entity,
   EntityLevel,
+  EntityStatus,
   Metric,
   MetricDataPoint,
   MetricFrequency,
@@ -155,6 +156,25 @@ export function outcomeForMetric(pl: ProductLine, metricId: string): Entity | un
   return activeOutcomeForMetric(pl, metricId) ?? pastOutcomesForMetric(pl, metricId)[0];
 }
 
+/** The outcome already being worked on this entity's metric, when a finished entity is about to get an open status. */
+export function reopenBlockedBy(pl: ProductLine, entity: Entity, status: EntityStatus): Entity | undefined {
+  if (!entity.metricId || !CLOSED_OUTCOME_STATUSES.has(entity.status) || CLOSED_OUTCOME_STATUSES.has(status)) return undefined;
+  return activeOutcomeForMetric(pl, entity.metricId);
+}
+
+/**
+ * Clears the target after an outcome let go of its metric. The target belongs to
+ * the outcome being worked on, so it stays while there still is one.
+ */
+export function releaseMetricTarget(pl: ProductLine, metricId: string): void {
+  const metric = getMetric(pl, metricId);
+  if (!metric || activeOutcomeForMetric(pl, metricId)) return;
+  metric.numericTarget = undefined;
+  metric.endDate = undefined;
+  metric.legacyTargetValue = undefined;
+  metric.legacyTimeframe = undefined;
+}
+
 /** metricId -> the outcome currently being worked on it. */
 export function activeMetricToOutcome(pl: ProductLine): Record<string, Entity> {
   const map: Record<string, Entity> = {};
@@ -218,12 +238,10 @@ export function metricPreview(metric: Metric): string {
   const last = latestPoint(metric);
   const fmt = (v: number) => formatMetricValue(v, metric.valueFormat);
   const current = last ? fmt(last.value) : metric.legacyCurrentValue;
-  const start = metric.initialValue !== undefined ? fmt(metric.initialValue) : undefined;
   const target = metric.numericTarget !== undefined ? fmt(metric.numericTarget) : metric.legacyTargetValue;
 
-  if (current && start && target) return `${current} current · ${start} → ${target}`;
-  if (current && target) return `${current} → ${target}`;
-  if (current) return `${current} current`;
+  if (current && target) return `Now ${current}, target ${target}`;
+  if (current) return `Now ${current}`;
   if (target) return `Target ${target}`;
   return "";
 }
@@ -263,18 +281,46 @@ export function canParentMetric(
   if (getMetricDescendantIds(pl, metricId).has(newParentId)) return false;
   if (!getMetric(pl, newParentId)) return false;
 
-  const outcome = outcomeForMetric(pl, metricId);
-  if (outcome?.level !== "business_outcome") return true;
+  // Everything under the metric moves along, so a BO anywhere in there counts too
+  return !hasBusinessOutcome(pl, [metricId, ...getMetricDescendantIds(pl, metricId)]) || !isUnderProductOutcome(pl, newParentId);
+}
 
-  // A BO cannot end up below a PO. Walk the prospective ancestor chain.
-  let cursor: string | undefined = newParentId;
+function hasBusinessOutcome(pl: ProductLine, metricIds: string[]): boolean {
+  return metricIds.some((id) => outcomesForMetric(pl, id).some((o) => o.level === "business_outcome"));
+}
+
+/** Whether this metric, or one above it, has a Product Outcome. */
+function isUnderProductOutcome(pl: ProductLine, metricId: string | undefined): boolean {
   const seen = new Set<string>();
+  let cursor = metricId;
   while (cursor && !seen.has(cursor)) {
     seen.add(cursor);
-    if (outcomeForMetric(pl, cursor)?.level === "product_outcome") return false;
+    if (outcomeForMetric(pl, cursor)?.level === "product_outcome") return true;
     cursor = getMetric(pl, cursor)?.parentMetricId;
   }
-  return true;
+  return false;
+}
+
+/** Why this outcome can't go on this metric, or undefined when it can. A Business Outcome never sits under a Product Outcome. */
+export function attachBlockedBecause(pl: ProductLine, metricId: string, entity: Entity): string | undefined {
+  if (entity.level === "business_outcome" && isUnderProductOutcome(pl, getMetric(pl, metricId)?.parentMetricId)) {
+    return "a metric above this one has a Product Outcome, so a Business Outcome can't go here";
+  }
+  if (entity.level === "product_outcome" && hasBusinessOutcome(pl, [...getMetricDescendantIds(pl, metricId)])) {
+    return "a metric below this one has a Business Outcome, so a Product Outcome can't go here";
+  }
+  return undefined;
+}
+
+function isInside(pl: ProductLine, entityId: string, ancestorId: string): boolean {
+  const seen = new Set<string>();
+  let cursor: string | undefined = entityId;
+  while (cursor && !seen.has(cursor)) {
+    if (cursor === ancestorId) return true;
+    seen.add(cursor);
+    cursor = pl.entities[cursor]?.parentId;
+  }
+  return false;
 }
 
 /** Detaches an entity from wherever it currently sits in the discovery tree. */
@@ -293,6 +339,11 @@ export function placeOutcome(pl: ProductLine, entity: Entity, newParentId: strin
     const list = newParentId ? pl.entities[newParentId]?.children : pl.tree.rootChildren;
     if (list && !list.includes(entity.id)) list.push(entity.id);
     return;
+  }
+  // Its new parent sits below it now. That one takes its place first, or both would hang under each other
+  // and disappear from the tree with everything in them.
+  if (newParentId && pl.entities[newParentId] && isInside(pl, newParentId, entity.id)) {
+    placeOutcome(pl, pl.entities[newParentId], entity.parentId);
   }
   unlinkFromTree(pl, entity);
   if (newParentId && pl.entities[newParentId]) {
@@ -315,14 +366,18 @@ export function syncOutcomeParentage(pl: ProductLine, metricId: string): void {
     // Every outcome on this metric travels with it, finished ones included, so
     // a metric move never strands past work somewhere unrelated.
     for (const outcome of outcomesForMetric(pl, id)) {
+      // An outcome without a metric can't be found from the metrics, so what is under it stays there.
+      const current = outcome.parentId ? pl.entities[outcome.parentId] : undefined;
+      if (!parentId && current && !current.metricId) continue;
       placeOutcome(pl, outcome, parentId);
     }
   }
 }
 
-/** The level an outcome would take if attached to this metric. */
+/** The level a new outcome on this metric takes. Above a Business Outcome it can only be another one. */
 export function levelForMetric(pl: ProductLine, metricId: string): EntityLevel {
-  return nearestOutcomeAncestor(pl, metricId) ? "product_outcome" : "business_outcome";
+  if (!nearestOutcomeAncestor(pl, metricId)) return "business_outcome";
+  return hasBusinessOutcome(pl, [...getMetricDescendantIds(pl, metricId)]) ? "business_outcome" : "product_outcome";
 }
 
 // ── Data points ───────────────────────────────────────────────────────────
@@ -342,6 +397,31 @@ export function upsertDataPoint(metric: Metric, date: string, value: number): vo
   }
   metric.dataSeries.push({ date: snapped, value });
   metric.dataSeries.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Lines the recorded values up with a new frequency. A longer period keeps its
+ * last value. With the frequency it already has, nothing changes.
+ */
+export function changeFrequency(metric: Metric, frequency: MetricFrequency): void {
+  if (metric.frequency === frequency) return;
+  const points = metric.dataSeries;
+  metric.frequency = frequency;
+  metric.dataSeries = [];
+  for (const { date, value } of points) upsertDataPoint(metric, date, value);
+}
+
+/** How many recorded values would stay with another frequency. */
+export function valuesKept(metric: Metric, frequency: MetricFrequency): number {
+  if (metric.frequency === frequency) return metric.dataSeries.length;
+  return new Set(metric.dataSeries.map((dp) => snapToPeriod(dp.date, frequency))).size;
+}
+
+/** True for a day that exists, written as YYYY-MM-DD. Other dates would show as "Invalid Date". */
+export function isIsoDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
 }
 
 export function snapToPeriod(date: string, frequency: MetricFrequency): string {
@@ -374,7 +454,7 @@ export function createMetric(id: string, input: NewMetricInput): Metric {
     frequency: input.frequency ?? "weekly",
     valueFormat: input.valueFormat ?? "number",
     dataSeries: [],
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: todayIso(),
   };
   if (input.parentMetricId) metric.parentMetricId = input.parentMetricId;
   if (input.initialValue !== undefined) metric.initialValue = input.initialValue;
@@ -435,7 +515,7 @@ export function migrateProductLineToMetrics(pl: ProductLine): boolean {
       frequency: block?.frequency ?? rootSignal?.frequency ?? "weekly",
       valueFormat: block?.valueFormat ?? rootSignal?.valueFormat ?? "number",
       dataSeries: (block?.dataSeries?.length ? block.dataSeries : rootSignal?.dataSeries) ?? [],
-      createdAt: rootSignal?.createdAt ?? new Date().toISOString().slice(0, 10),
+      createdAt: rootSignal?.createdAt ?? todayIso(),
     };
 
     if (block?.initialValue !== undefined) metric.initialValue = block.initialValue;

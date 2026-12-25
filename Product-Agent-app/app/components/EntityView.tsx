@@ -7,7 +7,7 @@ import {
   ChevronRight, Pencil, Trash2, Plus, Copy, FileBarChart, MessageSquarePlus,
   Target, Activity, LayoutGrid,
 } from "lucide-react";
-import type { Entity, EntityStatus } from "@/app/lib/schemas";
+import type { Entity, EntityStatus, EntityStore } from "@/app/lib/schemas";
 import { LEVEL_META, CHILD_LEVEL, PERSONA_LEVELS, MULTI_PERSONA_LEVELS, ASSUMPTION_TYPE_META, TEST_TYPE_META, getIceScoreColor } from "@/app/lib/schemas";
 import { LEVEL_ICON_MAP } from "@/app/lib/icons";
 import { useAppStore } from "@/app/lib/store";
@@ -18,6 +18,7 @@ import { EntityBreadcrumb } from "./EntityBreadcrumb";
 // Extracted components
 import { AIActionsMenu, RootAIActionsButton, type AIAction } from "./AIActionsMenu";
 import { StatusPicker, PersonaPicker, SecondaryPersonaPicker, AssumptionTypePicker, TestTypePicker } from "./EntityPickers";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { EditableText } from "./EditableText";
 import { BlockRenderer, AddBlockButton, BlockList, ProductLineBlockList } from "./EntityBlocks";
 import { MetricCard } from "./MetricCard";
@@ -109,7 +110,7 @@ function ChildrenGrid({ entity }: { entity: Entity }) {
       {!showAddForm ? (
         <button
           onClick={() => setShowAddForm(true)}
-          className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/50 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
+          className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
         >
           <Plus size={14} /> Add {LEVEL_META[childLevel].label}
         </button>
@@ -184,27 +185,29 @@ function RootView() {
     return { preview: preview || getEntityPreview(entity), badge };
   }
 
-  const rootActions = [
-    {
-      id: "setup-coworker",
-      label: "Define your product with Builder co-worker",
-      description: "Copy a prompt and paste it into Claude Code or your agentic tool. Your co-worker will interview you and set up your Business Outcome, Product Outcome, and first Opportunities.",
-      icon: MessageSquarePlus,
-      getText: () => buildNewProductLineSetupPrompt(productLine),
-    },
+  const setupAction: AIAction = {
+    id: "setup-coworker",
+    label: "Define your product with Builder co-worker",
+    description: "They interview you and set up a Business Outcome, a Product Outcome and your first Opportunities",
+    icon: MessageSquarePlus,
+    getText: () => buildNewProductLineSetupPrompt(productLine),
+  };
+  const briefingAction: AIAction = {
+    id: "wip-briefing",
+    label: "Get a progress briefing",
+    description: "Metric health, what moved and what needs attention, per Product Outcome",
+    icon: FileBarChart,
+    getText: () => buildWipBriefingPrompt(productLine.name),
+  };
+  const rootActions: AIAction[] = [
+    // An empty product line starts with the setup, a filled one is past it
+    ...(roots.length === 0 ? [setupAction, briefingAction] : [briefingAction, setupAction]),
     {
       id: "copy-anchor",
-      label: "Copy AI context anchor",
-      description: "Reference this product line in an AI conversation",
+      label: "Copy a reference",
+      description: "Points your AI tool at this product line, for a question of your own",
       icon: Copy,
       getText: () => buildRootAnchor(productLine.name, productLine.id),
-    },
-    {
-      id: "wip-briefing",
-      label: "Product line WIP briefing",
-      description: "AI reads your tree and generates a WIP briefing per product outcome",
-      icon: FileBarChart,
-      getText: () => buildWipBriefingPrompt(productLine.name),
     },
   ];
 
@@ -212,6 +215,7 @@ function RootView() {
     <div className="flex items-center gap-2">
       <h1 className="text-lg font-semibold text-foreground">
         <EditableText
+          key={plId}
           value={tree.title}
           onSave={(v) => updateTree(plId, { title: v })}
           maxLength={80}
@@ -224,7 +228,7 @@ function RootView() {
   // Empty state — no business outcomes yet
   if (roots.length === 0) {
     return (
-      <div className="px-8 py-8 pb-28 flex flex-col gap-6">
+      <div className="px-4 md:px-8 pt-16 md:pt-8 pb-28 flex flex-col gap-6">
         {header}
         <ProductLineBlockList
           plId={plId}
@@ -249,7 +253,7 @@ function RootView() {
                 {!showAddForm ? (
                   <button
                     onClick={() => setShowAddForm(true)}
-                    className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/50 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
+                    className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
                   >
                     <Plus size={14} /> Add Business Outcome
                   </button>
@@ -266,7 +270,7 @@ function RootView() {
   }
 
   return (
-    <div className="px-8 py-8 pb-28 flex flex-col gap-6">
+    <div className="px-4 md:px-8 pt-16 md:pt-8 pb-28 flex flex-col gap-6">
       {header}
       <ProductLineBlockList
         plId={plId}
@@ -284,11 +288,10 @@ function RootView() {
         getCardProps={getRootCardProps}
         addButton={
           <div className="flex flex-col gap-2">
-            <CoworkerEmptyButton />
             {!showAddForm ? (
               <button
                 onClick={() => setShowAddForm(true)}
-                className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground/50 hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
+                className="cursor-pointer flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg border border-dashed border-border-default hover:border-border-strong transition-colors justify-center"
               >
                 <Plus size={14} /> Add Business Outcome
               </button>
@@ -303,6 +306,13 @@ function RootView() {
   );
 }
 
+function countBelow(entities: EntityStore, entity: Entity): number {
+  return entity.children.reduce((sum, id) => {
+    const child = getEntity(entities, id);
+    return child ? sum + 1 + countBelow(entities, child) : sum;
+  }, 0);
+}
+
 // ── Main component ───────────────────────────────────────────────────────
 
 export function EntityView() {
@@ -315,6 +325,7 @@ export function EntityView() {
   const [confirmDeleteEntity, setConfirmDeleteEntity] = useState(false);
   const [confirmDrop, setConfirmDrop] = useState(false);
   const [activeTab, setActiveTab] = useState<"discovery" | "signals" | "stories">("discovery");
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -328,10 +339,10 @@ export function EntityView() {
     setActiveTab("discovery");
   }, [currentEntityId]);
 
-  if (!currentEntityId) return <RootView />;
+  if (!currentEntityId) return <RootView key={productLine.id} />;
 
   const entity = getEntity(entities, currentEntityId);
-  if (!entity) return <RootView />;
+  if (!entity) return <RootView key={productLine.id} />;
 
   const levelMeta = LEVEL_META[entity.level];
   const IconComponent = LEVEL_ICON_MAP[levelMeta.icon];
@@ -355,6 +366,7 @@ export function EntityView() {
     ? "text-[length:var(--text-title-tactical)] lg:text-[length:var(--text-title-tactical-lg)] font-semibold"
     : "text-[length:var(--text-title-leaf)] lg:text-[length:var(--text-title-leaf-lg)] font-semibold";
 
+  // The parts below that hold a form get a key, so an open form never moves on to the next item
   return (
     <div className="px-[var(--spacing-page-px)] py-[var(--spacing-page-py)] pb-28 flex flex-col gap-[var(--spacing-page-gap)]">
       <EntityBreadcrumb />
@@ -378,53 +390,35 @@ export function EntityView() {
           }} />
           <AIActionsMenu entity={entity} entities={entities} productLine={productLine} />
           {entity.children.length === 0 && (
-            confirmDeleteEntity ? (
-              <div className="flex items-center gap-1 ml-1">
-                <button
-                  onClick={() => { deleteEntity(entity.id); setConfirmDeleteEntity(false); }}
-                  className="cursor-pointer text-[10px] font-medium px-2 py-1 rounded-md bg-destructive-surface hover:bg-destructive-surface-hover text-destructive transition-colors"
-                >
-                  Yes
-                </button>
-                <button
-                  onClick={() => setConfirmDeleteEntity(false)}
-                  className="cursor-pointer text-[10px] font-medium px-2 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors"
-                >
-                  No
-                </button>
-              </div>
-            ) : (
-              <button
-                onClick={() => setConfirmDeleteEntity(true)}
-                title="Delete entity"
-                className="cursor-pointer p-1 rounded text-muted-foreground/30 hover:text-destructive transition-colors"
-              >
-                <Trash2 size={14} />
-              </button>
-            )
+            <button
+              onClick={() => setConfirmDeleteEntity(true)}
+              title={`Delete this ${levelMeta.label}`}
+              aria-label={`Delete this ${levelMeta.label}`}
+              className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors"
+            >
+              <Trash2 size={14} />
+            </button>
           )}
         </div>
 
-        {/* Cascade drop warning */}
-        {confirmDrop && (
-          <div className="inline-flex items-center gap-3 px-3 py-2 bg-destructive-surface border border-destructive-border rounded-b-lg rounded-tr-lg text-sm">
-            <span className="text-destructive text-xs">
-              This will also drop all {entity.children.length} {entity.children.length === 1 ? 'child' : 'children'}. Continue?
-            </span>
-            <button
-              onClick={() => { dropEntityCascade(entity.id); setConfirmDrop(false); }}
-              className="cursor-pointer text-[10px] font-medium px-2.5 py-1 rounded-md bg-destructive-surface hover:bg-destructive-surface-hover text-destructive transition-colors"
-            >
-              Drop all
-            </button>
-            <button
-              onClick={() => setConfirmDrop(false)}
-              className="cursor-pointer text-[10px] font-medium px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        )}
+        <ConfirmDialog
+          open={confirmDeleteEntity}
+          title={`Delete this ${levelMeta.label}?`}
+          message={`"${entity.title}" will be removed for good.${outcomeMetric ? " Its metric and the recorded values stay in the Metric Tree." : ""}`}
+          confirmLabel="Delete"
+          destructive
+          onConfirm={() => { setConfirmDeleteEntity(false); deleteEntity(entity.id); }}
+          onCancel={() => setConfirmDeleteEntity(false)}
+        />
+        <ConfirmDialog
+          open={confirmDrop}
+          title={`Drop this ${levelMeta.label}?`}
+          message={`Everything below it is dropped too: ${countBelow(entities, entity)} ${countBelow(entities, entity) === 1 ? "item" : "items"}. You can change each status back later.`}
+          confirmLabel="Drop all"
+          destructive
+          onConfirm={() => { setConfirmDrop(false); dropEntityCascade(entity.id); }}
+          onCancel={() => setConfirmDrop(false)}
+        />
 
         {/* Body */}
         <div className="rounded-xl rounded-tl-none border border-border-default bg-background flex flex-col">
@@ -469,23 +463,24 @@ export function EntityView() {
                     <div className={cn("text-right text-[10px] px-1",
                       titleDraft.length >= 120 ? "text-destructive" :
                       titleDraft.length >= 102 ? "text-warning" :
-                      "text-muted-foreground/40"
+                      "text-muted-foreground"
                     )}>
                       {titleDraft.length}/120
                     </div>
                   </div>
                 ) : (
-                  <h1 className={cn(tierTitleClasses, "text-foreground")}>
+                  <h1 className={cn(tierTitleClasses, "wrap-anywhere text-foreground")}>
                     {entity.title}
                     <button
                       onClick={(e) => { e.stopPropagation(); setTitleDraft(entity.title); setEditingTitle(true); }}
-                      className="cursor-pointer text-muted-foreground/30 opacity-0 group-hover/collapse:opacity-100 hover:text-muted-foreground transition-all shrink-0 inline-flex align-middle ml-2"
+                      className="cursor-pointer text-muted-foreground opacity-0 group-hover/collapse:opacity-100 focus-visible:opacity-100 hover:text-foreground transition-all shrink-0 inline-flex align-middle ml-2"
                       title="Edit title"
                     >
                       <Pencil size={13} />
                     </button>
                   </h1>
                 )}
+                <p className="text-xs text-muted-foreground">{levelMeta.description}</p>
                 {(PERSONA_LEVELS.has(entity.level) || entity.level === "assumption" || entity.level === "test") && (
                   <div className="flex items-center gap-2 flex-wrap">
                     {PERSONA_LEVELS.has(entity.level) && (
@@ -511,10 +506,6 @@ export function EntityView() {
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground/70 italic px-2.5 py-1 rounded-md bg-surface-1 border border-border-subtle inline-block">
-              {levelMeta.description}
-            </p>
-
             {/* Collapsed description preview */}
             {!expanded && entity.description && (
               <div className="relative">
@@ -528,13 +519,13 @@ export function EntityView() {
             {/* Collapsed metric card for BO/PO */}
             {!expanded && isOutcome && outcomeMetric && (
               <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                <MetricCard metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
+                <MetricCard key={outcomeMetric.id} metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
               </div>
             )}
 
             {/* Collapsed hint: block count */}
             {!expanded && hasBlocks && (
-              <span className="text-[11px] text-muted-foreground/50">
+              <span className="text-[11px] text-muted-foreground">
                 {entity.blocks.length} content block{entity.blocks.length !== 1 ? "s" : ""}
               </span>
             )}
@@ -548,7 +539,7 @@ export function EntityView() {
                   {
                     key: "discovery" as const,
                     icon: Target,
-                    label: entity.level === "business_outcome" ? "Business Outcome Metric" : "Product Outcome Metric",
+                    label: "Details",
                   },
                   { key: "signals" as const, icon: Activity, label: "Signals" },
                 ] as const).map(({ key, icon: Icon, label }) => {
@@ -577,7 +568,7 @@ export function EntityView() {
                 })
               ) : (
                 ([
-                  { key: "discovery" as const, icon: Target, label: "Discovery" },
+                  { key: "discovery" as const, icon: Target, label: "Details" },
                   { key: "stories" as const, icon: LayoutGrid, label: "Stories" },
                 ] as const).map(({ key, icon: Icon, label }) => {
                   const storyCount = (entity.stories ?? []).length;
@@ -619,11 +610,11 @@ export function EntityView() {
               >
                 {isOutcome && activeTab === "signals" ? (
                   <div className="px-[var(--spacing-content-px)] pb-[var(--spacing-content-py)] pt-[var(--spacing-content-py)]">
-                    <SignalsTab entity={entity} />
+                    <SignalsTab key={entity.id} entity={entity} />
                   </div>
                 ) : entity.level === "solution" && activeTab === "stories" ? (
                   <div className="px-[var(--spacing-content-px)] pb-[var(--spacing-content-py)] pt-[var(--spacing-content-py)]">
-                    <StoriesTab entity={entity} />
+                    <StoriesTab key={entity.id} entity={entity} />
                   </div>
                 ) : (
                   <div className={cn(
@@ -636,6 +627,7 @@ export function EntityView() {
                         <div className="flex flex-col lg:flex-row lg:items-start gap-4">
                           <div className="lg:w-[60%] min-w-0 text-[length:var(--text-body)] text-foreground/80 leading-[var(--text-body-leading)]">
                             <EditableText
+                              key={entity.id}
                               value={entity.description}
                               onSave={(v) => updateEntity(entity.id, { description: v })}
                               as="textarea"
@@ -652,18 +644,20 @@ export function EntityView() {
                             block={block}
                             onUpdateBlock={(bid, upd) => updateBlock(entity.id, bid, upd)}
                             onRemoveBlock={(bid) => removeBlock(entity.id, bid)}
+                            startEditing={block.id === justAddedId}
+                            onStarted={() => setJustAddedId(null)}
                             onCopyAnchor={() => {
                               const text = buildBlockAnchor(productLine.entities, productLine.id, productLine.name, entity.id, block.id);
                               navigator.clipboard.writeText(text);
                             }}
                           />
                         ))}
-                        <AddBlockButton idPrefix={entity.id} onAddBlock={(block) => addBlock(entity.id, block)} />
+                        <AddBlockButton idPrefix={entity.id} onAddBlock={(block) => { setJustAddedId(block.id); addBlock(entity.id, block); }} />
                       </>
                     ) : (
                       <>
                         {isOutcome && outcomeMetric && (
-                          <MetricCard metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
+                          <MetricCard key={outcomeMetric.id} metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
                         )}
                         <BlockList entity={entity} />
                       </>
@@ -677,7 +671,7 @@ export function EntityView() {
       </div>
 
       {/* Children grid */}
-      <ChildrenGrid entity={entity} />
+      <ChildrenGrid key={entity.id} entity={entity} />
     </div>
   );
 }

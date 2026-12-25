@@ -155,7 +155,7 @@
               ]
             },
             {
-              "action": "Dismiss the intro card and see persistent co-worker button in the empty state",
+              "action": "Skip the intro card to add things by hand, with the co-worker button still there",
               "components": [
                 "CoworkerIntroCard",
                 "CoworkerEmptyButton",
@@ -298,7 +298,7 @@
               ]
             },
             {
-              "action": "Hover a persona name to see its markdown-rendered description in a tooltip",
+              "action": "Hover a persona name to read its description",
               "components": [
                 "PersonaManager",
                 "Tooltip",
@@ -324,7 +324,7 @@
           "title": "Edit a persona",
           "stories": [
             {
-              "action": "Open an existing persona in the slide-over to update its details",
+              "action": "Click a persona to update its details, with a question before unsaved text is lost",
               "components": [
                 "PersonaManager",
                 "PersonaSlideOver",
@@ -385,7 +385,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -393,14 +393,14 @@
               ]
             },
             {
-              "action": "Add a content block (accordion, pills, or quote)",
+              "action": "Add a content block (section, labels or quote), each with a line that says what it is for",
               "components": [
                 "EntityView",
                 "Add Block Button"
               ]
             },
             {
-              "action": "Edit or delete an existing content block",
+              "action": "See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block",
               "components": [
                 "EntityView",
                 "Block Toolbar",
@@ -425,7 +425,7 @@
               ]
             },
             {
-              "action": "Change entity status via the Status Picker",
+              "action": "Change the status from a menu that says what each status means",
               "components": [
                 "EntityView",
                 "Status Picker"
@@ -507,7 +507,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Business Outcome via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Business Outcome via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -538,7 +538,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -546,14 +546,14 @@
               ]
             },
             {
-              "action": "Add a content block (accordion, pills, or quote)",
+              "action": "Add a content block (section, labels or quote), each with a line that says what it is for",
               "components": [
                 "EntityView",
                 "Add Block Button"
               ]
             },
             {
-              "action": "Edit or delete an existing content block",
+              "action": "See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block",
               "components": [
                 "EntityView",
                 "Block Toolbar",
@@ -585,7 +585,7 @@
               ]
             },
             {
-              "action": "Change entity status via the Status Picker",
+              "action": "Change the status from a menu that says what each status means",
               "components": [
                 "EntityView",
                 "Status Picker"
@@ -699,7 +699,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Product Outcome via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Product Outcome via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -754,7 +754,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -762,14 +762,14 @@
               ]
             },
             {
-              "action": "Add a content block (accordion, pills, or quote)",
+              "action": "Add a content block (section, labels or quote), each with a line that says what it is for",
               "components": [
                 "EntityView",
                 "Add Block Button"
               ]
             },
             {
-              "action": "Edit or delete an existing content block",
+              "action": "See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block",
               "components": [
                 "EntityView",
                 "Block Toolbar",
@@ -777,7 +777,7 @@
               ]
             },
             {
-              "action": "Change entity status via the Status Picker",
+              "action": "Change the status from a menu that says what each status means",
               "components": [
                 "EntityView",
                 "Status Picker"
@@ -835,7 +835,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Opportunity via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Opportunity via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -866,7 +866,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -874,14 +874,14 @@
               ]
             },
             {
-              "action": "Add a content block (accordion, pills, or quote)",
+              "action": "Add a content block (section, labels or quote), each with a line that says what it is for",
               "components": [
                 "EntityView",
                 "Add Block Button"
               ]
             },
             {
-              "action": "Edit or delete an existing content block",
+              "action": "See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block",
               "components": [
                 "EntityView",
                 "Block Toolbar",
@@ -889,7 +889,7 @@
               ]
             },
             {
-              "action": "Change entity status via the Status Picker",
+              "action": "Change the status from a menu that says what each status means",
               "components": [
                 "EntityView",
                 "Status Picker"
@@ -1003,7 +1003,7 @@
               ]
             },
             {
-              "action": "Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map",
+              "action": "Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map; the slice names stay in place",
               "components": [
                 "PattonMap",
                 "ScrollMirror"
@@ -1126,7 +1126,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Solution via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Solution via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -1176,7 +1176,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -1184,14 +1184,14 @@
               ]
             },
             {
-              "action": "Add a content block (accordion, pills, or quote)",
+              "action": "Add a content block (section, labels or quote), each with a line that says what it is for",
               "components": [
                 "EntityView",
                 "Add Block Button"
               ]
             },
             {
-              "action": "Edit or delete an existing content block",
+              "action": "See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block",
               "components": [
                 "EntityView",
                 "Block Toolbar",
@@ -1199,7 +1199,7 @@
               ]
             },
             {
-              "action": "Change entity status via the Status Picker",
+              "action": "Change the status from a menu that says what each status means",
               "components": [
                 "EntityView",
                 "Status Picker"
@@ -1269,7 +1269,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -1277,14 +1277,14 @@
               ]
             },
             {
-              "action": "Add a content block (accordion, pills, or quote)",
+              "action": "Add a content block (section, labels or quote), each with a line that says what it is for",
               "components": [
                 "EntityView",
                 "Add Block Button"
               ]
             },
             {
-              "action": "Edit or delete an existing content block",
+              "action": "See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block",
               "components": [
                 "EntityView",
                 "Block Toolbar",
@@ -1292,7 +1292,7 @@
               ]
             },
             {
-              "action": "Change entity status via the Status Picker",
+              "action": "Change the status from a menu that says what each status means",
               "components": [
                 "EntityView",
                 "Status Picker"

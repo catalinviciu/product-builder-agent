@@ -44,8 +44,8 @@ export function ConsentBanner() {
                   <BarChart3 size={16} className="text-muted-foreground" />
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Product Agent collects anonymous usage data to help us improve
-                  the product. No personal information is tracked.
+                  Can Product Agent collect anonymous usage data, to help improve
+                  it? No personal information is tracked.
                 </p>
               </div>
               <div className="flex justify-end gap-2">

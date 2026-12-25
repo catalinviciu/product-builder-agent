@@ -8,6 +8,7 @@ import { useAppStore } from "@/app/lib/store";
 import { PRODUCT_LINE_STATUS_META } from "@/app/lib/schemas";
 import { useClickOutside } from "@/app/lib/hooks/useClickOutside";
 import { cn } from "@/app/lib/utils";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { ProductLineSettingsView } from "./ProductLineSettingsView";
 
 // ── Product line selector dropdown ───────────────────────────────────────────
@@ -37,7 +38,7 @@ function PLSelectorDropdown() {
         )}
       >
         <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50 flex items-center gap-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
             Active product line
             {current?.status && (
               <span className={cn("w-1.5 h-1.5 rounded-full", PRODUCT_LINE_STATUS_META[current.status].dotColor)} />
@@ -78,7 +79,7 @@ function PLSelectorDropdown() {
                     </span>
                   </span>
                   {pl.description && (
-                    <span className="text-[11px] text-muted-foreground/50 truncate">{pl.description}</span>
+                    <span className="text-[11px] text-muted-foreground truncate">{pl.description}</span>
                   )}
                 </div>
                 {isActive && <Check size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />}
@@ -91,54 +92,47 @@ function PLSelectorDropdown() {
   );
 }
 
-// ── Product line tab header (selector + delete) ───────────────────────────────
+// ── Delete product line ───────────────────────────────────────────────────────
 
-function ProductLineTabHeader() {
+function DeleteProductLine() {
   const currentProductLineId = useAppStore((s) => s.currentProductLineId);
-  const productLines = useAppStore((s) => s.productLines);
+  const productLine = useAppStore((s) => s.productLines[s.currentProductLineId]);
+  const isOnlyOne = useAppStore((s) => Object.keys(s.productLines).length <= 1);
+  const isShared = useAppStore((s) => Boolean(s.sharing[s.currentProductLineId]));
   const deleteProductLine = useAppStore((s) => s.deleteProductLine);
+  const [confirming, setConfirming] = useState(false);
 
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const allLines = Object.values(productLines);
-
-  const handleDelete = () => {
-    deleteProductLine(currentProductLineId);
-    setConfirmDelete(false);
-  };
+  if (!productLine || isOnlyOne) return null;
+  const items = Object.keys(productLine.entities).length;
+  const metrics = productLine.metrics.length;
+  const lost = [
+    items > 0 && `${items} ${items === 1 ? "item" : "items"}`,
+    metrics > 0 && `${metrics} ${metrics === 1 ? "metric" : "metrics"}`,
+  ].filter(Boolean).join(" and ");
 
   return (
-    <div className="flex items-end gap-3 flex-wrap">
-      <div className="flex-1 min-w-0">
-        <PLSelectorDropdown />
-      </div>
-      {allLines.length > 1 && (
-        <div className="shrink-0">
-          {confirmDelete ? (
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">Delete this product line?</span>
-              <button
-                onClick={handleDelete}
-                className="cursor-pointer text-[11px] px-2 py-1 rounded-md bg-destructive-surface text-destructive border border-destructive-border hover:bg-destructive-surface-hover transition-colors"
-              >
-                Yes, delete
-              </button>
-              <button
-                onClick={() => setConfirmDelete(false)}
-                className="cursor-pointer text-[11px] px-2 py-1 rounded-md bg-surface-hover text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="cursor-pointer text-[11px] px-2.5 py-1.5 rounded-md border border-destructive-border text-destructive bg-destructive-surface hover:bg-destructive-surface-hover transition-colors"
-            >
-              Delete product line
-            </button>
-          )}
+    <div className="px-8 pb-28 max-w-2xl">
+      <div className="border-t border-border-subtle pt-6 flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h2 className="text-sm font-semibold text-foreground">Delete product line</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">Removes {productLine.name} and everything in it from this computer.</p>
         </div>
-      )}
+        <button
+          onClick={() => setConfirming(true)}
+          className="cursor-pointer shrink-0 text-xs px-2.5 py-1 rounded-md border border-destructive-border text-destructive bg-destructive-surface hover:bg-destructive-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus transition-colors"
+        >
+          Delete
+        </button>
+      </div>
+      <ConfirmDialog
+        open={confirming}
+        title="Delete this product line?"
+        message={`"${productLine.name}" will be removed for good${lost ? `, with its ${lost}` : ""}.${isShared ? " The copy in the shared repo stays." : ""}`}
+        confirmLabel="Delete"
+        destructive
+        onConfirm={() => { setConfirming(false); deleteProductLine(currentProductLineId); }}
+        onCancel={() => setConfirming(false)}
+      />
     </div>
   );
 }
@@ -161,7 +155,7 @@ function AppearanceTab() {
   };
 
   const options = [
-    { value: "auto", label: "Automatic", description: "Follows your system setting", icon: Monitor },
+    { value: "auto", label: "Automatic", description: "Light from 9:00 to 18:00, dark the rest of the day", icon: Monitor },
     { value: "light", label: "Light", description: "Always use light mode", icon: Sun },
     { value: "dark", label: "Dark", description: "Always use dark mode", icon: Moon },
   ];
@@ -192,7 +186,7 @@ function AppearanceTab() {
               <span className={cn("text-sm font-medium", isSelected ? "text-foreground" : "text-muted-foreground")}>
                 {label}
               </span>
-              <span className="text-xs text-muted-foreground/70">{description}</span>
+              <span className="text-xs text-muted-foreground">{description}</span>
             </div>
             {isSelected && (
               <Check size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -209,6 +203,7 @@ function AppearanceTab() {
 function SettingsBreadcrumb() {
   const closeSettings = useAppStore((s) => s.closeSettings);
   const settingsTab = useAppStore((s) => s.settingsTab);
+  const productLineName = useAppStore((s) => s.productLines[s.currentProductLineId]?.name);
   const tabLabel = settingsTab === "appearance" ? "Appearance" : "Product line settings";
 
   return (
@@ -218,7 +213,7 @@ function SettingsBreadcrumb() {
         className="cursor-pointer flex items-center gap-1.5 -ml-1.5 px-1.5 py-0.5 rounded-md hover:text-foreground hover:bg-surface-hover transition-colors"
       >
         <ArrowLeft size={14} className="shrink-0" />
-        <span>Settings</span>
+        <span>Back to {productLineName ?? "the product line"}</span>
       </button>
       <ChevronRight size={12} className="shrink-0 text-muted-foreground/30" />
       <span className="font-medium text-foreground">{tabLabel}</span>
@@ -229,6 +224,7 @@ function SettingsBreadcrumb() {
 // ── Main SettingsView ─────────────────────────────────────────────────────────
 
 export function SettingsView() {
+  const currentProductLineId = useAppStore((s) => s.currentProductLineId);
   const settingsTab = useAppStore((s) => s.settingsTab);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
 
@@ -242,7 +238,7 @@ export function SettingsView() {
       {/* ── Left sub-nav ── */}
       <div className="shrink-0 md:w-52 border-b md:border-b-0 md:border-r border-border-subtle bg-surface-1 flex flex-col">
         <div className="px-4 py-3 border-b border-border-subtle">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Settings
           </span>
         </div>
@@ -275,10 +271,12 @@ export function SettingsView() {
             <div className="px-8 pt-8 max-w-2xl">
               <SettingsBreadcrumb />
               <div className="border-t border-border-subtle pt-6">
-                <ProductLineTabHeader />
+                <PLSelectorDropdown />
               </div>
             </div>
-            <ProductLineSettingsView />
+            {/* The key starts both afresh for another product line, so nothing typed for one ends up in the other */}
+            <ProductLineSettingsView key={currentProductLineId} />
+            <DeleteProductLine key={`delete-${currentProductLineId}`} />
           </div>
         ) : (
           <div className="px-8 pt-8 pb-8 max-w-lg">

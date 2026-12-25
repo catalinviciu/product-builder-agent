@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { AppWindow, ExternalLink, Hand, Pencil, Plus, Server, type LucideIcon } from "lucide-react";
+import { AppWindow, ExternalLink, Hand, Pencil, Plus, Server, type LucideIcon, Copy } from "lucide-react";
 import { useAppStore } from "@/app/lib/store";
 import {
   STORY_STEP_STATUS_META,
@@ -18,7 +18,9 @@ import {
   deriveIterationRows,
   filterStoriesForPersona,
   getStoriesAt,
+  isInRow,
   isSystemTask,
+  iterationKindName,
   resolvePrimaryPersona,
   type IterationRow,
 } from "@/app/lib/story-map-utils";
@@ -54,7 +56,7 @@ function moveTargets<T extends { id: string }>(shown: T[], all: T[], id: string)
 function HeaderBadge({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <Icon size={11} className="text-muted-foreground/60 shrink-0" />
+      <Icon size={11} className="text-muted-foreground shrink-0" />
       <span className="text-[9px] font-mono uppercase px-1 py-px rounded bg-surface-3 text-muted-foreground">
         {label}
       </span>
@@ -70,6 +72,9 @@ interface PattonMapProps {
   /** Fills the parent and scrolls both ways inside it, instead of growing with the page. */
   fullScreen?: boolean;
 }
+
+/** The slice names stay in place while the map scrolls sideways. The surface colors are see-through, so they get a solid layer below. */
+const SLICE_COLUMN_CLASS = "md:sticky md:left-0 md:z-[2] bg-background bg-[image:linear-gradient(var(--tint),var(--tint))]";
 
 export function PattonMap({ entityId, stories, backbone: savedBackbone, activePersona, fullScreen = false }: PattonMapProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -87,7 +92,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
       action: "plan-implement",
       productLine,
       requiredSettings: ["codebasePath", "designSystem"],
-      actionName: "Plan & Implement (Story map)",
+      actionName: "Plan & Implement",
       returnEntityId: entityId,
       scope: "iteration",
       buildPrompt: () => buildSpecToBuildPrompt(productLine, entityId, { kind: "slice", label: row.label, stories: iterStories }),
@@ -99,7 +104,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
       scope: "iteration",
       story_count: iterStories.length,
     });
-    showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   const { visibleStories, fullBackbone, backbone, columns } = useMemo(() => {
@@ -157,15 +162,15 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
       />
       <div ref={scrollRef} className={cn("pb-1", fullScreen ? "min-h-0 overflow-auto overscroll-contain" : "overflow-x-auto")}>
         <div
-          className="grid"
+          className="grid [--slice-col:126px] md:[--slice-col:168px]"
           style={{
-            gridTemplateColumns: `168px repeat(${columns.length}, minmax(180px, 1fr)) 88px`,
-            minWidth: `${168 + columns.length * 180 + 88}px`,
+            gridTemplateColumns: `var(--slice-col) repeat(${columns.length}, minmax(180px, 1fr)) 88px`,
+            minWidth: `calc(var(--slice-col) + ${columns.length * 180 + 88}px)`,
           }}
         >
           {/* Row 1: corner + activity backbone */}
           <div
-            className="bg-surface-3 border-b border-r border-border-default"
+            className={cn(SLICE_COLUMN_CLASS, "[--tint:var(--surface-3)] border-b border-r border-border-default")}
             aria-hidden
           />
           {backbone.map((activity, i) => {
@@ -193,7 +198,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                         className="group/head min-w-0 flex items-center gap-2 text-left text-[13px] font-semibold text-foreground tracking-tight cursor-pointer rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                       >
                         {activity.name}
-                        <Pencil size={11} className="text-muted-foreground/60 group-hover/head:text-foreground shrink-0 transition-colors" />
+                        <Pencil size={11} className="text-muted-foreground group-hover/head:text-foreground shrink-0 transition-colors" />
                       </button>
                     }
                   />
@@ -241,7 +246,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
 
           {/* Row 2: corner + step headers */}
           <div
-            className="bg-surface-3 border-b border-r border-border-default"
+            className={cn(SLICE_COLUMN_CLASS, "[--tint:var(--surface-3)] border-b border-r border-border-default")}
             aria-hidden
           />
           {backbone.map((activity) =>
@@ -270,33 +275,33 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
             const rowKey = `${iter.kind}-${iter.label}`;
             const isLastRow = iter.kind === lastIterRow.kind && iter.label === lastIterRow.label;
             const iterStoriesFull = visibleStories
-              .filter((s) => s.iteration.kind === iter.kind && s.iteration.label === iter.label);
+              .filter((s) => isInRow(s, iter));
             const unfinished = iterStoriesFull.filter((s) => !s.done);
-            const kindBadge = iter.kind === "enh" ? "EN" : iter.kind.toUpperCase();
+            const doneCount = iterStoriesFull.length - unfinished.length;
+            const kindName = iterationKindName(iter);
             return (
               <div key={`row-${rowKey}`} className="contents">
                 <div
                   className={cn(
-                    "bg-surface-2 border-r border-border-default px-3 py-3.5 flex flex-col gap-1 items-start",
+                    SLICE_COLUMN_CLASS,
+                    "[--tint:var(--surface-2)] border-r border-border-default px-2 md:px-3 py-3.5 flex flex-col gap-1 items-start",
                     !isLastRow && "border-b border-border-subtle",
                   )}
                 >
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                    {kindBadge}
-                  </span>
-                  <span className="text-[12px] font-semibold text-foreground leading-tight">
-                    {iter.label}
-                    <span className="ml-1.5 font-normal text-muted-foreground">
-                      · {iterStoriesFull.length} {iterStoriesFull.length === 1 ? "story" : "stories"}
-                    </span>
+                  {kindName && <span className="text-[10px] text-muted-foreground leading-tight">{kindName}</span>}
+                  <span className="text-[12px] font-semibold text-foreground leading-tight">{iter.label}</span>
+                  <span className="text-[11px] text-muted-foreground leading-tight">
+                    {iterStoriesFull.length} {iterStoriesFull.length === 1 ? "story" : "stories"}
+                    {doneCount > 0 && `, ${doneCount} done`}
                   </span>
                   {unfinished.length > 0 && (
                     <button
                       type="button"
                       onClick={() => handlePlanImplement(iter, unfinished)}
-                      className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+                      title="Copies a prompt for your coding agent"
+                      className="mt-1.5 w-full inline-flex items-center justify-center gap-1 md:gap-1.5 px-1 md:px-2 py-1 whitespace-nowrap rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                     >
-                      Plan & Implement
+                      <Copy size={11} className="shrink-0" /> Plan & Implement
                     </button>
                   )}
                 </div>
@@ -402,7 +407,7 @@ function StepHeader({ entityId, step, activityName, activityNames, stories, isSy
           {isOutsideProduct(status) && step.description && (
             <span className="text-[11px] leading-snug text-muted-foreground">{step.description}</span>
           )}
-          <Pencil size={11} className="absolute top-2.5 right-2.5 text-muted-foreground/60 group-hover/head:text-foreground transition-colors" />
+          <Pencil size={11} className="absolute top-2.5 right-2.5 text-muted-foreground group-hover/head:text-foreground transition-colors" />
         </button>
       }
     />

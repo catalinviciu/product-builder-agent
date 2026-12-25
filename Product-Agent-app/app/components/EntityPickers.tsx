@@ -26,17 +26,19 @@ export function StatusPicker({ status, onChange }: { status: EntityStatus; onCha
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        title={meta.meaning}
         className={cn(
           "cursor-pointer text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md border transition-all duration-150 group/status flex items-center gap-1.5",
           meta.color,
-          "hover:brightness-125 hover:shadow-[0_0_8px_rgba(255,255,255,0.06)] hover:scale-105"
+          "hover:brightness-125"
         )}
       >
         {meta.label}
         <ChevronDown size={10} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[120px]">
+        <div className="absolute left-0 max-md:-left-8 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden w-max">
           {ENTITY_STATUSES.map((s) => {
             const m = ENTITY_STATUS_META[s];
             return (
@@ -48,8 +50,9 @@ export function StatusPicker({ status, onChange }: { status: EntityStatus; onCha
                   status === s && "bg-surface-3"
                 )}
               >
-                <span className={cn("w-2 h-2 rounded-full", m.dotColor)} />
-                <span className={status === s ? "text-foreground font-medium" : "text-muted-foreground"}>{m.label}</span>
+                <span className={cn("w-2 h-2 rounded-full shrink-0", m.dotColor)} />
+                <span className={cn("w-16 shrink-0 text-foreground", status === s && "font-medium")}>{m.label}</span>
+                <span className="text-[11px] text-muted-foreground">{m.meaning}</span>
               </button>
             );
           })}
@@ -97,16 +100,16 @@ export function PersonaPicker({ entityId, personaId, secondaryPersonaIds }: { en
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
             className={cn(
               "cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1",
-              currentPersona ? "text-foreground/70" : "text-muted-foreground/50"
+              currentPersona ? "text-foreground/70" : "text-muted-foreground"
             )}
           >
             <User size={10} />
-            {currentPersona ? currentPersona.name : "Unassigned"}
+            {currentPersona ? currentPersona.name : "Set persona"}
           </button>
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[160px]">
+        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[160px]">
           {confirmUnassign ? (
             <div className="px-3 py-2 flex flex-col gap-1.5">
               <span className="text-[10px] text-muted-foreground">This will also clear {(secondaryPersonaIds ?? []).length} secondary persona(s)</span>
@@ -141,8 +144,11 @@ export function PersonaPicker({ entityId, personaId, secondaryPersonaIds }: { en
                 !personaId && "bg-surface-3"
               )}
             >
-              <span className={!personaId ? "text-foreground font-medium" : "text-muted-foreground"}>Unassigned</span>
+              <span className={!personaId ? "text-foreground font-medium" : "text-muted-foreground"}>No persona</span>
             </button>
+          )}
+          {personas.length === 0 && (
+            <p className="px-3 py-2 text-[11px] text-muted-foreground max-w-[200px]">Add personas in the sidebar to pick one here.</p>
           )}
           {personas.map((p) => (
             <button
@@ -210,7 +216,7 @@ export function SecondaryPersonaPicker({ entityId, secondaryPersonaIds, excludeP
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground/50"
+            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground"
           >
             <Users size={10} />
             Add personas
@@ -218,7 +224,7 @@ export function SecondaryPersonaPicker({ entityId, secondaryPersonaIds, excludeP
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[180px]">
+        <div className="absolute left-0 max-md:left-auto max-md:right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[180px]">
           {personas.length === 0 && (
             <div className="px-3 py-2 text-xs text-muted-foreground">No other personas</div>
           )}
@@ -283,14 +289,14 @@ export function AssumptionTypePicker({ entityId, assumptionType }: { entityId: s
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground/50"
+            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground"
           >
             Set type
           </button>
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
+        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
           <button
             onClick={(e) => { e.stopPropagation(); assignAssumptionType(entityId, undefined); setOpen(false); }}
             className={cn(
@@ -298,7 +304,7 @@ export function AssumptionTypePicker({ entityId, assumptionType }: { entityId: s
               !assumptionType && "bg-surface-3"
             )}
           >
-            <span className={!assumptionType ? "text-foreground font-medium" : "text-muted-foreground"}>Unassigned</span>
+            <span className={!assumptionType ? "text-foreground font-medium" : "text-muted-foreground"}>No type</span>
           </button>
           {ASSUMPTION_TYPES.map((type) => {
             const meta = ASSUMPTION_TYPE_META[type];
@@ -355,14 +361,14 @@ export function TestTypePicker({ entityId, testType }: { entityId: string; testT
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground/50"
+            className="cursor-pointer text-[11px] px-2 py-0.5 rounded-full border border-border-default bg-surface-1 transition-colors hover:bg-surface-hover flex items-center gap-1 text-muted-foreground"
           >
             Set type
           </button>
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
+        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
           <button
             onClick={(e) => { e.stopPropagation(); assignTestType(entityId, undefined); setOpen(false); }}
             className={cn(
@@ -370,7 +376,7 @@ export function TestTypePicker({ entityId, testType }: { entityId: string; testT
               !testType && "bg-surface-3"
             )}
           >
-            <span className={!testType ? "text-foreground font-medium" : "text-muted-foreground"}>Unassigned</span>
+            <span className={!testType ? "text-foreground font-medium" : "text-muted-foreground"}>No type</span>
           </button>
           {TEST_TYPES.map((type) => {
             const meta = TEST_TYPE_META[type];

@@ -20,8 +20,9 @@ export function CopyAnchorButton({ text, tooltip = "Copy context anchor", icon =
         <TooltipTrigger asChild>
           <button
             type="button"
+            aria-label={toastMessage ? "Copy a reference" : tooltip}
             onClick={handleCopy}
-            className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground/60 hover:text-foreground transition-colors"
+            className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-foreground transition-colors"
           >
             {copied ? <Check size={12} className="text-emerald-500" /> : <IconComponent size={12} />}
           </button>

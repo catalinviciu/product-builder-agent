@@ -285,11 +285,11 @@ export function RepoPanel() {
         <span className="truncate">{sharing.repoName}</span>
       </a>
       <div className="flex gap-2">
-        <button onClick={() => pushProductLine(id)} disabled={!!busy} className={ACTION_CLASS}>
+        <button onClick={() => pushProductLine(id)} title="Send your changes to the repo for approval" disabled={!!busy} className={ACTION_CLASS}>
           {busy === "push" ? <Loader2 size={12} className="animate-spin" /> : <ArrowUpFromLine size={12} />}
           {busy === "push" ? "Pushing" : "Push"}
         </button>
-        <button onClick={() => pullProductLine(id)} disabled={!!busy} className={ACTION_CLASS}>
+        <button onClick={() => pullProductLine(id)} title="Bring in the latest approved version" disabled={!!busy} className={ACTION_CLASS}>
           {busy === "pull" ? <Loader2 size={12} className="animate-spin" /> : <ArrowDownToLine size={12} />}
           {busy === "pull" ? "Pulling" : "Pull"}
         </button>
@@ -308,7 +308,7 @@ export function RepoPanel() {
         </a>
       )}
       {sharing.canGoBack && !sharing.pushed && (
-        <button onClick={() => goBack(id)} disabled={!!busy} className={cn(LINK_CLASS, "disabled:opacity-40 disabled:cursor-not-allowed")}>
+        <button onClick={() => goBack(id)} title="Takes what you pushed out of your tree and keeps what you changed since" disabled={!!busy} className={cn(LINK_CLASS, "disabled:opacity-40 disabled:cursor-not-allowed")}>
           Go back to the approved version
         </button>
       )}

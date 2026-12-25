@@ -50,17 +50,17 @@ export function PattonMapCard({ story, onClick }: PattonMapCardProps) {
     >
       {storyPointer && (
         <div
-          className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity"
+          className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity"
           onClick={(e) => e.stopPropagation()}
         >
           <CopyAnchorButton
             text={storyPointer}
-            tooltip="Copy a pointer to this story — paste into a prompt and tell the agent what to do (e.g. read, delete, move to another iteration, update acceptance criteria)"
+            tooltip="Copy a pointer to this story, then paste it to your coding agent and say what to do"
             toast="Story pointer copied"
           />
         </div>
       )}
-      <span className="text-[9.5px] font-mono uppercase text-muted-foreground/70 tracking-wide">
+      <span className="text-[9.5px] font-mono uppercase text-muted-foreground tracking-wide">
         {story.id}
       </span>
       <span className="text-[12px] font-medium text-foreground leading-snug tracking-tight">
@@ -79,7 +79,7 @@ export function PattonMapCard({ story, onClick }: PattonMapCardProps) {
               story.acceptanceCriteria ? "bg-emerald-500" : "bg-border-default"
             )}
           />
-          <span>{story.acceptanceCriteria ? "AC defined" : "No AC yet"}</span>
+          <span>{story.acceptanceCriteria ? "Criteria ready" : "Needs criteria"}</span>
         </div>
       )}
     </div>

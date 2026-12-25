@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 type ThemeMode = "auto" | "manual";
 
@@ -15,15 +15,10 @@ const ThemePreferenceContext = createContext<ThemePreferenceContextValue>({
 });
 
 export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>("auto");
-
-  // Read from localStorage on mount
-  useEffect(() => {
-    const stored = localStorage.getItem("theme-mode");
-    if (stored === "auto" || stored === "manual") {
-      setModeState(stored);
-    }
-  }, []);
+  const [mode, setModeState] = useState<ThemeMode>(() =>
+    // Read before the first render: TimeBasedTheme acts on "auto" at once and would overwrite a picked theme.
+    typeof window !== "undefined" && localStorage.getItem("theme-mode") === "manual" ? "manual" : "auto",
+  );
 
   const setMode = (newMode: ThemeMode) => {
     setModeState(newMode);

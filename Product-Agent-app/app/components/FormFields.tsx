@@ -72,11 +72,11 @@ export function DatePickerField({ value, onChange, label }: {
 
   return (
     <div className="flex flex-col gap-1 flex-1">
-      <label className="text-[10px] text-muted-foreground/50">{label}</label>
+      <label className="text-[10px] text-muted-foreground">{label}</label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button className="cursor-pointer w-full bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-xs text-foreground focus:outline-none focus:border-border-focus transition-colors text-left flex items-center gap-2">
-            <CalendarDays size={14} className="text-muted-foreground/50 shrink-0" />
+            <CalendarDays size={14} className="text-muted-foreground shrink-0" />
             {value || "Select date"}
           </button>
         </PopoverTrigger>

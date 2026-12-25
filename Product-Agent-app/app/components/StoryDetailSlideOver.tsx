@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { X, ChevronRight, ChevronLeft, CheckCircle2, Circle, User, Server } from "lucide-react";
+import { X, ChevronRight, ChevronLeft, CheckCircle2, Circle, User, Server, Copy } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import type { Components } from "react-markdown";
@@ -14,12 +14,7 @@ import { isSettingsFieldFilled, type SettingsFieldKey } from "@/app/lib/settings
 import { trackEvent } from "@/app/lib/analytics";
 import { showToast } from "@/components/ui/toast";
 import { MarkdownBlock } from "@/app/components/MarkdownToolbar";
-import {
-  filterStoriesForPersona,
-  orderStoriesForTraversal,
-  resolvePrimaryPersona,
-} from "@/app/lib/story-map-utils";
-import { resolveBackbone } from "@/app/lib/story-backbone";
+import { findLinkedStory, iterationKindName, storyNeighbours } from "@/app/lib/story-map-utils";
 
 // Keeps the panel's compact text size and list spacing when text fields render as markdown
 const STORY_TEXT =
@@ -117,11 +112,6 @@ function AcceptanceCriteria({ content }: { content: string }) {
   );
 }
 
-// ── Iteration kind badge ───────────────────────────────────────────────────
-function iterationKindBadge(kind: "ws" | "enh" | "ga"): string {
-  return kind === "enh" ? "EN" : kind.toUpperCase();
-}
-
 function formatDoneAt(iso: string): string {
   try {
     return new Date(iso).toLocaleDateString();
@@ -161,14 +151,14 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       solution_id: solutionId,
       story_id: story.id,
     });
-    showToast({ message: "Refine prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   async function handleWriteAc() {
     if (!solutionId) return;
     if (!isSettingsFieldFilled(productLine.settings, "analyticsPlatform")) {
       openSettingsWithRedirect(productLine.id, {
-        actionName: "Write AC",
+        actionName: "Add acceptance criteria",
         missingFields: ["analyticsPlatform"],
         returnEntityId: solutionId,
       });
@@ -185,7 +175,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       solution_id: solutionId,
       story_id: story.id,
     });
-    showToast({ message: "Write AC prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
   async function handleCopy() {
@@ -194,14 +184,14 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       action: "plan-implement",
       productLine,
       requiredSettings: ["codebasePath", "designSystem"] as SettingsFieldKey[],
-      actionName: "Plan & Implement (Stories tab)",
+      actionName: "Plan & Implement",
       returnEntityId: solutionId,
       scope: "story",
       buildPrompt: () => buildSpecToBuildPrompt(productLine, solutionId, { kind: "story", story }),
       openSettingsWithRedirect,
     });
     if (copied) {
-      showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
+      showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
     } else {
       close();
     }
@@ -249,9 +239,10 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
           {navButtons}
           <button
             onClick={handleRefine}
+            title="Copies a prompt for your coding agent"
             className="cursor-pointer inline-flex items-center justify-center gap-2 bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-foreground rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
           >
-            Refine story
+            <Copy size={14} className="shrink-0" /> Refine story
           </button>
         </div>
       </div>
@@ -278,9 +269,10 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
           {hasAc ? (
             <button
               onClick={handleCopy}
+              title="Copies a prompt for your coding agent"
               className="cursor-pointer inline-flex items-center justify-center gap-2 bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-foreground rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
             >
-              Plan &amp; Implement story
+              <Copy size={14} className="shrink-0" /> Plan &amp; Implement story
             </button>
           ) : (
             <button
@@ -310,6 +302,7 @@ export function StoryDetailSlideOver() {
   const navigateStoryDetail = useAppStore((s) => s.navigateStoryDetail);
   const openStoryDetail = useAppStore((s) => s.openStoryDetail);
   const navigateTo = useAppStore((s) => s.navigateTo);
+  const switchProductLine = useAppStore((s) => s.switchProductLine);
   const productLines = useAppStore((s) => s.productLines);
   const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
 
@@ -319,61 +312,43 @@ export function StoryDetailSlideOver() {
   const solution = solutionId ? productLine.entities?.[solutionId] : null;
   const story = solution?.stories?.find((s) => s.id === storyId) ?? null;
 
-  // Derive prev/next for traversal (active persona only)
-  const { prev, next } = useMemo(() => {
-    if (!solution?.stories || solution.stories.length === 0) {
-      return { prev: null, next: null };
-    }
-    // Mirror PattonMap's activePersona derivation
-    const activePersona = resolvePrimaryPersona(solution.stories);
-    const visible = filterStoriesForPersona(solution.stories, activePersona);
-    const columns = resolveBackbone(solution).flatMap((a) =>
-      a.steps.map((step) => ({ activity: a.name, task: step.name })),
-    );
-    const ordered = orderStoriesForTraversal(visible, columns);
-    const idx = ordered.findIndex((s) => s.id === storyId);
-    return {
-      prev: idx > 0 ? ordered[idx - 1] : null,
-      next: idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null,
-    };
-  }, [solution, storyId]);
+  // Derive prev/next for traversal (the story's own persona only)
+  const { prev, next } = useMemo(
+    () => (solution ? storyNeighbours(solution, storyId) : { prev: null, next: null }),
+    [solution, storyId],
+  );
 
   // URL write: reflect open story in URL without triggering a Next.js navigation
   useEffect(() => {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
-    if (open && storyId) {
+    if (open && storyId && solutionId) {
       url.searchParams.set("story", storyId);
+      url.searchParams.set("solution", solutionId);
     } else {
       url.searchParams.delete("story");
+      url.searchParams.delete("solution");
     }
     window.history.replaceState(null, "", url.toString());
-  }, [open, storyId]);
+  }, [open, storyId, solutionId]);
 
-  // URL read: hydrate panel from ?story=<id> on mount / when URL changes
+  // URL read: hydrate panel from ?story=<id>&solution=<id> on mount / when URL changes
   const searchParams = useSearchParams();
   useEffect(() => {
     const urlStoryId = searchParams.get("story");
     if (!urlStoryId || urlStoryId === storyId) return;
-    // Search across all product lines for the story's owning solution
-    let foundSolutionId: string | null = null;
-    outer: for (const pl of Object.values(productLines)) {
-      for (const entity of Object.values(pl.entities ?? {})) {
-        if (entity.stories?.some((s) => s.id === urlStoryId)) {
-          foundSolutionId = entity.id;
-          break outer;
-        }
-      }
-    }
-    if (!foundSolutionId) {
+    const found = findLinkedStory(productLines, productLine.id, urlStoryId, searchParams.get("solution"));
+    if (!found) {
       // Story not found — strip the param silently
       const url = new URL(window.location.href);
       url.searchParams.delete("story");
+      url.searchParams.delete("solution");
       window.history.replaceState(null, "", url.toString());
       return;
     }
-    navigateTo(foundSolutionId);
-    openStoryDetail(foundSolutionId, urlStoryId);
+    if (found.productLineId !== productLine.id) switchProductLine(found.productLineId);
+    navigateTo(found.solutionId);
+    openStoryDetail(found.solutionId, urlStoryId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
@@ -474,7 +449,7 @@ export function StoryDetailSlideOver() {
               </div>
 
               {/* Story id */}
-              <span className="text-[10px] font-mono text-muted-foreground/70 tracking-wide">
+              <span className="text-[10px] font-mono text-muted-foreground tracking-wide">
                 {story.id}
               </span>
 
@@ -485,9 +460,11 @@ export function StoryDetailSlideOver() {
 
               {/* Pills row */}
               <div className="flex gap-1.5 items-center mt-0.5 flex-wrap">
-                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-surface-2 border border-border-subtle text-muted-foreground">
-                  {iterationKindBadge(story.iteration.kind)}
-                </span>
+                {iterationKindName(story.iteration) && (
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-surface-2 border border-border-subtle text-muted-foreground">
+                    {iterationKindName(story.iteration)}
+                  </span>
+                )}
                 <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-surface-2 border border-border-subtle text-foreground">
                   {story.iteration.label}
                 </span>
@@ -580,7 +557,7 @@ export function StoryDetailSlideOver() {
                 {story.acceptanceCriteria ? (
                   <AcceptanceCriteria content={story.acceptanceCriteria} />
                 ) : (
-                  <div className="text-[12px] text-muted-foreground/70 italic px-3 py-2.5 border border-dashed border-border-default rounded-md bg-surface-1">
+                  <div className="text-[12px] text-muted-foreground italic px-3 py-2.5 border border-dashed border-border-default rounded-md bg-surface-1">
                     No acceptance criteria yet
                   </div>
                 )}

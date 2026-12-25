@@ -39,34 +39,37 @@ export function EntityBreadcrumb() {
   const segments = [...ancestors, entity];
 
   return (
-    <nav ref={publishHeight} className="sticky top-0 z-10 flex items-center gap-2 text-sm text-muted-foreground py-3 mb-1 flex-wrap bg-background border-b border-border -mx-[var(--spacing-page-px)] px-[var(--spacing-page-px)]">
+    <nav ref={publishHeight} className="sticky top-0 z-10 flex items-center gap-2 text-sm text-muted-foreground py-3 mb-1 bg-background border-b border-border -mx-[var(--spacing-page-px)] pl-14 md:pl-[var(--spacing-page-px)] pr-14">
       <button
         onClick={() => navigateTo(null)}
-        className="cursor-pointer flex items-center gap-1.5 hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md hover:bg-surface-hover"
+        className="cursor-pointer shrink-0 flex items-center gap-1.5 hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md hover:bg-surface-hover"
       >
-        <LayoutGrid size={13} className="shrink-0 text-muted-foreground/50" />
-        <span>Overview</span>
+        <LayoutGrid size={13} className="shrink-0 text-muted-foreground" />
+        <span className="max-md:sr-only">Overview</span>
       </button>
 
-      {segments.map((seg) => {
+      {segments.map((seg, i) => {
         const isLast = seg.id === currentEntityId;
         const levelMeta = LEVEL_META[seg.level];
         const IconComponent = LEVEL_ICON_MAP[levelMeta.icon];
 
         return (
-          <span key={seg.id} className="flex items-center gap-2 min-w-0">
+          // One row at any depth: the levels above give up their width first, and a phone or tablet keeps only the parent
+          <span key={seg.id} className={cn("flex items-center gap-2 min-w-0", !isLast && "lg:shrink-[6]", i < segments.length - 2 && "max-lg:hidden")}>
             <ChevronRight size={12} className="shrink-0 text-muted-foreground/30" />
             {isLast ? (
-              <span className={cn("flex items-center gap-1.5 font-medium px-1.5 py-0.5", levelMeta.accentColor)}>
+              <span title={seg.title} className={cn("flex items-center gap-1.5 min-w-0 font-medium px-1.5 py-0.5", levelMeta.accentColor)}>
                 {IconComponent && <IconComponent size={13} className="shrink-0" />}
-                <span>{seg.title}</span>
+                <span className="truncate">{seg.title}</span>
               </span>
             ) : (
               <button
                 onClick={() => navigateTo(seg.id)}
-                className="cursor-pointer flex items-center gap-1.5 hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md hover:bg-surface-hover"
+                title={`${levelMeta.label}: ${seg.title}`}
+                aria-label={`${levelMeta.label}: ${seg.title}`}
+                className="cursor-pointer min-w-0 flex items-center gap-1.5 hover:text-foreground transition-colors px-1.5 py-0.5 rounded-md hover:bg-surface-hover"
               >
-                {IconComponent && <IconComponent size={13} className="shrink-0 text-muted-foreground/50" />}
+                {IconComponent && <IconComponent size={13} className="shrink-0 text-muted-foreground" />}
                 <span className="truncate max-w-[180px]">{seg.title}</span>
               </button>
             )}

@@ -1,6 +1,8 @@
 import {
   DEFAULT_PRODUCT_LINE_SETTINGS,
+  fillBlock,
   type ProductLine,
+  todayIso,
 } from "./schemas";
 import { getStoryMapConfig } from "./story-map-config";
 import { migrateProductLineToMetrics } from "./metrics";
@@ -11,13 +13,16 @@ import { migrateProductLineToMetrics } from "./metrics";
  * line arrives from a repo, so both end up with the same content.
  */
 export function normalizeProductLine(pl: ProductLine): void {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
 
   if (!pl.blocks) pl.blocks = [];
+  pl.blocks.forEach(fillBlock);
   for (const entity of Object.values(pl.entities)) {
+    entity.blocks ??= [];
+    entity.blocks.forEach(fillBlock);
     // Backfill statusHistory for existing entities that predate this field
     if (!entity.statusHistory) {
-      entity.statusHistory = [{ status: entity.status, date: todayIso }];
+      entity.statusHistory = [{ status: entity.status, date: today }];
     }
     if (entity.level === "solution" && !entity.stories) entity.stories = [];
     // Migrate iteration string enum → structured { kind, label }

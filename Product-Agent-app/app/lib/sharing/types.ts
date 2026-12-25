@@ -60,10 +60,15 @@ export type SharingMap = Record<string, SharingInfo>;
 /** Header on POST /api/store: JSON of { [productLineId]: revision } for the linked product lines the page knows. */
 export const REVISIONS_HEADER = "x-pa-revisions";
 
+/** Header of POST /api/store with the time of the file as the page last saw it. */
+export const SEEN_HEADER = "x-pa-seen";
+
 /** Reply of POST /api/store. `stale` lists linked product lines the server kept because the page's copy was old. */
 export interface SaveReply {
   ok: boolean;
   stale?: string[];
+  /** The file changed after the page last saw it, so nothing was saved. */
+  changed?: true;
   /** When the file was written, so the page can tell its own save from a later change. */
   mtime?: number;
   error?: string;

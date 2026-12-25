@@ -104,7 +104,7 @@ export function SignalsTab({ entity }: SignalsTabProps) {
     return (
       <div className="flex flex-col items-center gap-3 py-10 px-5 border border-dashed border-border-default rounded-xl text-center">
         <BarChart3 size={32} className="text-muted-foreground/20" />
-        <p className="text-[13px] text-muted-foreground/60 leading-relaxed max-w-[360px]">
+        <p className="text-[13px] text-muted-foreground leading-relaxed max-w-[360px]">
           This outcome has no metric attached, so there is nothing for signals to sit under. Attach one from the metric tree.
         </p>
       </div>
@@ -116,12 +116,12 @@ export function SignalsTab({ entity }: SignalsTabProps) {
     return (
       <div className="flex flex-col items-center gap-3 py-10 px-5 border border-dashed border-border-default rounded-xl text-center">
         <BarChart3 size={32} className="text-muted-foreground/20" />
-        <p className="text-[13px] text-muted-foreground/60 leading-relaxed max-w-[360px]">
-          Signals are the metrics that feed this one. They are what you watch when the outcome isn&apos;t moving. Add one here and it appears under this metric in the metric tree.
+        <p className="text-[13px] text-muted-foreground leading-relaxed max-w-[360px]">
+          Signals are the metrics that feed this one. Watch them when the outcome isn&apos;t moving. Add one here and it appears under this metric in the metric tree.
         </p>
         <button
           onClick={() => setShowAddForm(true)}
-          className="text-xs font-medium text-muted-foreground/50 border border-dashed border-border-default rounded-lg px-3.5 py-1.5 cursor-pointer flex items-center gap-1 hover:opacity-100 hover:border-border-strong hover:bg-surface-hover transition-all"
+          className="text-xs font-medium text-muted-foreground border border-dashed border-border-default rounded-lg px-3.5 py-1.5 cursor-pointer flex items-center gap-1 hover:opacity-100 hover:border-border-strong hover:bg-surface-hover transition-all"
         >
           <Plus size={12} /> Add your first signal
         </button>
@@ -132,13 +132,13 @@ export function SignalsTab({ entity }: SignalsTabProps) {
   return (
     <div className="flex flex-col gap-3.5">
       {/* Toolbar */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground/50">
-          {activeSignals.length} active{pausedSignals.length > 0 ? ` · ${pausedSignals.length} paused` : ""}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs text-muted-foreground">
+          The metrics that feed this one. Watch them when the outcome isn&apos;t moving.
         </span>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
-          className="text-xs font-medium text-muted-foreground/50 border border-dashed border-border-default rounded-lg px-3.5 py-1.5 cursor-pointer flex items-center gap-1 hover:opacity-100 hover:border-border-strong hover:bg-surface-hover transition-all"
+          className="text-xs font-medium text-muted-foreground border border-dashed border-border-default rounded-lg px-3.5 py-1.5 cursor-pointer flex items-center gap-1 hover:opacity-100 hover:border-border-strong hover:bg-surface-hover transition-all"
         >
           <Plus size={12} /> Add signal
         </button>
@@ -156,20 +156,20 @@ export function SignalsTab({ entity }: SignalsTabProps) {
           >
             <div className="bg-popover border border-border-strong rounded-xl p-4 flex flex-col gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground/50">Signal name</label>
+                <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Signal name</label>
                 <input
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleAddSignal(); if (e.key === "Escape") handleCancelAdd(); }}
-                  placeholder="e.g. Solutions created / wk"
+                  placeholder="e.g. Orders with an accepted swap"
                   autoFocus
                   className="bg-surface-2 border border-border-strong rounded-lg px-2.5 py-1.5 text-[13px] text-foreground outline-none focus:border-border-focus w-full"
                 />
               </div>
               <div className="flex flex-col min-[480px]:flex-row gap-2">
                 <div className="flex flex-col gap-1 flex-1">
-                  <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground/50">Frequency</label>
+                  <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Frequency</label>
                   <select
                     value={newFrequency}
                     onChange={(e) => setNewFrequency(e.target.value as MetricFrequency)}
@@ -181,7 +181,7 @@ export function SignalsTab({ entity }: SignalsTabProps) {
                   </select>
                 </div>
                 <div className="flex flex-col gap-1 flex-1">
-                  <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground/50">Format</label>
+                  <label className="text-[9px] uppercase tracking-wide font-semibold text-muted-foreground">Format</label>
                   <select
                     value={newFormat}
                     onChange={(e) => setNewFormat(e.target.value as MetricValueFormat)}
@@ -256,7 +256,7 @@ export function SignalsTab({ entity }: SignalsTabProps) {
       {/* Paused section */}
       {pausedSignals.length > 0 && (
         <div className="flex flex-col gap-2.5">
-          <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/35">
+          <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
             Paused
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">

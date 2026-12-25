@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import { DEFAULT_PRODUCT_LINE_ID, DEFAULT_PRODUCT_LINE_SETTINGS, metricTypeForLevel, createBlockTemplate } from "./schemas";
+import { DEFAULT_PRODUCT_LINE_ID, DEFAULT_PRODUCT_LINE_SETTINGS, metricTypeForLevel, createBlockTemplate, todayIso } from "./schemas";
 import type { Entity, Block, ProductLine, ProductLineSettings, DiscoveryTree, Persona, AssumptionType, TestType, IceScore, EntityStatus, Metric, EntityLevel } from "./schemas";
 import {
   getMetric,
@@ -9,8 +9,12 @@ import {
   outcomesForMetric,
   activeOutcomeForMetric,
   nearestOutcomeAncestor,
+  attachBlockedBecause,
   canParentMetric,
+  changeFrequency,
   syncOutcomeParentage,
+  releaseMetricTarget,
+  reopenBlockedBy,
   placeOutcome,
   upsertDataPoint,
   createMetric,
@@ -21,6 +25,7 @@ import type { SettingsFieldKey } from "./settings-redirect";
 import { analyticsEmitter, type AnalyticsEventMap } from "./analytics-events";
 import { getDescendantIds } from "./utils";
 import { normalizeProductLine } from "./normalize-product-line";
+import { catchUp } from "./catch-up";
 import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
@@ -29,6 +34,7 @@ import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash
 import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, recountInRepo, shareInRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
+  SEEN_HEADER,
   type LinkedProductLine,
   type PullReply,
   type RepoHost,
@@ -38,7 +44,8 @@ import {
   type SharingMap,
 } from "./sharing/types";
 import { showToast } from "@/components/ui/toast";
-import { StoryMapError } from "./story-backbone";
+import { saveOpenDrafts } from "./hooks/useKeepDraft";
+import { renameInStories, StoryMapError } from "./story-backbone";
 import { writeTreeFocus } from "./tree-focus-memory";
 
 /** Result of the last Push or Pull of a linked product line, shown until dismissed. */
@@ -122,7 +129,7 @@ export interface AppStore {
   setViewMode: (mode: "discovery" | "metric-tree") => void;
   settingsOpen: boolean;
   settingsTab: "product-line" | "appearance";
-  openSettings: (source: "creation" | "header-link") => void;
+  openSettings: (source: "header-link") => void;
   closeSettings: () => void;
   setSettingsTab: (tab: "product-line" | "appearance") => void;
   settingsRedirect: {
@@ -220,11 +227,15 @@ interface PendingSave {
   productLines: Record<string, ProductLine>;
   /** Captured with productLines, so an old copy is never sent with a newer revision. */
   revisions: Record<string, number>;
+  /** The `fileEpoch` it was made in. */
+  epoch: number;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSave: PendingSave | null = null;
 let failedSave: PendingSave | null = null;
+/** Saves that failed one after another. The next save that works sets it back to 0. */
+let failedInARow = 0;
 let saveChain: Promise<boolean> = Promise.resolve(true);
 let savesInFlight = 0;
 let lastSavedAt = 0;
@@ -235,6 +246,10 @@ let tabChannel: BroadcastChannel | null = null;
 let serverEpoch = 0;
 /** Product lines as last loaded or saved. One that isn't here holds an edit made in this tab. */
 const syncedLines = new WeakSet<ProductLine>();
+/** The product lines in the file as this page last saw them, which is where its unsaved edits started from. */
+let fileLines: Record<string, ProductLine> = {};
+/** Goes up when what someone else wrote was brought in, so a save made before that isn't sent any more. */
+let fileEpoch = 0;
 /**
  * For each product line being pulled, the last version the server accepted from
  * this page. The pull combines exactly that one, so an edit is late when it was
@@ -249,11 +264,16 @@ const pullStarts = new Map<string, ProductLine>();
  */
 let cameFromServer = false;
 
-function debouncedSave(productLines: Record<string, ProductLine>) {
-  if (saveTimer) clearTimeout(saveTimer);
+/** Everything on the page, ready to send. */
+function makeSave(productLines = useAppStore.getState().productLines): PendingSave {
   const revisions: Record<string, number> = {};
   for (const [id, info] of Object.entries(useAppStore.getState().sharing)) revisions[id] = info.revision;
-  pendingSave = { productLines, revisions };
+  return { productLines, revisions, epoch: fileEpoch };
+}
+
+function debouncedSave(productLines: Record<string, ProductLine>) {
+  if (saveTimer) clearTimeout(saveTimer);
+  pendingSave = makeSave(productLines);
   failedSave = null;
   saveTimer = setTimeout(sendPendingSave, 500);
 }
@@ -287,9 +307,52 @@ async function saveEverything(): Promise<boolean> {
   return true;
 }
 
-async function postSave(save: PendingSave): Promise<boolean> {
+/**
+ * Linked product lines that were pulled, linked or unlinked somewhere else. The
+ * server and `reloadLinked` bring those in.
+ */
+function changedLinks(sharing: SharingMap): Set<string> {
+  const known = useAppStore.getState().sharing;
+  return new Set([...Object.keys(sharing), ...Object.keys(known)].filter((id) => sharing[id]?.revision !== known[id]?.revision));
+}
+
+function warnKept(names: string[]) {
+  for (const name of names) {
+    showToast({ message: `Something you changed in ${name} was also changed outside this page. Your version was kept.`, durationMs: 8000 });
+  }
+}
+
+/** A coding agent or another tab wrote the file since this page last saw it. Puts that on the page, together with the edits made here. */
+async function catchUpWithFile(): Promise<void> {
+  const res = await fetch("/api/store");
+  const json = await res.json();
+  if (!json.exists || !json.data) throw new Error("The saved data could not be read");
+  const data = json.data as Record<string, ProductLine>;
+  const skip = changedLinks((json.sharing ?? {}) as SharingMap);
+  for (const pl of Object.values(data)) {
+    normalizeProductLine(pl);
+    syncedLines.add(pl);
+  }
+  const state = useAppStore.getState();
+  const { productLines, renumbered, kept } = catchUp(fileLines, state.productLines, data, skip);
+  for (const id of skip) {
+    if (fileLines[id]) data[id] = fileLines[id];
+    else delete data[id];
+  }
+  fileLines = data;
+  fileEpoch++;
+  lastSavedAt = json.mtime ?? 0;
+  const currentProductLineId = productLines[state.currentProductLineId] ? state.currentProductLineId : Object.keys(productLines)[0] ?? DEFAULT_PRODUCT_LINE_ID;
+  const shown = productLines[currentProductLineId];
+  useAppStore.setState({ ...(shown ? missingSelection(state, shown) : {}), productLines, currentProductLineId });
+  followRenumbered(renumbered);
+  warnKept(kept);
+}
+
+async function postSave(save: PendingSave, attempt = 1): Promise<boolean> {
+  if (save.epoch !== fileEpoch) save = makeSave();
   try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const headers: Record<string, string> = { "Content-Type": "application/json", [SEEN_HEADER]: String(lastSavedAt) };
     if (Object.keys(save.revisions).length > 0) {
       // Header values must be plain ASCII.
       headers[REVISIONS_HEADER] = JSON.stringify(save.revisions).replace(
@@ -303,12 +366,24 @@ async function postSave(save: PendingSave): Promise<boolean> {
       body: JSON.stringify(save.productLines),
     });
     const reply = (await res.json()) as SaveReply;
+    if (reply.changed && attempt < 5) {
+      await catchUpWithFile();
+      // Everything on the page goes out now, so nothing is left waiting
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = null;
+      pendingSave = null;
+      return postSave(makeSave(), attempt + 1);
+    }
     if (!res.ok || !reply.ok) throw new Error(reply.error ?? `HTTP ${res.status}`);
     lastSavedAt = reply.mtime ?? Date.now();
+    if (failedInARow > 1) showToast({ message: "Your changes are saved again.", tone: "success" });
+    failedInARow = 0;
     const stale = reply.stale ?? [];
+    for (const id of Object.keys(fileLines)) if (!save.productLines[id]) delete fileLines[id];
     for (const [id, pl] of Object.entries(save.productLines)) {
       if (stale.includes(id)) continue;
       syncedLines.add(pl);
+      fileLines[id] = pl;
       if (pullStarts.has(id)) pullStarts.set(id, pl);
     }
     forgetDeletedLinks(save);
@@ -319,6 +394,10 @@ async function postSave(save: PendingSave): Promise<boolean> {
   } catch (err) {
     console.warn("[ProductAgent] Failed to save data:", err);
     failedSave = save;
+    // The first one is tried again within seconds, which is often enough
+    if (++failedInARow === 2) {
+      showToast({ message: "Your latest changes aren't saved yet. Keep this page open and check that Product Agent is still running.", durationMs: 15000 });
+    }
     return false;
   }
 }
@@ -365,7 +444,12 @@ function missingSelection(
 function applyLinked(lines: LinkedProductLine[], unsaved = false) {
   if (lines.length === 0) return;
   serverEpoch++;
-  if (!unsaved) for (const { productLine } of lines) syncedLines.add(productLine);
+  if (!unsaved) {
+    for (const { productLine } of lines) {
+      syncedLines.add(productLine);
+      fileLines[productLine.id] = productLine;
+    }
+  }
   // Plain objects rather than an immer draft, so syncedLines sees the same references.
   const state = useAppStore.getState();
   const productLines = { ...state.productLines };
@@ -394,6 +478,7 @@ function applyPulled(start: ProductLine, pulled: LinkedProductLine, renumbered: 
       const page = withNewStoryNumbers({ start, current }, pulled.productLine, renumbered);
       const late = combine(page.start, page.current, pulled.productLine);
       if (late.ok) {
+        fileLines[start.id] = pulled.productLine;
         applyLinked([{ ...pulled, productLine: late.productLine }], true);
         followRenumbered(page.moved);
         followRenumbered(late.renumbered);
@@ -662,13 +747,6 @@ function startPull(id: string, isBack: boolean): Promise<void> {
 }
 
 /** Strips the fields an outcome contributed, leaving a plain tracked metric. */
-function clearMetricTarget(metric: Metric): void {
-  metric.numericTarget = undefined;
-  metric.endDate = undefined;
-  metric.legacyTargetValue = undefined;
-  metric.legacyTimeframe = undefined;
-}
-
 /** A new Business or Product Outcome arrives with a metric of its own. */
 function seedOutcomeMetric(pl: ProductLine, entity: Entity, parentMetricId: string | undefined): void {
   if (entity.level !== "business_outcome" && entity.level !== "product_outcome") return;
@@ -797,7 +875,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   openMetricTreeAt: (metricId) => set((draft) => {
     draft.viewMode = "metric-tree";
     draft.currentEntityId = null;
-    draft.sidebarOpen = false;
     draft.focusedMetricId = metricId;
     // Immer draft can't call setTreeFocus (it's a plain set-based action), so
     // only the in-memory field is updated here. The localStorage write
@@ -817,7 +894,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     draft.viewMode = mode;
     draft.focusedMetricId = null;
     draft.currentEntityId = null;
-    draft.sidebarOpen = mode === "discovery";
   }),
   settingsOpen: false,
   settingsTab: "product-line",
@@ -945,10 +1021,11 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         const epoch = serverEpoch;
+        const seen = lastSavedAt;
         const res = await fetch("/api/store");
         const json = await res.json();
-        // A linked product line arrived while this reply was on its way.
-        if (epoch !== serverEpoch) return get().hydrate();
+        // A linked product line arrived, or a save finished, while this reply was on its way.
+        if (epoch !== serverEpoch || seen !== lastSavedAt) return get().hydrate();
         if (json.exists && json.data) {
           const data = json.data as Record<string, ProductLine>;
           const sharing = (json.sharing ?? {}) as SharingMap;
@@ -977,15 +1054,35 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
           const shown = data[currentProductLineId];
           // A first load is always saved, and so is one the upgrade changed
           cameFromServer = received !== null && received === JSON.stringify(data);
+          // An edit made here while the reply was on its way stays
+          const isEdited = state.isHydrated && [...Object.keys(fileLines), ...Object.keys(state.productLines)]
+            .some((id) => fileLines[id] !== state.productLines[id]);
+          let productLines = data;
+          let renumbered: RenumberedStory[] = [];
+          if (isEdited) {
+            const skip = changedLinks(sharing);
+            const caughtUp = catchUp(fileLines, state.productLines, data, skip);
+            productLines = caughtUp.productLines;
+            for (const id of skip) {
+              if (data[id]) productLines[id] = data[id];
+              else delete productLines[id];
+            }
+            renumbered = caughtUp.renumbered;
+            cameFromServer = false;
+            warnKept(caughtUp.kept);
+          }
+          fileLines = { ...data };
+          fileEpoch++;
           set({
-            ...(state.isHydrated && shown ? missingSelection(state, shown) : {}),
-            productLines: data,
+            ...(state.isHydrated && shown ? missingSelection(state, productLines[currentProductLineId] ?? shown) : {}),
+            productLines,
             sharing,
             clashLists,
             newerNotes,
             currentProductLineId,
             isHydrated: true,
           });
+          followRenumbered(renumbered);
           for (const id of Object.keys(clashLists)) void recountClashes(id);
           return;
         }
@@ -1017,6 +1114,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
 
   switchProductLine: (id) => {
     if (typeof window !== "undefined") localStorage.setItem("pa-current-pl", id);
+    saveOpenDrafts();
     set({ currentProductLineId: id, currentEntityId: null, personaPanelOpen: false, personaPanelId: null, viewMode: "discovery", sidebarOpen: true, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, focusedMetricId: null, treeFocusMetricId: null, expandedMetricIds: {} });
   },
   navigateTo: (id) => set({ currentEntityId: id, storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null, settingsOpen: false }),
@@ -1079,11 +1177,13 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   }),
 
   addProductLine: (pl, sharing) => {
+    saveOpenDrafts();
     const plWithSettings = { ...pl, settings: pl.settings ?? DEFAULT_PRODUCT_LINE_SETTINGS };
     if (sharing) {
       serverEpoch++;
       cameFromServer = true;
       syncedLines.add(plWithSettings);
+      fileLines[plWithSettings.id] = plWithSettings;
     }
     if (typeof window !== "undefined") localStorage.setItem("pa-current-pl", plWithSettings.id);
     set((draft) => {
@@ -1091,6 +1191,8 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (sharing) draft.sharing[plWithSettings.id] = sharing;
       draft.currentProductLineId = plWithSettings.id;
       draft.currentEntityId = null;
+      // Its overview says how to start. An AI action that needs a setting asks for it later.
+      draft.viewMode = "discovery";
     });
     analyticsEmitter.emit("Product Line Created", {
       status: plWithSettings.status,
@@ -1098,9 +1200,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       persona_count: (plWithSettings.personas ?? []).length,
     });
     if (sharing) tabChannel?.postMessage("linked-changed");
-    // Open settings so user lands on Settings page after creation
-    analyticsEmitter.emit("SettingsPageOpened", { source: "creation", productLineId: plWithSettings.id });
-    set({ settingsOpen: true, settingsTab: "product-line", currentEntityId: null });
   },
 
   updateProductLine: (id, updates) =>
@@ -1210,15 +1309,11 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
         if (e) e.children.forEach(collectIds);
       };
       collectIds(id);
+      const metricIds = toDelete.flatMap((did) => pl.entities[did]?.metricId ?? []);
+      toDelete.forEach((did) => delete pl.entities[did]);
       // Metrics outlive their outcomes. Clear the target the outcome set, keep
       // the name, the history and the children.
-      for (const did of toDelete) {
-        const metricId = pl.entities[did]?.metricId;
-        if (!metricId) continue;
-        const metric = pl.metrics?.find((m) => m.id === metricId);
-        if (metric) clearMetricTarget(metric);
-      }
-      toDelete.forEach((did) => delete pl.entities[did]);
+      metricIds.forEach((metricId) => releaseMetricTarget(pl, metricId));
 
       // Remove from parent's children
       if (entity.parentId && pl.entities[entity.parentId]) {
@@ -1237,14 +1332,14 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     set((draft) => {
       const pl = draft.productLines[draft.currentProductLineId];
       if (!pl || !pl.entities[id]) return;
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const today = todayIso();
       const cascade = (eid: string) => {
         const e = pl.entities[eid];
         if (!e) return;
         if (e.status !== "dropped") {
           e.status = "dropped";
           if (!e.statusHistory) e.statusHistory = [];
-          e.statusHistory.push({ status: "dropped", date: todayIso });
+          e.statusHistory.push({ status: "dropped", date: today });
         }
         e.children.forEach(cascade);
       };
@@ -1256,6 +1351,11 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     const pl = prev.productLines[prev.currentProductLineId];
     const entity = pl?.entities[id];
     if (!entity || entity.status === status) return;
+    const working = reopenBlockedBy(pl, entity, status);
+    if (working) {
+      showToast({ message: `"${working.title}" is already being worked on for this metric. Finish or drop it first.` });
+      return;
+    }
 
     set((draft) => {
       const draftPl = draft.productLines[draft.currentProductLineId];
@@ -1264,7 +1364,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!draftPl.entities[id].statusHistory) draftPl.entities[id].statusHistory = [];
       draftPl.entities[id].statusHistory!.push({
         status,
-        date: new Date().toISOString().slice(0, 10),
+        date: todayIso(),
       });
     });
 
@@ -1339,13 +1439,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!pl) return;
       const metric = getMetric(pl, metricId);
       if (!metric) return;
-      Object.assign(metric, updates);
-      // A frequency change re-snaps the series onto the new period boundaries.
-      if (updates.frequency) {
-        const points = metric.dataSeries;
-        metric.dataSeries = [];
-        for (const dp of points) upsertDataPoint(metric, dp.date, dp.value);
-      }
+      const { frequency, ...rest } = updates;
+      Object.assign(metric, rest);
+      if (frequency) changeFrequency(metric, frequency);
     }),
 
   removeMetric: (metricId) =>
@@ -1397,7 +1493,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!entity || !metric) return;
       if (entity.level !== "business_outcome" && entity.level !== "product_outcome") return;
       // One *active* outcome per metric. A finished one leaves the metric free.
-      if (activeOutcomeForMetric(pl, metricId)) return;
+      if (activeOutcomeForMetric(pl, metricId) || attachBlockedBecause(pl, metricId, entity)) return;
       entity.metricId = metricId;
       placeOutcome(pl, entity, nearestOutcomeAncestor(pl, metricId)?.id);
       syncOutcomeParentage(pl, metricId);
@@ -1409,9 +1505,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!pl) return;
       const entity = pl.entities[entityId];
       if (!entity?.metricId) return;
-      const metric = getMetric(pl, entity.metricId);
-      if (metric) clearMetricTarget(metric);
+      const { metricId } = entity;
       entity.metricId = undefined;
+      releaseMetricTarget(pl, metricId);
     }),
 
   createOutcomeForMetric: (metricId, title) => {
@@ -1432,7 +1528,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
         icon: outcomeLevel === "business_outcome" ? "Target" : "TrendingUp",
         description: "",
         status: "draft",
-        statusHistory: [{ status: "draft", date: new Date().toISOString().slice(0, 10) }],
+        statusHistory: [{ status: "draft", date: todayIso() }],
         children: [],
         blocks: createBlockTemplate(outcomeLevel, id),
         metricId,
@@ -1488,7 +1584,10 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       const pl = draft.productLines[draft.currentProductLineId];
       if (!pl) return;
       const persona = (pl.personas ?? []).find((p) => p.id === id);
-      if (persona) Object.assign(persona, updates);
+      if (!persona) return;
+      const before = persona.name;
+      Object.assign(persona, updates);
+      renameInStories(pl, before, persona.name);
     }),
 
   deletePersona: (id) =>
@@ -1511,6 +1610,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       const entity = pl.entities[entityId];
       entity.personaId = personaId;
       if (personaId === undefined) entity.secondaryPersonaIds = [];
+      else if (entity.secondaryPersonaIds?.includes(personaId)) {
+        entity.secondaryPersonaIds = entity.secondaryPersonaIds.filter((id) => id !== personaId);
+      }
     }),
 
   assignSecondaryPersonas: (entityId, personaIds) =>
@@ -1551,6 +1653,10 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!useAppStore.getState().isHydrated) return;
       if (saveTimer !== null || savesInFlight > 0) return; // our own save in-flight, skip
       if (Object.values(useAppStore.getState().repoBusy).includes("pull")) return; // the pull brings its own version in
+      if (failedSave) {
+        await flushSave();
+        return;
+      }
       try {
         const res = await fetch("/api/store/mtime");
         const { mtime } = await res.json();
@@ -1568,6 +1674,15 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     tabChannel = null;
   },
 }))));
+
+// Closing or reloading the page doesn't wait for the save that is about to go out, so it goes out right then.
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", (e) => {
+    // Only a save that didn't work makes the browser ask before leaving
+    if (failedSave) e.preventDefault();
+    if (pendingSave) void flushSave();
+  });
+}
 
 // Auto-save whenever productLines changes (after hydration)
 useAppStore.subscribe(

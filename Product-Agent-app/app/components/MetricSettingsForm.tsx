@@ -10,7 +10,7 @@ import {
 import type { Metric, MetricFrequency, MetricValueFormat, MetricType } from "@/app/lib/schemas";
 import { getPeriodDate, formatMetricValue } from "@/app/lib/schemas";
 import { useAppStore } from "@/app/lib/store";
-import { latestPoint, type NewMetricInput } from "@/app/lib/metrics";
+import { latestPoint, valuesKept, type NewMetricInput } from "@/app/lib/metrics";
 import { FieldDropdown, DatePickerField, FIELD_INPUT_CLASS } from "./FormFields";
 
 /** Everything a metric is, in one form. */
@@ -24,6 +24,8 @@ export interface MetricFormValues {
   startDate?: string;
   endDate?: string;
 }
+
+const PERIOD: Record<MetricFrequency, string> = { daily: "day", weekly: "week", monthly: "month", quarterly: "quarter" };
 
 const BLANK: MetricFormValues = {
   name: "",
@@ -160,6 +162,8 @@ export function MetricSettingsForm({
 
   const rowClass = compact ? "flex flex-col gap-2" : "flex gap-2";
   const canSave = values.name.trim().length > 0;
+  const recorded = metric?.dataSeries.length ?? 0;
+  const kept = metric ? valuesKept(metric, values.frequency) : 0;
 
   return (
     <div
@@ -169,20 +173,19 @@ export function MetricSettingsForm({
         !compact && "w-full",
       )}
       onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onClose(); }}
     >
       {title && (
-        <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground/50">
+        <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
           {title}
         </span>
       )}
 
       <div className="flex flex-col gap-1">
-        <label className="text-[10px] text-muted-foreground/50">Name</label>
+        <label className="text-[10px] text-muted-foreground">Name</label>
         <input
           value={values.name}
           onChange={(e) => set("name", e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
           placeholder="What are you measuring?"
           autoFocus
           className={FIELD_INPUT_CLASS}
@@ -190,7 +193,7 @@ export function MetricSettingsForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className="text-[10px] text-muted-foreground/50">Type</label>
+        <label className="text-[10px] text-muted-foreground">Type</label>
         <FieldDropdown
           value={values.metricType}
           onChange={(v) => set("metricType", v as MetricType)}
@@ -202,7 +205,7 @@ export function MetricSettingsForm({
 
       <div className={rowClass}>
         <div className="flex flex-col gap-1 flex-1">
-          <label className="text-[10px] text-muted-foreground/50">Recorded</label>
+          <label className="text-[10px] text-muted-foreground">Recorded</label>
           <FieldDropdown
             value={values.frequency}
             onChange={(v) => set("frequency", v as MetricFrequency)}
@@ -210,7 +213,7 @@ export function MetricSettingsForm({
           />
         </div>
         <div className="flex flex-col gap-1 flex-1">
-          <label className="text-[10px] text-muted-foreground/50">Format</label>
+          <label className="text-[10px] text-muted-foreground">Format</label>
           <FieldDropdown
             value={values.valueFormat}
             onChange={(v) => set("valueFormat", v as MetricValueFormat)}
@@ -219,11 +222,17 @@ export function MetricSettingsForm({
         </div>
       </div>
 
+      {kept < recorded && (
+        <p role="status" className="text-[11px] text-warning leading-relaxed">
+          {`Only the last value of each ${PERIOD[values.frequency]} stays, so ${recorded - kept} of the ${recorded} recorded values will be deleted.`}
+        </p>
+      )}
+
       {hasOutcome ? (
         <>
           <div className={rowClass}>
             <div className="flex flex-col gap-1 flex-1">
-              <label className="text-[10px] text-muted-foreground/50">Starting value</label>
+              <label className="text-[10px] text-muted-foreground">Starting value</label>
               <input
                 type="number"
                 value={initialStr}
@@ -233,7 +242,7 @@ export function MetricSettingsForm({
               />
             </div>
             <div className="flex flex-col gap-1 flex-1">
-              <label className="text-[10px] text-muted-foreground/50">Target</label>
+              <label className="text-[10px] text-muted-foreground">Target</label>
               <input
                 type="number"
                 value={targetStr}
@@ -259,7 +268,7 @@ export function MetricSettingsForm({
         </>
       ) : (
         <div className="flex flex-col gap-1">
-          <label className="text-[10px] text-muted-foreground/50">Current value</label>
+          <label className="text-[10px] text-muted-foreground">Current value</label>
           <input
             type="number"
             value={currentStr}
@@ -267,7 +276,7 @@ export function MetricSettingsForm({
             placeholder="0"
             className={cn(FIELD_INPUT_CLASS, "w-full text-xs")}
           />
-          <span className="text-[10px] text-muted-foreground/50">
+          <span className="text-[10px] text-muted-foreground">
             {metric && latestPoint(metric)
               ? `Last recorded ${formatMetricValue(latestPoint(metric)!.value, metric.valueFormat)} on ${latestPoint(metric)!.date}`
               : "Recorded against the period you are in now"}
@@ -276,7 +285,7 @@ export function MetricSettingsForm({
       )}
 
       {hasOutcome && metric && (metric.legacyCurrentValue || metric.legacyTargetValue) && !targetStr && (
-        <p className="text-[11px] text-muted-foreground/60 leading-relaxed">
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
           This metric still shows the values typed before it was tracked
           {metric.legacyCurrentValue ? ` (${metric.legacyCurrentValue}` : ""}
           {metric.legacyTargetValue ? ` to ${metric.legacyTargetValue})` : metric.legacyCurrentValue ? ")" : ""}.

@@ -11,11 +11,14 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
-import { createMetric } from "@/app/lib/metrics";
+import { createMetric, releaseMetricTarget } from "@/app/lib/metrics";
+import { replaceFile } from "@/app/lib/replace-file";
 import { resolveBackbone } from "@/app/lib/story-backbone";
 import {
   CHILD_LEVEL,
+  ENTITY_STATUS_META,
   metricTypeForLevel,
+  todayIso,
   type Block,
   type Entity,
   type EntityLevel,
@@ -88,11 +91,7 @@ export async function writeStore(store: Store): Promise<void> {
     console.error("[store-backup]", err);
   }
 
-  const serialized = JSON.stringify(store, null, 2);
-  // Unique temp name per write so concurrent writers never tear a shared tmp file.
-  const tmp = `${STORE_FILE}.${randomUUID()}.tmp`;
-  await fs.writeFile(tmp, serialized, "utf-8");
-  await fs.rename(tmp, STORE_FILE);
+  await replaceFile(STORE_FILE, JSON.stringify(store, null, 2));
 }
 
 // ── Mutex: serialize all mutations to the store ───────────────────────
@@ -240,7 +239,7 @@ export function createEntityIn(store: Store, input: CreateEntityInput): Entity {
   if (validationError) throw new Error(validationError);
 
   const id = randomUUID();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const status: EntityStatus = input.status ?? "draft";
 
   const entity: Entity = {
@@ -339,17 +338,6 @@ export function deleteEntity(store: Store, entityId: string): void {
     );
   }
 
-  // The metric outlives the outcome; only the target the outcome set is cleared.
-  if (entity.metricId) {
-    const metric = (productLine.metrics ?? []).find((m) => m.id === entity.metricId);
-    if (metric) {
-      metric.numericTarget = undefined;
-      metric.endDate = undefined;
-      metric.legacyTargetValue = undefined;
-      metric.legacyTimeframe = undefined;
-    }
-  }
-
   // Unlink from parent (or root)
   if (entity.parentId) {
     const parent = productLine.entities[entity.parentId];
@@ -359,6 +347,9 @@ export function deleteEntity(store: Store, entityId: string): void {
   }
 
   delete productLine.entities[entityId];
+
+  // The metric outlives the outcome; only the target the outcome set is cleared.
+  if (entity.metricId) releaseMetricTarget(productLine, entity.metricId);
 }
 
 /** Allowed-field patch — silently drops keys not in the safe list. */
@@ -375,17 +366,36 @@ const SAFE_ENTITY_FIELDS: ReadonlyArray<keyof Entity> = [
   "backbone",
 ];
 
+/** Says what is wrong with values the page can't show, or null when they are fine. */
+export function invalidEntityFields(fields: { title?: unknown; status?: unknown; iceScore?: unknown }): string | null {
+  const { title, status, iceScore } = fields;
+  if (title !== undefined && (typeof title !== "string" || !title.trim())) return "title must be a non-empty string";
+  if (status !== undefined && !Object.hasOwn(ENTITY_STATUS_META, String(status))) {
+    return `status must be one of ${Object.keys(ENTITY_STATUS_META).join(", ")}`;
+  }
+  if (iceScore != null) {
+    const { i, c, e } = iceScore as Record<string, unknown>;
+    if (![i, c, e].every((n) => typeof n === "number" && n >= 1 && n <= 10)) return "iceScore needs i, c and e, each from 1 to 10";
+  }
+  return null;
+}
+
 export function patchEntity(entity: Entity, patch: Partial<Entity>): Entity {
   const entityRec = entity as unknown as Record<string, unknown>;
+  const statusBefore = entity.status;
   for (const key of SAFE_ENTITY_FIELDS) {
     if (key in patch && patch[key] !== undefined) {
       entityRec[key as string] = patch[key] as unknown;
     }
   }
+  // The main persona is never a secondary one too
+  if (entity.personaId) {
+    entity.secondaryPersonaIds = entity.secondaryPersonaIds?.filter((id) => id !== entity.personaId);
+  }
   // Track status transitions in history
-  if (patch.status && patch.status !== entity.status) {
+  if (patch.status && patch.status !== statusBefore) {
     entity.statusHistory = entity.statusHistory ?? [];
-    entity.statusHistory.push({ status: patch.status, date: new Date().toISOString().slice(0, 10) });
+    entity.statusHistory.push({ status: patch.status, date: todayIso() });
   }
   return entity;
 }
@@ -421,14 +431,16 @@ const SAFE_STORY_FIELDS = [
 export function patchStory(story: Story, patch: Partial<Story>): Story {
   const storyRec = story as unknown as Record<string, unknown>;
   const patchRec = patch as unknown as Record<string, unknown>;
+  const wasDone = Boolean(story.done);
   for (const key of SAFE_STORY_FIELDS) {
     if (key in patch && patchRec[key] !== undefined) {
       storyRec[key as string] = patchRec[key];
     }
   }
   // Replicate the done -> doneAt coupling: if the caller toggles `done`
-  // without supplying an explicit `doneAt`, derive it.
-  if (patch.done !== undefined && patch.doneAt === undefined) {
+  // without supplying an explicit `doneAt`, derive it. A story that was already
+  // done keeps the day it was finished.
+  if (patch.done !== undefined && patch.doneAt === undefined && (patch.done !== wasDone || !patch.done)) {
     story.doneAt = patch.done ? new Date().toISOString() : undefined;
   }
   return story;

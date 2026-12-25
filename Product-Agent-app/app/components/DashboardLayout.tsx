@@ -9,6 +9,7 @@ import { PersonaSlideOver } from "./PersonaSlideOver";
 import { StoryDetailSlideOver } from "./StoryDetailSlideOver";
 import { AccountMenu } from "./AccountMenu";
 import { useAppStore } from "@/app/lib/store";
+import { usePageScroll } from "@/app/lib/hooks/usePageScroll";
 import { Menu, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { initIfConsented } from "@/app/lib/analytics";
@@ -38,6 +39,7 @@ export function DashboardLayout() {
     (s) => Boolean(s.productLines[s.currentProductLineId] ?? Object.values(s.productLines)[0])
   );
   const isMobile = useIsMobile();
+  const { pageRef, onScroll } = usePageScroll();
   const openLinkedId = useAppStore((s) => (s.isHydrated && s.sharing[s.currentProductLineId] ? s.currentProductLineId : null));
   const checkForNewer = useAppStore((s) => s.checkForNewer);
 
@@ -59,7 +61,7 @@ export function DashboardLayout() {
     if (isMobile()) {
       setSidebarOpen(false);
     }
-  }, [currentEntityId, isMobile, setSidebarOpen]);
+  }, [currentEntityId, viewMode, isMobile, setSidebarOpen]);
 
   if (!isHydrated) {
     return (
@@ -104,6 +106,7 @@ export function DashboardLayout() {
         {!sidebarOpen && (
           <button
             onClick={toggleSidebar}
+            aria-label="Show sidebar"
             className="cursor-pointer md:hidden fixed top-3 left-3 z-50 p-2 rounded-lg bg-popover border border-border-default text-muted-foreground hover:text-foreground transition-colors"
           >
             <Menu size={18} />
@@ -136,6 +139,7 @@ export function DashboardLayout() {
           <div className="md:hidden flex justify-end p-2">
             <button
               onClick={() => setSidebarOpen(false)}
+              aria-label="Hide sidebar"
               className="cursor-pointer p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
             >
               <X size={16} />
@@ -145,10 +149,12 @@ export function DashboardLayout() {
         </div>
 
         {/* ── Main content ── */}
-        <main className={cn("flex-1 overflow-y-auto transition-[padding] duration-300", !sidebarOpen && "pl-10")}>
+        <main ref={pageRef} onScroll={onScroll} className={cn("flex-1 overflow-y-auto transition-[padding] duration-300", !sidebarOpen && "md:pl-10")}>
           {/* Desktop: toggle button (visible >= md) */}
           <button
             onClick={toggleSidebar}
+            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
             className={cn(
               "cursor-pointer hidden md:flex items-center justify-center",
               "absolute top-3 z-20 p-1.5 rounded-lg",

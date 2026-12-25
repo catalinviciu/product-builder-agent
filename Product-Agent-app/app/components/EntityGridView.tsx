@@ -93,10 +93,12 @@ export function EntityGridView({
       onReorder(arrayMove(currentIds, oldIdx, newIdx));
     }
 
-    // Cross-column: also change status
-    if (activeEntity.status !== overEntity.status) {
-      onStatusChange(draggedId, overEntity.status);
-    }
+    // Cross-column: also change status. An archived or dropped card sits in the Done column,
+    // and a drop there means Done: dropping an item has its own question about what is below it.
+    const isPutAway = (status: EntityStatus) => status === "archived" || status === "dropped";
+    if (isPutAway(activeEntity.status) && isPutAway(overEntity.status)) return;
+    const target = isPutAway(overEntity.status) ? "done" : overEntity.status;
+    if (activeEntity.status !== target) onStatusChange(draggedId, target);
   }
 
   const activeChild = activeId ? items.find(c => c.id === activeId) : null;
@@ -113,7 +115,7 @@ export function EntityGridView({
               {headerLabel}
             </span>
             {headerDescription && (
-              <span className="text-[11px] text-muted-foreground/50 italic hidden sm:inline">
+              <span className="text-[11px] text-muted-foreground italic hidden sm:inline">
                 {headerDescription}
               </span>
             )}
@@ -124,7 +126,7 @@ export function EntityGridView({
                 onClick={() => handleSetViewMode("grid")}
                 className={cn(
                   "cursor-pointer p-1.5 rounded-md transition-colors",
-                  viewMode === "grid" ? "bg-surface-3 text-foreground" : "text-muted-foreground/40 hover:text-foreground hover:bg-surface-hover"
+                  viewMode === "grid" ? "bg-surface-3 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-surface-hover"
                 )}
                 title="Grid view"
               >
@@ -134,7 +136,7 @@ export function EntityGridView({
                 onClick={() => handleSetViewMode("kanban")}
                 className={cn(
                   "cursor-pointer p-1.5 rounded-md transition-colors",
-                  viewMode === "kanban" ? "bg-surface-3 text-foreground" : "text-muted-foreground/40 hover:text-foreground hover:bg-surface-hover"
+                  viewMode === "kanban" ? "bg-surface-3 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-surface-hover"
                 )}
                 title="Kanban view"
               >
@@ -190,7 +192,7 @@ export function EntityGridView({
                 ? doneItems
                 : items.filter((c) => col.statuses.includes(c.status));
 
-              const totalCount = col.key === "done" ? doneItems.length + archivedOrDroppedItems.length : colChildren.length;
+              const totalCount = colChildren.length;
 
               return (
                 <KanbanColumn
@@ -200,9 +202,10 @@ export function EntityGridView({
                   dotColor={col.dotColor}
                   accentBorder={col.accentBorder}
                   count={totalCount}
+                  itemIds={colChildren.map((c) => c.id)}
                 >
                   {colChildren.length === 0 && (col.key !== "done" || archivedOrDroppedItems.length === 0) && (
-                    <p className="text-xs text-muted-foreground/50 italic px-1 py-3 text-center">No items</p>
+                    <p className="text-xs text-muted-foreground italic px-1 py-3 text-center">No items</p>
                   )}
                   <SortableContext items={colChildren.map(c => c.id)} strategy={verticalListSortingStrategy}>
                   {colChildren.map((child) => {
@@ -241,10 +244,10 @@ export function EntityGridView({
                     <>
                       <button
                         onClick={() => setShowArchived(!showArchived)}
-                        className="cursor-pointer text-[11px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors flex items-center gap-1.5 px-1 py-1"
+                        className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5 px-1 py-1"
                       >
                         <ChevronDown size={12} className={cn("transition-transform", showArchived && "rotate-180")} />
-                        {showArchived ? "Hide" : "Show"} {archivedOrDroppedItems.length} archived/dropped
+                        {showArchived ? "Hide" : "Show"} {archivedOrDroppedItems.length} archived or dropped
                       </button>
                       {showArchived && archivedOrDroppedItems.map((child) => {
                         const cardProps = getCardProps(child);

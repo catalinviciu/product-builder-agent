@@ -105,7 +105,7 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
   return (
     <div className="px-2 mb-3">
       <div className="rounded-lg border border-border-strong p-3 flex flex-col gap-2 bg-surface-1">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
           New Product Line
         </span>
         <input
@@ -131,17 +131,19 @@ export function NewProductLineForm({ onClose }: { onClose: () => void }) {
           ref={linkInput}
           value={repoUrl}
           onChange={(e) => { setRepoUrl(e.target.value); setWarning(null); setError(null); }}
-          placeholder="GitLab or GitHub repo link (optional)"
+          placeholder="Repo link to share it (optional)"
           aria-label="Repo link"
-          aria-describedby="new-product-line-repo-help"
+          aria-describedby={repoUrl.trim() ? "new-product-line-repo-help" : undefined}
           aria-invalid={!!error}
           className={cn(FORM_INPUT_CLASS, error && "border-destructive focus:border-destructive")}
           disabled={!!busy}
           onKeyDown={onKeyDown}
         />
-        <p id="new-product-line-repo-help" className="text-[11px] text-muted-foreground">
-          Everyone who can open the repo can read this product line.
-        </p>
+        {repoUrl.trim() && (
+          <p id="new-product-line-repo-help" className="text-[11px] text-muted-foreground">
+            Everyone who can open the repo can read this product line.
+          </p>
+        )}
         {error && <FormError>{error}</FormError>}
         {warning && (
           <PublicRepoBox
