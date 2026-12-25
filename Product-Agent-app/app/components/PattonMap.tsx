@@ -72,6 +72,9 @@ interface PattonMapProps {
   fullScreen?: boolean;
 }
 
+/** The slice names stay in place while the map scrolls sideways. The surface colors are see-through, so they get a solid layer below. */
+const SLICE_COLUMN_CLASS = "md:sticky md:left-0 md:z-[2] bg-background bg-[image:linear-gradient(var(--tint),var(--tint))]";
+
 export function PattonMap({ entityId, stories, backbone: savedBackbone, activePersona, fullScreen = false }: PattonMapProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const openStoryDetail = useAppStore((s) => s.openStoryDetail);
@@ -158,15 +161,15 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
       />
       <div ref={scrollRef} className={cn("pb-1", fullScreen ? "min-h-0 overflow-auto overscroll-contain" : "overflow-x-auto")}>
         <div
-          className="grid"
+          className="grid [--slice-col:118px] md:[--slice-col:168px]"
           style={{
-            gridTemplateColumns: `168px repeat(${columns.length}, minmax(180px, 1fr)) 88px`,
-            minWidth: `${168 + columns.length * 180 + 88}px`,
+            gridTemplateColumns: `var(--slice-col) repeat(${columns.length}, minmax(180px, 1fr)) 88px`,
+            minWidth: `calc(var(--slice-col) + ${columns.length * 180 + 88}px)`,
           }}
         >
           {/* Row 1: corner + activity backbone */}
           <div
-            className="bg-surface-3 border-b border-r border-border-default"
+            className={cn(SLICE_COLUMN_CLASS, "[--tint:var(--surface-3)] border-b border-r border-border-default")}
             aria-hidden
           />
           {backbone.map((activity, i) => {
@@ -242,7 +245,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
 
           {/* Row 2: corner + step headers */}
           <div
-            className="bg-surface-3 border-b border-r border-border-default"
+            className={cn(SLICE_COLUMN_CLASS, "[--tint:var(--surface-3)] border-b border-r border-border-default")}
             aria-hidden
           />
           {backbone.map((activity) =>
@@ -279,7 +282,8 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
               <div key={`row-${rowKey}`} className="contents">
                 <div
                   className={cn(
-                    "bg-surface-2 border-r border-border-default px-3 py-3.5 flex flex-col gap-1 items-start",
+                    SLICE_COLUMN_CLASS,
+                    "[--tint:var(--surface-2)] border-r border-border-default px-2 md:px-3 py-3.5 flex flex-col gap-1 items-start",
                     !isLastRow && "border-b border-border-subtle",
                   )}
                 >
@@ -294,7 +298,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                       type="button"
                       onClick={() => handlePlanImplement(iter, unfinished)}
                       title="Copies a prompt for your coding agent"
-                      className="mt-1.5 w-full inline-flex items-center justify-center gap-1.5 px-2 py-1 rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
+                      className="mt-1.5 w-full inline-flex items-center justify-center gap-1 md:gap-1.5 px-1 md:px-2 py-1 whitespace-nowrap rounded-md border border-border-subtle bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-[10px] font-medium text-foreground transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
                     >
                       <Copy size={11} className="shrink-0" /> Plan & Implement
                     </button>
