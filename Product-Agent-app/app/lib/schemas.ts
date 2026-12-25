@@ -102,13 +102,13 @@ export interface StatusHistoryEntry {
 }
 export type ProductLineStatus = "active" | "closed" | "archived";
 
-export const ENTITY_STATUS_META: Record<EntityStatus, { label: string; color: string; dotColor: string }> = {
-  draft:    { label: "Draft",    color: "text-zinc-600 dark:text-zinc-400 bg-zinc-400/10 border-zinc-400/25",         dotColor: "bg-zinc-500 dark:bg-zinc-400" },
-  explore:  { label: "Explore",  color: "text-blue-600 dark:text-blue-400 bg-blue-400/10 border-blue-400/25",         dotColor: "bg-blue-500 dark:bg-blue-400" },
-  commit:   { label: "Commit",   color: "text-emerald-600 dark:text-emerald-400 bg-emerald-400/10 border-emerald-400/25", dotColor: "bg-emerald-500 dark:bg-emerald-400" },
-  done:     { label: "Done",     color: "text-violet-600 dark:text-violet-400 bg-violet-400/10 border-violet-400/25",   dotColor: "bg-violet-500 dark:bg-violet-400" },
-  archived: { label: "Archived", color: "text-zinc-500 bg-zinc-500/10 border-zinc-500/25",         dotColor: "bg-zinc-600" },
-  dropped:  { label: "Dropped",  color: "text-rose-600 dark:text-rose-400 bg-rose-400/10 border-rose-400/25",         dotColor: "bg-rose-500 dark:bg-rose-400" },
+export const ENTITY_STATUS_META: Record<EntityStatus, { label: string; meaning: string; color: string; dotColor: string }> = {
+  draft:    { label: "Draft",    meaning: "Still being written", color: "text-zinc-600 dark:text-zinc-400 bg-zinc-400/10 border-zinc-400/25",         dotColor: "bg-zinc-500 dark:bg-zinc-400" },
+  explore:  { label: "Explore",  meaning: "Looking into it", color: "text-blue-600 dark:text-blue-400 bg-blue-400/10 border-blue-400/25",         dotColor: "bg-blue-500 dark:bg-blue-400" },
+  commit:   { label: "Commit",   meaning: "We decided to do it", color: "text-emerald-600 dark:text-emerald-400 bg-emerald-400/10 border-emerald-400/25", dotColor: "bg-emerald-500 dark:bg-emerald-400" },
+  done:     { label: "Done",     meaning: "Finished, or live for users", color: "text-violet-600 dark:text-violet-400 bg-violet-400/10 border-violet-400/25",   dotColor: "bg-violet-500 dark:bg-violet-400" },
+  archived: { label: "Archived", meaning: "Kept, but no longer in use", color: "text-zinc-500 bg-zinc-500/10 border-zinc-500/25",         dotColor: "bg-zinc-600" },
+  dropped:  { label: "Dropped",  meaning: "We decided not to do it", color: "text-rose-600 dark:text-rose-400 bg-rose-400/10 border-rose-400/25",         dotColor: "bg-rose-500 dark:bg-rose-400" },
 };
 
 export const PRODUCT_LINE_STATUS_META: Record<ProductLineStatus, { label: string; color: string; dotColor: string }> = {

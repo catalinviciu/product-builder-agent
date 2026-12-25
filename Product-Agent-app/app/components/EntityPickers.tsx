@@ -26,6 +26,8 @@ export function StatusPicker({ status, onChange }: { status: EntityStatus; onCha
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        title={meta.meaning}
         className={cn(
           "cursor-pointer text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md border transition-all duration-150 group/status flex items-center gap-1.5",
           meta.color,
@@ -36,7 +38,7 @@ export function StatusPicker({ status, onChange }: { status: EntityStatus; onCha
         <ChevronDown size={10} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[120px]">
+        <div className="absolute left-0 max-md:-left-8 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden w-max">
           {ENTITY_STATUSES.map((s) => {
             const m = ENTITY_STATUS_META[s];
             return (
@@ -48,8 +50,9 @@ export function StatusPicker({ status, onChange }: { status: EntityStatus; onCha
                   status === s && "bg-surface-3"
                 )}
               >
-                <span className={cn("w-2 h-2 rounded-full", m.dotColor)} />
-                <span className={status === s ? "text-foreground font-medium" : "text-muted-foreground"}>{m.label}</span>
+                <span className={cn("w-2 h-2 rounded-full shrink-0", m.dotColor)} />
+                <span className={cn("w-16 shrink-0 text-foreground", status === s && "font-medium")}>{m.label}</span>
+                <span className="text-[11px] text-muted-foreground">{m.meaning}</span>
               </button>
             );
           })}

@@ -169,7 +169,7 @@ export function MetricSettingsForm({
         !compact && "w-full",
       )}
       onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onClose(); }}
     >
       {title && (
         <span className="text-[10px] uppercase tracking-wide font-semibold text-muted-foreground">
@@ -182,7 +182,6 @@ export function MetricSettingsForm({
         <input
           value={values.name}
           onChange={(e) => set("name", e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
           placeholder="What are you measuring?"
           autoFocus
           className={FIELD_INPUT_CLASS}
