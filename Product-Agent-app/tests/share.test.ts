@@ -191,3 +191,64 @@ test('a second tab takes a new link in and keeps its edit, but not after a pull,
     globalThis.fetch = realFetch;
   }
 });
+
+test('the page saves first, links, and starts the push. A push that fails leaves it linked, a link that fails doesn\'t', async () => {
+  const { useAppStore } = await import('../app/lib/store');
+  const state = () => useAppStore.getState();
+  const info: SharingInfo = { repoUrl: 'u', repoName: 'acme/shop', webUrl: 'u', host: 'other', revision: 5, isUnpulled: true };
+  const asked: string[] = [];
+  const replies: Record<string, object> = {
+    '/api/store': { ok: true, mtime: 0 },
+    '/api/sharing/share': { ok: false, error: 'Git said no' },
+    '/api/sharing/push': { ok: false, error: 'You can only read this repo' },
+  };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => { asked.push(String(input)); return Response.json(replies[String(input)]); };
+  const isIdle = async () => { while (state().repoBusy.shop) await new Promise((next) => setTimeout(next, 10)); };
+  try {
+    useAppStore.setState({ productLines: { shop: sample() }, sharing: {}, repoNotes: {}, isHydrated: true });
+    // An edit that isn't saved yet
+    useAppStore.setState({ productLines: { shop: { ...sample(), name: 'Edited' } } });
+    assert.equal(await state().shareProductLine('shop', 'u'), 'Git said no');
+    assert.deepEqual(asked, ['/api/store', '/api/sharing/share']);
+    assert.deepEqual([state().sharing, state().repoNotes], [{}, {}]);
+
+    asked.length = 0;
+    replies['/api/sharing/share'] = { ok: true, data: { sharing: info } };
+    assert.equal(await state().shareProductLine('shop', 'u'), null);
+    await isIdle();
+    assert.deepEqual(asked, ['/api/sharing/share', '/api/sharing/push']);
+    assert.deepEqual([state().sharing.shop, state().productLines.shop.name], [info, 'Edited']);
+    assert.deepEqual(state().repoNotes.shop, { tone: 'error', text: 'You can only read this repo' });
+
+    // The edit can't be saved, so what would be sent isn't what is on screen
+    asked.length = 0;
+    replies['/api/store'] = { ok: false, error: 'Disk full' };
+    useAppStore.setState({ sharing: {}, productLines: { shop: { ...sample(), name: 'Again' } } });
+    assert.match((await state().shareProductLine('shop', 'u'))!, /couldn't be saved, so nothing was linked/);
+    assert.deepEqual([asked, state().sharing], [['/api/store'], {}]);
+  } finally {
+    useAppStore.setState({ isHydrated: false });
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('the page lets go of the link when someone else\'s version is approved, and says so', async () => {
+  const { useAppStore } = await import('../app/lib/store');
+  const state = () => useAppStore.getState();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => Response.json(
+    input === '/api/sharing/pull' ? { ok: true, data: { outcome: 'unlinked', repoName: 'acme/shop' } } : { ok: true, mtime: 0 },
+  );
+  try {
+    const mine = sample();
+    useAppStore.setState({ productLines: { shop: mine }, sharing: { shop: { revision: 5 } as SharingInfo }, repoNotes: {} });
+    await state().pullProductLine('shop');
+    assert.deepEqual(state().sharing, {});
+    assert.deepEqual(state().productLines.shop, mine);
+    assert.equal(state().repoNotes.shop.text,
+      "Someone else's version of Shop is approved in acme/shop. Your product line wasn't changed, and it isn't linked to that repo anymore.");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
