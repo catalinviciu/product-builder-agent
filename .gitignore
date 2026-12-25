@@ -35,3 +35,6 @@ ProductSkills/*/scripts/node_modules/
 
 # Private Claude guidance (root CLAUDE.md is already covered by /*)
 /Product-Agent-app/CLAUDE.md
+
+# Python
+__pycache__/
