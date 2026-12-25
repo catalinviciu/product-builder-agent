@@ -563,7 +563,7 @@ export function ProductLineSettingsView() {
                 <div className="flex gap-2">
                   <button
                     onClick={handleSave}
-                    disabled={inputValue.trim().length > 0 && !validateCodebasePath(inputValue).ok}
+                    disabled={!savedPath && !inputValue.trim() || inputValue.trim().length > 0 && !validateCodebasePath(inputValue).ok}
                     className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active active:bg-surface-active focus:outline-2 focus:outline-border-focus text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Save
