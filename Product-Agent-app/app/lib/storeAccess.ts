@@ -11,7 +11,7 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
-import { createMetric } from "@/app/lib/metrics";
+import { createMetric, releaseMetricTarget } from "@/app/lib/metrics";
 import { resolveBackbone } from "@/app/lib/story-backbone";
 import {
   CHILD_LEVEL,
@@ -339,17 +339,6 @@ export function deleteEntity(store: Store, entityId: string): void {
     );
   }
 
-  // The metric outlives the outcome; only the target the outcome set is cleared.
-  if (entity.metricId) {
-    const metric = (productLine.metrics ?? []).find((m) => m.id === entity.metricId);
-    if (metric) {
-      metric.numericTarget = undefined;
-      metric.endDate = undefined;
-      metric.legacyTargetValue = undefined;
-      metric.legacyTimeframe = undefined;
-    }
-  }
-
   // Unlink from parent (or root)
   if (entity.parentId) {
     const parent = productLine.entities[entity.parentId];
@@ -359,6 +348,9 @@ export function deleteEntity(store: Store, entityId: string): void {
   }
 
   delete productLine.entities[entityId];
+
+  // The metric outlives the outcome; only the target the outcome set is cleared.
+  if (entity.metricId) releaseMetricTarget(productLine, entity.metricId);
 }
 
 /** Allowed-field patch — silently drops keys not in the safe list. */
@@ -377,13 +369,14 @@ const SAFE_ENTITY_FIELDS: ReadonlyArray<keyof Entity> = [
 
 export function patchEntity(entity: Entity, patch: Partial<Entity>): Entity {
   const entityRec = entity as unknown as Record<string, unknown>;
+  const statusBefore = entity.status;
   for (const key of SAFE_ENTITY_FIELDS) {
     if (key in patch && patch[key] !== undefined) {
       entityRec[key as string] = patch[key] as unknown;
     }
   }
   // Track status transitions in history
-  if (patch.status && patch.status !== entity.status) {
+  if (patch.status && patch.status !== statusBefore) {
     entity.statusHistory = entity.statusHistory ?? [];
     entity.statusHistory.push({ status: patch.status, date: new Date().toISOString().slice(0, 10) });
   }

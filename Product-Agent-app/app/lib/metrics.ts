@@ -12,6 +12,7 @@ import { getPeriodDate, formatMetricValue, CLOSED_OUTCOME_STATUSES, CURRENT_SCHE
 import type {
   Entity,
   EntityLevel,
+  EntityStatus,
   Metric,
   MetricDataPoint,
   MetricFrequency,
@@ -153,6 +154,25 @@ function closedAt(entity: Entity): string {
 /** The outcome that owns this metric's node in the discovery tree. */
 export function outcomeForMetric(pl: ProductLine, metricId: string): Entity | undefined {
   return activeOutcomeForMetric(pl, metricId) ?? pastOutcomesForMetric(pl, metricId)[0];
+}
+
+/** The outcome already being worked on this entity's metric, when a finished entity is about to get an open status. */
+export function reopenBlockedBy(pl: ProductLine, entity: Entity, status: EntityStatus): Entity | undefined {
+  if (!entity.metricId || !CLOSED_OUTCOME_STATUSES.has(entity.status) || CLOSED_OUTCOME_STATUSES.has(status)) return undefined;
+  return activeOutcomeForMetric(pl, entity.metricId);
+}
+
+/**
+ * Clears the target after an outcome let go of its metric. The target belongs to
+ * the outcome being worked on, so it stays while there still is one.
+ */
+export function releaseMetricTarget(pl: ProductLine, metricId: string): void {
+  const metric = getMetric(pl, metricId);
+  if (!metric || activeOutcomeForMetric(pl, metricId)) return;
+  metric.numericTarget = undefined;
+  metric.endDate = undefined;
+  metric.legacyTargetValue = undefined;
+  metric.legacyTimeframe = undefined;
 }
 
 /** metricId -> the outcome currently being worked on it. */
@@ -313,6 +333,9 @@ export function syncOutcomeParentage(pl: ProductLine, metricId: string): void {
     // Every outcome on this metric travels with it, finished ones included, so
     // a metric move never strands past work somewhere unrelated.
     for (const outcome of outcomesForMetric(pl, id)) {
+      // An outcome without a metric can't be found from the metrics, so what is under it stays there.
+      const current = outcome.parentId ? pl.entities[outcome.parentId] : undefined;
+      if (!parentId && current && !current.metricId) continue;
       placeOutcome(pl, outcome, parentId);
     }
   }

@@ -11,6 +11,8 @@ import {
   nearestOutcomeAncestor,
   canParentMetric,
   syncOutcomeParentage,
+  releaseMetricTarget,
+  reopenBlockedBy,
   placeOutcome,
   upsertDataPoint,
   createMetric,
@@ -663,13 +665,6 @@ function startPull(id: string, isBack: boolean): Promise<void> {
 }
 
 /** Strips the fields an outcome contributed, leaving a plain tracked metric. */
-function clearMetricTarget(metric: Metric): void {
-  metric.numericTarget = undefined;
-  metric.endDate = undefined;
-  metric.legacyTargetValue = undefined;
-  metric.legacyTimeframe = undefined;
-}
-
 /** A new Business or Product Outcome arrives with a metric of its own. */
 function seedOutcomeMetric(pl: ProductLine, entity: Entity, parentMetricId: string | undefined): void {
   if (entity.level !== "business_outcome" && entity.level !== "product_outcome") return;
@@ -1210,15 +1205,11 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
         if (e) e.children.forEach(collectIds);
       };
       collectIds(id);
+      const metricIds = toDelete.flatMap((did) => pl.entities[did]?.metricId ?? []);
+      toDelete.forEach((did) => delete pl.entities[did]);
       // Metrics outlive their outcomes. Clear the target the outcome set, keep
       // the name, the history and the children.
-      for (const did of toDelete) {
-        const metricId = pl.entities[did]?.metricId;
-        if (!metricId) continue;
-        const metric = pl.metrics?.find((m) => m.id === metricId);
-        if (metric) clearMetricTarget(metric);
-      }
-      toDelete.forEach((did) => delete pl.entities[did]);
+      metricIds.forEach((metricId) => releaseMetricTarget(pl, metricId));
 
       // Remove from parent's children
       if (entity.parentId && pl.entities[entity.parentId]) {
@@ -1256,6 +1247,11 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     const pl = prev.productLines[prev.currentProductLineId];
     const entity = pl?.entities[id];
     if (!entity || entity.status === status) return;
+    const working = reopenBlockedBy(pl, entity, status);
+    if (working) {
+      showToast({ message: `"${working.title}" is already being worked on for this metric. Finish or drop it first.` });
+      return;
+    }
 
     set((draft) => {
       const draftPl = draft.productLines[draft.currentProductLineId];
@@ -1409,9 +1405,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!pl) return;
       const entity = pl.entities[entityId];
       if (!entity?.metricId) return;
-      const metric = getMetric(pl, entity.metricId);
-      if (metric) clearMetricTarget(metric);
+      const { metricId } = entity;
       entity.metricId = undefined;
+      releaseMetricTarget(pl, metricId);
     }),
 
   createOutcomeForMetric: (metricId, title) => {
