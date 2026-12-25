@@ -37,6 +37,18 @@ export function deriveIterationRows(stories: Story[]): IterationRow[] {
   return [...(ws ? [ws] : []), ...enhMap.values(), ...(ga ? [ga] : [])];
 }
 
+const ITERATION_KIND_NAME: Record<StoryIterationKind, string> = {
+  ws: "Walking skeleton",
+  enh: "Enhancement",
+  ga: "General availability",
+};
+
+/** What kind of slice this is, or null when its own label already says so. */
+export function iterationKindName({ kind, label }: IterationRow): string | null {
+  const name = ITERATION_KIND_NAME[kind];
+  return label.trim().toLowerCase() === name.toLowerCase() ? null : name;
+}
+
 /** Returns the first persona name that is non-empty and not "System". */
 export function resolvePrimaryPersona(stories: Story[]): string | null {
   for (const s of stories) {

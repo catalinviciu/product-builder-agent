@@ -79,7 +79,7 @@ export function PattonMapCard({ story, onClick }: PattonMapCardProps) {
               story.acceptanceCriteria ? "bg-emerald-500" : "bg-border-default"
             )}
           />
-          <span>{story.acceptanceCriteria ? "AC defined" : "No AC yet"}</span>
+          <span>{story.acceptanceCriteria ? "Criteria ready" : "Needs criteria"}</span>
         </div>
       )}
     </div>

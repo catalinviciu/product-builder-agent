@@ -19,6 +19,7 @@ import {
   filterStoriesForPersona,
   getStoriesAt,
   isSystemTask,
+  iterationKindName,
   resolvePrimaryPersona,
   type IterationRow,
 } from "@/app/lib/story-map-utils";
@@ -272,7 +273,8 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
             const iterStoriesFull = visibleStories
               .filter((s) => s.iteration.kind === iter.kind && s.iteration.label === iter.label);
             const unfinished = iterStoriesFull.filter((s) => !s.done);
-            const kindBadge = iter.kind === "enh" ? "EN" : iter.kind.toUpperCase();
+            const doneCount = iterStoriesFull.length - unfinished.length;
+            const kindName = iterationKindName(iter);
             return (
               <div key={`row-${rowKey}`} className="contents">
                 <div
@@ -281,14 +283,11 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                     !isLastRow && "border-b border-border-subtle",
                   )}
                 >
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                    {kindBadge}
-                  </span>
-                  <span className="text-[12px] font-semibold text-foreground leading-tight">
-                    {iter.label}
-                    <span className="ml-1.5 font-normal text-muted-foreground">
-                      · {iterStoriesFull.length} {iterStoriesFull.length === 1 ? "story" : "stories"}
-                    </span>
+                  {kindName && <span className="text-[10px] text-muted-foreground leading-tight">{kindName}</span>}
+                  <span className="text-[12px] font-semibold text-foreground leading-tight">{iter.label}</span>
+                  <span className="text-[11px] text-muted-foreground leading-tight">
+                    {iterStoriesFull.length} {iterStoriesFull.length === 1 ? "story" : "stories"}
+                    {doneCount > 0 && `, ${doneCount} done`}
                   </span>
                   {unfinished.length > 0 && (
                     <button

@@ -33,7 +33,9 @@ export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onTogg
   const subtitle = stories.length === 0
     ? "Only steps so far. Slice the user journey, or add a story to a step."
     : hasAnyMissingAc
-    ? "No acceptance criteria yet. Add AC before you plan & implement."
+    ? stories.some((s) => s.acceptanceCriteria)
+      ? `${slicedStoriesWithoutAcCount} of ${stories.length} still ${slicedStoriesWithoutAcCount === 1 ? "needs" : "need"} acceptance criteria.`
+      : "No acceptance criteria yet. Add them before you plan & implement."
     : "Pick a scope to plan & implement: whole map, an iteration row, or a single story.";
 
   async function handleCopy() {

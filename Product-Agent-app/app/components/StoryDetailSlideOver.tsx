@@ -18,6 +18,7 @@ import {
   filterStoriesForPersona,
   orderStoriesForTraversal,
   resolvePrimaryPersona,
+  iterationKindName,
 } from "@/app/lib/story-map-utils";
 import { resolveBackbone } from "@/app/lib/story-backbone";
 
@@ -117,11 +118,6 @@ function AcceptanceCriteria({ content }: { content: string }) {
   );
 }
 
-// ── Iteration kind badge ───────────────────────────────────────────────────
-function iterationKindBadge(kind: "ws" | "enh" | "ga"): string {
-  return kind === "enh" ? "EN" : kind.toUpperCase();
-}
-
 function formatDoneAt(iso: string): string {
   try {
     return new Date(iso).toLocaleDateString();
@@ -185,7 +181,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       solution_id: solutionId,
       story_id: story.id,
     });
-    showToast({ message: "Write AC prompt copied — paste into your agentic tool", tone: "success" });
+    showToast({ message: "Prompt copied — paste into your agentic tool", tone: "success" });
   }
 
   async function handleCopy() {
@@ -485,9 +481,11 @@ export function StoryDetailSlideOver() {
 
               {/* Pills row */}
               <div className="flex gap-1.5 items-center mt-0.5 flex-wrap">
-                <span className="text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-surface-2 border border-border-subtle text-muted-foreground">
-                  {iterationKindBadge(story.iteration.kind)}
-                </span>
+                {iterationKindName(story.iteration) && (
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-surface-2 border border-border-subtle text-muted-foreground">
+                    {iterationKindName(story.iteration)}
+                  </span>
+                )}
                 <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-surface-2 border border-border-subtle text-foreground">
                   {story.iteration.label}
                 </span>
