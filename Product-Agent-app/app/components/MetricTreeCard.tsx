@@ -265,7 +265,7 @@ export function MetricTreeCard({
             onClick={(e) => { e.stopPropagation(); setReparentOpen((v) => !v); }}
             title="Move under another metric"
             className={cn(
-              "p-1 rounded-md transition-all opacity-0 group-hover:opacity-100",
+              "p-1 rounded-md transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
               reparentOpen ? "opacity-100 bg-surface-active" : "hover:bg-surface-hover",
             )}
           >
@@ -276,7 +276,7 @@ export function MetricTreeCard({
               <button
                 onClick={(e) => e.stopPropagation()}
                 title="Metric actions"
-                className="p-1 rounded-md transition-all opacity-0 group-hover:opacity-100 hover:bg-surface-hover data-[state=open]:opacity-100"
+                className="p-1 rounded-md transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 hover:bg-surface-hover data-[state=open]:opacity-100"
               >
                 <MoreVertical className={cn("w-3 h-3", levelMeta?.accentColor ?? "text-muted-foreground")} />
               </button>

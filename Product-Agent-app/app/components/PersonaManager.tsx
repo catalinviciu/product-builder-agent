@@ -84,7 +84,7 @@ export function PersonaManager() {
                   onClick={() => openPersonaPanel(persona.id)}
                   aria-label={`Edit ${persona.name}`}
                   title="Edit persona"
-                  className="cursor-pointer p-1 rounded text-muted-foreground hover:text-foreground opacity-0 group-hover/persona:opacity-100 focus-visible:opacity-100 transition-opacity"
+                  className="cursor-pointer p-1 rounded text-muted-foreground hover:text-foreground opacity-0 group-hover/persona:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                 >
                   <Pencil size={11} />
                 </button>
@@ -92,7 +92,7 @@ export function PersonaManager() {
                   onClick={() => setConfirmDeleteId(persona.id)}
                   aria-label={`Delete ${persona.name}`}
                   title="Delete persona"
-                  className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/persona:opacity-100 focus-visible:opacity-100 transition-opacity"
+                  className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive opacity-0 group-hover/persona:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity"
                 >
                   <Trash2 size={11} />
                 </button>

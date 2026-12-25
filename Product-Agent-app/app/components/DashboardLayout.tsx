@@ -104,6 +104,7 @@ export function DashboardLayout() {
         {!sidebarOpen && (
           <button
             onClick={toggleSidebar}
+            aria-label="Show sidebar"
             className="cursor-pointer md:hidden fixed top-3 left-3 z-50 p-2 rounded-lg bg-popover border border-border-default text-muted-foreground hover:text-foreground transition-colors"
           >
             <Menu size={18} />
@@ -136,6 +137,7 @@ export function DashboardLayout() {
           <div className="md:hidden flex justify-end p-2">
             <button
               onClick={() => setSidebarOpen(false)}
+              aria-label="Hide sidebar"
               className="cursor-pointer p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
             >
               <X size={16} />
@@ -149,6 +151,8 @@ export function DashboardLayout() {
           {/* Desktop: toggle button (visible >= md) */}
           <button
             onClick={toggleSidebar}
+            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
             className={cn(
               "cursor-pointer hidden md:flex items-center justify-center",
               "absolute top-3 z-20 p-1.5 rounded-lg",

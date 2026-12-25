@@ -27,7 +27,7 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
 
   return (
     <TooltipProvider delayDuration={300}>
-    <div className={cn("absolute top-1 right-1 transition-opacity flex items-center gap-1 z-10", copied ? "opacity-100" : "opacity-0 group-hover/block:opacity-100")}>
+    <div className={cn("absolute top-1 right-1 transition-opacity flex items-center gap-1 z-10", copied ? "opacity-100" : "opacity-0 group-hover/block:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100")}>
       {copied && (
         <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 whitespace-nowrap bg-surface-1 border border-emerald-500/30 rounded-md px-2 py-0.5">
           Copied! Paste in Claude Code
@@ -36,16 +36,16 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
       {onCopyAnchor && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <button onClick={handleCopy} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={handleCopy} aria-label="Copy a reference to this block" className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-foreground transition-colors">
               {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
             </button>
           </TooltipTrigger>
-          <TooltipContent side="bottom">{copied ? "Copied!" : "Copy block anchor"}</TooltipContent>
+          <TooltipContent side="bottom">{copied ? "Copied!" : "Copy a reference to this block"}</TooltipContent>
         </Tooltip>
       )}
       <Tooltip>
         <TooltipTrigger asChild>
-          <button onClick={onEdit} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-foreground transition-colors">
+          <button onClick={onEdit} aria-label="Edit block" className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-foreground transition-colors">
             <Pencil size={12} />
           </button>
         </TooltipTrigger>
@@ -62,7 +62,7 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
             </button>
           </div>
         ) : (
-          <button onClick={() => setConfirmDelete(true)} className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-destructive transition-colors">
+          <button onClick={() => setConfirmDelete(true)} aria-label="Delete block" title="Delete block" className="cursor-pointer p-1.5 rounded-md bg-surface-hover hover:bg-surface-3 text-muted-foreground hover:text-destructive transition-colors">
             <Trash2 size={12} />
           </button>
         )
@@ -148,7 +148,7 @@ export function PillsBlockEditor({ block, onSave, onCancel }: { block: PillsBloc
             className="bg-surface-hover border border-border-strong rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none w-28" />
           <input value={item.value} onChange={(e) => updateItem(i, "value", e.target.value)} placeholder="Value"
             className="bg-surface-hover border border-border-strong rounded-lg px-2 py-1.5 text-xs text-foreground focus:outline-none flex-1" />
-          <button onClick={() => setItems(items.filter((_, j) => j !== i))} className="cursor-pointer p-1 text-muted-foreground hover:text-destructive"><X size={14} /></button>
+          <button onClick={() => setItems(items.filter((_, j) => j !== i))} aria-label="Remove this row" title="Remove this row" className="cursor-pointer p-1 text-muted-foreground hover:text-destructive"><X size={14} /></button>
         </div>
       ))}
       <button onClick={() => setItems([...items, { label: "", value: "" }])} className="cursor-pointer text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Plus size={12} /> Add item</button>

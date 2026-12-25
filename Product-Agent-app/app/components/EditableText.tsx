@@ -41,7 +41,7 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
         className="cursor-pointer text-left group inline-flex items-start gap-1.5 hover:bg-surface-hover rounded-md px-1 -mx-1 transition-colors"
       >
         {display}
-        <Pencil size={12} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-1" />
+        <Pencil size={12} className="text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity shrink-0 mt-1" />
       </button>
     );
   }
