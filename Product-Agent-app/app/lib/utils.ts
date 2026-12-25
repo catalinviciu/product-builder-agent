@@ -65,6 +65,18 @@ export function getRootEntities(store: EntityStore, tree: DiscoveryTree): Entity
     .filter((e): e is Entity => e !== undefined);
 }
 
+/** Takes the markdown marks off, for places that show plain text. */
+function plainText(text: string): string {
+  return text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^\s*(#{1,6}|[-*]|\d+\.)\s+/gm, "").replace(/(\*\*|__|`)/g, "").replace(/(^|\W)\*([^*\n]+)\*(?=\W|$)/g, "$1$2");
+}
+
+/** What a folded section says next to its title: its first line of text, or that it is still empty. */
+export function getSectionPreview(content: string): string {
+  if (!content.trim() || starterHint(content)) return "Not filled in yet";
+  const line = content.slice(0, 400).split("\n").find((l) => /\p{L}/u.test(l) && !l.startsWith("```"));
+  return line ? plainText(line).trim() : "";
+}
+
 export function getEntityPreview(entity: Entity, maxLength = 120): string {
   let text = entity.description || "";
   if (!text) {
@@ -74,8 +86,7 @@ export function getEntityPreview(entity: Entity, maxLength = 120): string {
     }
   }
   if (!text || starterHint(text)) return "No description yet";
-  // Cards show plain text, so the markdown marks come off
-  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^\s*(#{1,6}|[-*]|\d+\.)\s+/gm, "").replace(/(\*\*|__|`)/g, "").replace(/(^|\W)\*([^*\n]+)\*(?=\W|$)/g, "$1$2");
+  text = plainText(text);
   if (text.length > maxLength) return text.slice(0, maxLength) + "\u2026";
   return text;
 }

@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useClickOutside } from "@/app/lib/hooks/useClickOutside";
 import { Pencil, Trash2, Plus, X, Check, Copy, Quote } from "lucide-react";
-import { cn, buildBlockAnchor } from "@/app/lib/utils";
+import { cn, buildBlockAnchor, getSectionPreview } from "@/app/lib/utils";
 import type { Entity, Block, AccordionBlock, PillsBlock, QuoteBlock } from "@/app/lib/schemas";
 import { starterHint } from "@/app/lib/schemas";
 import { useAppStore } from "@/app/lib/store";
@@ -218,7 +218,7 @@ export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAncho
     <div className="relative group/block">
       <BlockToolbar onEdit={() => setEditing(true)} onDelete={handleDelete} onCopyAnchor={onCopyAnchor} canDelete={canDeleteBlock} />
       {block.type === "accordion" && (
-        <AccordionSection label={block.label} defaultOpen={block.defaultOpen}>
+        <AccordionSection label={block.label} preview={getSectionPreview(block.content)} defaultOpen={block.defaultOpen}>
           <MarkdownBlock content={block.content} />
         </AccordionSection>
       )}

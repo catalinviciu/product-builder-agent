@@ -4,8 +4,11 @@ import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 
-export function AccordionSection({ label, children, defaultOpen = false, onToggle }: {
-  label: string; children: React.ReactNode; defaultOpen?: boolean;
+export function AccordionSection({ label, preview, children, defaultOpen = false, onToggle }: {
+  label: string;
+  /** Plain text shown next to the label while the section is folded. */
+  preview?: string;
+  children: React.ReactNode; defaultOpen?: boolean;
   onToggle?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -16,6 +19,7 @@ export function AccordionSection({ label, children, defaultOpen = false, onToggl
       open && "border-l-2 border-l-border-strong"
     )}>
       <button
+        aria-expanded={open}
         onClick={() => {
           const next = !open;
           setOpen(next);
@@ -30,9 +34,12 @@ export function AccordionSection({ label, children, defaultOpen = false, onToggl
             open && "rotate-90"
           )}
         />
-        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <span className="text-left text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
           {label}
         </span>
+        {preview && !open && (
+          <span className="max-md:hidden ml-2 mr-20 min-w-0 flex-1 truncate text-left text-xs text-muted-foreground">{preview}</span>
+        )}
       </button>
       {open && (
         <div className="px-[var(--spacing-block-px)] py-[var(--spacing-block-py)] border-t border-border-subtle">
