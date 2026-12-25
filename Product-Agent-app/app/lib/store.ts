@@ -9,6 +9,7 @@ import {
   outcomesForMetric,
   activeOutcomeForMetric,
   nearestOutcomeAncestor,
+  attachBlockedBecause,
   canParentMetric,
   changeFrequency,
   syncOutcomeParentage,
@@ -1492,7 +1493,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!entity || !metric) return;
       if (entity.level !== "business_outcome" && entity.level !== "product_outcome") return;
       // One *active* outcome per metric. A finished one leaves the metric free.
-      if (activeOutcomeForMetric(pl, metricId)) return;
+      if (activeOutcomeForMetric(pl, metricId) || attachBlockedBecause(pl, metricId, entity)) return;
       entity.metricId = metricId;
       placeOutcome(pl, entity, nearestOutcomeAncestor(pl, metricId)?.id);
       syncOutcomeParentage(pl, metricId);

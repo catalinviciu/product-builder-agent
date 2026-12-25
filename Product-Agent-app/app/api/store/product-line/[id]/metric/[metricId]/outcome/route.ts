@@ -4,6 +4,7 @@ import { withStoreMutex } from "@/app/lib/storeAccess";
 import {
   getMetric,
   activeOutcomeForMetric,
+  attachBlockedBecause,
   nearestOutcomeAncestor,
   levelForMetric,
   placeOutcome,
@@ -50,6 +51,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           throw new Error("Conflict: only a Business or Product Outcome can attach to a metric");
         }
         if (existing.metricId) throw new Error("Conflict: that outcome already has a metric");
+        const reason = attachBlockedBecause(pl, metricId, existing);
+        if (reason) throw new Error(`Conflict: ${reason}`);
         entity = existing;
       } else {
         const level = levelForMetric(pl, metricId);

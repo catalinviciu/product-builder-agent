@@ -281,18 +281,46 @@ export function canParentMetric(
   if (getMetricDescendantIds(pl, metricId).has(newParentId)) return false;
   if (!getMetric(pl, newParentId)) return false;
 
-  const outcome = outcomeForMetric(pl, metricId);
-  if (outcome?.level !== "business_outcome") return true;
+  // Everything under the metric moves along, so a BO anywhere in there counts too
+  return !hasBusinessOutcome(pl, [metricId, ...getMetricDescendantIds(pl, metricId)]) || !isUnderProductOutcome(pl, newParentId);
+}
 
-  // A BO cannot end up below a PO. Walk the prospective ancestor chain.
-  let cursor: string | undefined = newParentId;
+function hasBusinessOutcome(pl: ProductLine, metricIds: string[]): boolean {
+  return metricIds.some((id) => outcomesForMetric(pl, id).some((o) => o.level === "business_outcome"));
+}
+
+/** Whether this metric, or one above it, has a Product Outcome. */
+function isUnderProductOutcome(pl: ProductLine, metricId: string | undefined): boolean {
   const seen = new Set<string>();
+  let cursor = metricId;
   while (cursor && !seen.has(cursor)) {
     seen.add(cursor);
-    if (outcomeForMetric(pl, cursor)?.level === "product_outcome") return false;
+    if (outcomeForMetric(pl, cursor)?.level === "product_outcome") return true;
     cursor = getMetric(pl, cursor)?.parentMetricId;
   }
-  return true;
+  return false;
+}
+
+/** Why this outcome can't go on this metric, or undefined when it can. A Business Outcome never sits under a Product Outcome. */
+export function attachBlockedBecause(pl: ProductLine, metricId: string, entity: Entity): string | undefined {
+  if (entity.level === "business_outcome" && isUnderProductOutcome(pl, getMetric(pl, metricId)?.parentMetricId)) {
+    return "a metric above this one has a Product Outcome, so a Business Outcome can't go here";
+  }
+  if (entity.level === "product_outcome" && hasBusinessOutcome(pl, [...getMetricDescendantIds(pl, metricId)])) {
+    return "a metric below this one has a Business Outcome, so a Product Outcome can't go here";
+  }
+  return undefined;
+}
+
+function isInside(pl: ProductLine, entityId: string, ancestorId: string): boolean {
+  const seen = new Set<string>();
+  let cursor: string | undefined = entityId;
+  while (cursor && !seen.has(cursor)) {
+    if (cursor === ancestorId) return true;
+    seen.add(cursor);
+    cursor = pl.entities[cursor]?.parentId;
+  }
+  return false;
 }
 
 /** Detaches an entity from wherever it currently sits in the discovery tree. */
@@ -311,6 +339,11 @@ export function placeOutcome(pl: ProductLine, entity: Entity, newParentId: strin
     const list = newParentId ? pl.entities[newParentId]?.children : pl.tree.rootChildren;
     if (list && !list.includes(entity.id)) list.push(entity.id);
     return;
+  }
+  // Its new parent sits below it now. That one takes its place first, or both would hang under each other
+  // and disappear from the tree with everything in them.
+  if (newParentId && pl.entities[newParentId] && isInside(pl, newParentId, entity.id)) {
+    placeOutcome(pl, pl.entities[newParentId], entity.parentId);
   }
   unlinkFromTree(pl, entity);
   if (newParentId && pl.entities[newParentId]) {
@@ -341,9 +374,10 @@ export function syncOutcomeParentage(pl: ProductLine, metricId: string): void {
   }
 }
 
-/** The level an outcome would take if attached to this metric. */
+/** The level a new outcome on this metric takes. Above a Business Outcome it can only be another one. */
 export function levelForMetric(pl: ProductLine, metricId: string): EntityLevel {
-  return nearestOutcomeAncestor(pl, metricId) ? "product_outcome" : "business_outcome";
+  if (!nearestOutcomeAncestor(pl, metricId)) return "business_outcome";
+  return hasBusinessOutcome(pl, [...getMetricDescendantIds(pl, metricId)]) ? "business_outcome" : "product_outcome";
 }
 
 // ── Data points ───────────────────────────────────────────────────────────
