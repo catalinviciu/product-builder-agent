@@ -5,6 +5,7 @@ import { useClickOutside } from "@/app/lib/hooks/useClickOutside";
 import { Pencil, Trash2, Plus, X, Check, Copy, Quote } from "lucide-react";
 import { cn, buildBlockAnchor } from "@/app/lib/utils";
 import type { Entity, Block, AccordionBlock, PillsBlock, QuoteBlock } from "@/app/lib/schemas";
+import { starterHint } from "@/app/lib/schemas";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
@@ -72,11 +73,14 @@ export function BlockToolbar({ onEdit, onDelete, onCopyAnchor, canDelete = true 
   );
 }
 
+const NEW_SECTION = "New section";
+
 // ── Block editors ─────────────────────────────────────────────────────────
 
 export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, contentMaxLength }: { block: AccordionBlock; onSave: (b: Partial<AccordionBlock>) => void; onCancel: () => void; labelMaxLength?: number; contentMaxLength?: number }) {
   const [label, setLabel] = useState(block.label);
-  const [content, setContent] = useState(block.content);
+  const hint = starterHint(block.content);
+  const [content, setContent] = useState(hint ? "" : block.content);
   const [showPreview, setShowPreview] = useState(false);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
@@ -91,7 +95,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
   return (
     <div className="rounded-xl border border-border-strong p-4 flex flex-col gap-3 bg-surface-1">
       <div className="flex flex-col gap-0.5">
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Section title" autoFocus onFocus={(e) => e.target.select()}
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Section title" autoFocus={block.label === NEW_SECTION} onFocus={(e) => { if (e.target.value === NEW_SECTION) e.target.select(); }}
           {...(labelMaxLength ? { maxLength: labelMaxLength } : {})}
           className="bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-border-focus font-semibold" />
         {labelMaxLength && (
@@ -111,7 +115,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
             {content ? <MarkdownBlock content={content} /> : <span className="text-muted-foreground italic text-sm">Nothing to preview</span>}
           </div>
         ) : (
-          <textarea ref={contentRef} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Content (markdown)"
+          <textarea ref={contentRef} value={content} onChange={(e) => setContent(e.target.value)} placeholder={hint ?? "Content (markdown)"} autoFocus={!!hint}
             {...(contentMaxLength ? { maxLength: contentMaxLength } : {})}
             className="w-full bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-border-focus font-mono min-h-[8rem] max-h-[24rem] overflow-y-auto resize-none" />
         )}
@@ -126,7 +130,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
         )}
       </div>
       <div className="flex gap-2">
-        <button onClick={() => onSave({ label, content })} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
+        <button onClick={() => onSave({ label, content: hint && !content.trim() ? block.content : content })} className="cursor-pointer text-xs px-2.5 py-1 rounded-md bg-surface-3 hover:bg-surface-active text-foreground transition-colors flex items-center gap-1"><Check size={12} /> Save</button>
         <button onClick={onCancel} className="cursor-pointer text-xs px-2.5 py-1 rounded-md hover:bg-surface-hover text-muted-foreground transition-colors flex items-center gap-1"><X size={12} /> Cancel</button>
       </div>
     </div>
@@ -252,7 +256,7 @@ export function AddBlockButton({ idPrefix, onAddBlock }: { idPrefix: string; onA
     const id = `${idPrefix}-b${Date.now()}`;
     let block: Block;
     switch (type) {
-      case "accordion": block = { id, type, label: "New section", content: "" }; break;
+      case "accordion": block = { id, type, label: NEW_SECTION, content: "" }; break;
       case "pills": block = { id, type, items: [{ label: "", value: "" }] }; break;
       case "quote": block = { id, type, content: "" }; break;
       default: return;

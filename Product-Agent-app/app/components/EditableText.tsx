@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Pencil, Check, X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { starterHint } from "@/app/lib/schemas";
 import { MarkdownBlock, MarkdownToolbar } from "./MarkdownToolbar";
 
 function useAutoResize(ref: React.RefObject<HTMLTextAreaElement | null>, value: string) {
@@ -21,6 +22,8 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
   const [draft, setDraft] = useState(value);
   const [showPreview, setShowPreview] = useState(false);
   const ref = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
+  // A starter question is there to answer, not to edit: the field opens empty with the question behind it
+  const hint = starterHint(value);
 
   useEffect(() => {
     if (editing && ref.current) ref.current.focus();
@@ -37,7 +40,7 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
 
     return (
       <button
-        onClick={() => { setDraft(value); setEditing(true); }}
+        onClick={() => { setDraft(hint ? "" : value); setEditing(true); }}
         className="cursor-pointer text-left group inline-flex items-start gap-1.5 hover:bg-surface-hover rounded-md px-1 -mx-1 transition-colors"
       >
         {display}
@@ -46,11 +49,12 @@ export function EditableText({ value, onSave, as = "input", placeholder, maxLeng
     );
   }
 
-  const save = () => { onSave(draft); setEditing(false); };
+  const save = () => { onSave(hint && !draft.trim() ? value : draft); setEditing(false); };
   const cancel = () => setEditing(false);
 
   const common = {
     value: draft,
+    placeholder: hint ?? placeholder,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "Enter" && as === "input") save();

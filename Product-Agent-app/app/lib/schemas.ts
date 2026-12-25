@@ -622,6 +622,18 @@ export function createBlockTemplate(level: EntityLevel, entityId: string): Block
   }
 }
 
+const STARTER_HINTS = new Set(
+  (Object.keys(LEVEL_META) as EntityLevel[]).flatMap((level) => [
+    getDescriptionPlaceholder(level),
+    ...createBlockTemplate(level, "").map((block) => (block.type === "accordion" ? block.content : "")),
+  ]).filter(Boolean),
+);
+
+/** The question a new entity starts with, without its markdown. Null once somebody has written over it. */
+export function starterHint(text: string): string | null {
+  return STARTER_HINTS.has(text) ? text.slice(1, -1) : null;
+}
+
 // ── Tree / Product Line ───────────────────────────────────────────────────
 
 export interface DiscoveryTree {

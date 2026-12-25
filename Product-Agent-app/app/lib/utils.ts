@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type { Entity, EntityStore, DiscoveryTree, Block, ProductLine } from "./schemas";
-import { LEVEL_META } from "./schemas";
+import { LEVEL_META, starterHint } from "./schemas";
 import { getStoryMapConfig } from "./story-map-config";
 
 export function cn(...inputs: ClassValue[]) {
@@ -73,7 +73,9 @@ export function getEntityPreview(entity: Entity, maxLength = 120): string {
       text = firstAccordion.content;
     }
   }
-  if (!text) return "No content yet";
+  if (!text || starterHint(text)) return "No description yet";
+  // Cards show plain text, so the markdown marks come off
+  text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^\s*(#{1,6}|[-*]|\d+\.)\s+/gm, "").replace(/(\*\*|__|`)/g, "").replace(/(^|\W)\*([^*\n]+)\*(?=\W|$)/g, "$1$2");
   if (text.length > maxLength) return text.slice(0, maxLength) + "\u2026";
   return text;
 }
