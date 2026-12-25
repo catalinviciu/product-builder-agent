@@ -146,6 +146,8 @@ export function SectionNav() {
       <div key={entity.id}>
         <button
           onClick={() => navigateTo(entity.id)}
+          aria-current={isActive ? "page" : undefined}
+          title={`${levelMeta.label}, ${ENTITY_STATUS_META[entity.status].label}`}
           className={cn(
             "cursor-pointer flex items-start gap-2 w-full px-2 py-1.5 rounded-lg text-left transition-colors duration-150",
             "hover:bg-surface-hover",
@@ -165,13 +167,17 @@ export function SectionNav() {
           )}
           <span
             className={cn(
-              "text-xs font-medium leading-snug flex items-center gap-1.5",
+              "flex-1 min-w-0 text-xs font-medium leading-snug",
               isActive && "text-foreground"
             )}
           >
             {entity.title}
-            <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", ENTITY_STATUS_META[entity.status].dotColor)} title={levelMeta.label} />
           </span>
+          <span
+            role="img"
+            aria-label={ENTITY_STATUS_META[entity.status].label}
+            className={cn("w-1.5 h-1.5 rounded-full shrink-0 mt-[5px]", ENTITY_STATUS_META[entity.status].dotColor)}
+          />
         </button>
 
         {hasChildren && isExpanded && entity.children

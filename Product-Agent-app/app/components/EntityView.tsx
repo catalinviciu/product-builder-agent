@@ -480,13 +480,14 @@ export function EntityView() {
                     {entity.title}
                     <button
                       onClick={(e) => { e.stopPropagation(); setTitleDraft(entity.title); setEditingTitle(true); }}
-                      className="cursor-pointer text-muted-foreground opacity-0 group-hover/collapse:opacity-100 hover:text-foreground transition-all shrink-0 inline-flex align-middle ml-2"
+                      className="cursor-pointer text-muted-foreground opacity-0 group-hover/collapse:opacity-100 focus-visible:opacity-100 hover:text-foreground transition-all shrink-0 inline-flex align-middle ml-2"
                       title="Edit title"
                     >
                       <Pencil size={13} />
                     </button>
                   </h1>
                 )}
+                <p className="text-xs text-muted-foreground">{levelMeta.description}</p>
                 {(PERSONA_LEVELS.has(entity.level) || entity.level === "assumption" || entity.level === "test") && (
                   <div className="flex items-center gap-2 flex-wrap">
                     {PERSONA_LEVELS.has(entity.level) && (
@@ -511,10 +512,6 @@ export function EntityView() {
                 )}
               </div>
             </div>
-
-            <p className="text-xs text-muted-foreground italic px-2.5 py-1 rounded-md bg-surface-1 border border-border-subtle inline-block">
-              {levelMeta.description}
-            </p>
 
             {/* Collapsed description preview */}
             {!expanded && entity.description && (
