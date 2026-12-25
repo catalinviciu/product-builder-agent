@@ -62,6 +62,8 @@ export function MetricCard({ metric, entityLevel, entityId }: {
   const startLabel = startingValue !== undefined ? fmt(startingValue) : (metric.legacyCurrentValue ?? "—");
   const targetLabel = target !== undefined ? fmt(target) : (metric.legacyTargetValue ?? "—");
 
+  const isEmpty = series.length === 0 && startingValue === undefined && target === undefined && !metric.legacyCurrentValue && !metric.legacyTargetValue;
+
   const formatShortDate = (dateStr: string) => {
     const d = new Date(dateStr + "T00:00:00");
     return d.toLocaleString("en", { month: "short", day: "numeric" });
@@ -86,7 +88,29 @@ export function MetricCard({ metric, entityLevel, entityId }: {
         </div>
       </div>
 
-      {/* Side-by-side: summary left, chart right */}
+      {isEmpty && !recording ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-1 rounded-lg border border-border-subtle px-4 py-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">Which number shows that you got there?</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Name it, then set where it starts and the target. Record its value over time to see the trend.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setRecording(true)}
+              className="cursor-pointer text-xs px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-hover active:bg-surface-active transition-colors"
+            >
+              Record a value
+            </button>
+            <button
+              onClick={() => setEditing(true)}
+              className="cursor-pointer text-xs px-3 py-1.5 rounded-lg font-medium text-foreground bg-surface-3 hover:bg-surface-hover active:bg-surface-active border border-border-default transition-colors"
+            >
+              Set up the metric
+            </button>
+          </div>
+        </div>
+      ) : (
+      /* Side-by-side: summary left, chart right */
       <div className="flex flex-col lg:flex-row gap-2">
         {/* Left: metric summary panel */}
         <div className="lg:w-[35%] min-w-0 bg-surface-1 rounded-lg border border-border-subtle px-4 py-3">
@@ -142,6 +166,9 @@ export function MetricCard({ metric, entityLevel, entityId }: {
 
         {/* Right: chart */}
         <div className="lg:w-[65%] min-w-0 bg-surface-1 rounded-lg border border-border-subtle p-1.5">
+          {series.length === 0 ? (
+            <p className="flex h-full min-h-[96px] items-center justify-center px-4 text-center text-xs text-muted-foreground">The chart starts with the first value you record.</p>
+          ) : (
           <MetricChart
             dataSeries={series}
             height={160}
@@ -151,8 +178,10 @@ export function MetricCard({ metric, entityLevel, entityId }: {
             formatValue={fmt}
             solutionMarkers={solutionMarkers}
           />
+          )}
         </div>
       </div>
+      )}
     </div>
   );
 }
