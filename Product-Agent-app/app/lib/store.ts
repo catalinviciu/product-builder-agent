@@ -26,7 +26,7 @@ import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
-import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo } from "./sharing/client";
+import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, shareInRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
   type LinkedProductLine,
@@ -86,6 +86,8 @@ export interface AppStore {
   /** Closes the box about the last push. The link for creating the request stays. */
   closePushedBox: (id: string) => void;
   addSharedProductLine: (linked: LinkedProductLine) => void;
+  /** Links a product line that is already here, then starts its first push. Returns why it wasn't linked, or null. */
+  shareProductLine: (id: string, repoUrl: string) => Promise<string | null>;
 
   // UI state
   currentProductLineId: string;
@@ -277,6 +279,14 @@ export function flushSave(): Promise<boolean> {
   return saveChain;
 }
 
+/** Also sends what is edited during that save. False when it failed. */
+async function saveEverything(): Promise<boolean> {
+  do {
+    if (!(await flushSave())) return false;
+  } while (pendingSave);
+  return true;
+}
+
 async function postSave(save: PendingSave): Promise<boolean> {
   try {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -421,6 +431,8 @@ async function reloadLinked(only?: string[]): Promise<void> {
     const sharing = (json.sharing ?? {}) as SharingMap;
     const state = useAppStore.getState();
     const lines: LinkedProductLine[] = [];
+    const links = { ...state.sharing };
+    let linksChanged = false;
     for (const id of only ?? Object.keys(sharing)) {
       const productLine = data[id];
       const info = sharing[id];
@@ -430,9 +442,22 @@ async function reloadLinked(only?: string[]): Promise<void> {
       if (!current && state.sharing[id]) continue;
       // Already up to date: replacing it could drop a newer edit.
       if (current && state.sharing[id]?.revision === info.revision) continue;
+      // Linked in another tab, and nothing was pulled since: what's here is no old copy.
+      if (current && !state.sharing[id] && info.isUnpulled) {
+        links[id] = info;
+        linksChanged = true;
+        continue;
+      }
       if (current && !syncedLines.has(current)) warnEditLost(current.name);
       normalizeProductLine(productLine);
       lines.push({ productLine, sharing: info });
+    }
+    // A pull in another tab can also end a link.
+    const ended = only ? [] : Object.keys(links).filter((id) => state.productLines[id] && data[id] && !sharing[id]);
+    for (const id of ended) delete links[id];
+    if (linksChanged || ended.length > 0) {
+      serverEpoch++;
+      useAppStore.setState({ sharing: links });
     }
     applyLinked(lines);
   } catch (err) {
@@ -516,12 +541,10 @@ function changePushed(id: string, change: "copied" | "closed") {
 async function runPull(
   id: string, request: () => Promise<SharingApiReply<PullReply>>, keepsPrompt: (listed: ListedClash[]) => boolean, isBack = false,
 ): Promise<void> {
-  do {
-    if (!(await flushSave())) {
-      setRepoNote(id, { tone: "error", text: `Your latest edit couldn't be saved, so nothing was ${isBack ? "changed" : "pulled"}.` });
-      return;
-    }
-  } while (pendingSave); // edited again during that save
+  if (!(await saveEverything())) {
+    setRepoNote(id, { tone: "error", text: `Your latest edit couldn't be saved, so nothing was ${isBack ? "changed" : "pulled"}.` });
+    return;
+  }
   pullStarts.set(id, useAppStore.getState().productLines[id]);
   const reply = await request();
   // A save sent before the pull finished can still be waiting for its reply
@@ -534,6 +557,17 @@ async function runPull(
   }
   const { data } = reply;
   setNewerNote(id, data.outcome === "approved" && data.hasNewer ? "newer" : undefined);
+  if (data.outcome === "unlinked") {
+    serverEpoch++;
+    useAppStore.setState((draft) => { delete draft.sharing[id]; });
+    tabChannel?.postMessage("linked-changed");
+    const name = useAppStore.getState().productLines[id]?.name;
+    setRepoNote(id, {
+      tone: "warning",
+      text: `Someone else's version of ${name} is approved in ${data.repoName}. Your product line wasn't changed, and it isn't linked to that repo anymore.`,
+    });
+    return;
+  }
   if (data.outcome === "confirm-finish") {
     await applySharing(id, data.sharing);
     useAppStore.setState({ finishConfirm: { id, unsettled: data.unsettled } });
@@ -706,6 +740,17 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     get().switchProductLine(productLine.id);
     set({ settingsOpen: false, settingsRedirect: null });
     tabChannel?.postMessage("linked-changed");
+  },
+
+  shareProductLine: async (id, repoUrl) => {
+    if (!(await saveEverything())) return "Your latest edit couldn't be saved, so nothing was linked.";
+    const reply = await shareInRepo(repoUrl, id);
+    if (!reply.ok) return reply.error;
+    serverEpoch++;
+    set((draft) => { draft.sharing[id] = reply.data.sharing; });
+    tabChannel?.postMessage("linked-changed");
+    void get().pushProductLine(id);
+    return null;
   },
 
   currentProductLineId: DEFAULT_PRODUCT_LINE_ID,

@@ -73,12 +73,12 @@ export async function openSandbox() {
   const { readLinks } = await import('../app/lib/sharing/links');
   assert.deepEqual(Object.keys(await readStore()), [marker], wrongFolder);
   assert.deepEqual(Object.keys(await readLinks()), [marker], wrongFolder);
-  const { changePushedBox, checkNewer, finishPull, goBack, pull, push } = await import('../app/lib/sharing/actions');
+  const { changePushedBox, check, checkNewer, finishPull, goBack, open, pull, push, share } = await import('../app/lib/sharing/actions');
 
   const server = await serveRepos(root);
 
   return {
-    file, writeStore, writeLinks, pull, push, finishPull, changePushedBox, checkNewer, goBack,
+    file, writeStore, writeLinks, pull, push, finishPull, changePushedBox, check, checkNewer, goBack, open, share,
     url: `http://localhost:${(server.address() as AddressInfo).port}/acme/shop.git`,
     storeText: () => readFileSync(file('store.json'), 'utf-8'),
     /** Everyone else's side of the repo. */

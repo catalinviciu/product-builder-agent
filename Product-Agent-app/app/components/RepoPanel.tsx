@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, ExternalLink, GitBranch, Loader2, X } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, ExternalLink, GitBranch, Loader2, Share2, X } from "lucide-react";
 import { requestName, useAppStore, type RepoNote } from "@/app/lib/store";
 import type { ClashBoxState } from "@/app/lib/sharing/clash-memory";
 import { buildClashPrompt } from "@/app/lib/sharing/clash-prompt";
@@ -11,6 +11,7 @@ import type { PushedBox, SharingInfo } from "@/app/lib/sharing/types";
 import { cn } from "@/app/lib/utils";
 import { showToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ShareProductLineDialog } from "./ShareProductLineDialog";
 
 const FOCUS_CLASS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
 const ACTION_CLASS = cn(
@@ -218,13 +219,34 @@ export function ClashBox({ box, busy, onCopy, onFinish, onHide }: ClashBoxProps)
   );
 }
 
-/** Repo, Push and Pull for the product line on screen. Nothing for one without a repo link. */
+/** How the last Push or Pull went. */
+function LastNote({ id }: { id: string }) {
+  const note = useAppStore((s) => s.repoNotes[id]);
+  const dismissRepoNote = useAppStore((s) => s.dismissRepoNote);
+  if (!note) return null;
+  return (
+    <div
+      role={note.tone === "error" ? "alert" : "status"}
+      className={cn(NOTE_BOX_CLASS, NOTE_CLASS[note.tone])}
+    >
+      <div className="min-w-0 flex-1 break-words">
+        <p>{note.text}</p>
+        {note.path && <p className="mt-1 font-mono break-all">{note.path}</p>}
+        {note.link && (
+          <a href={note.link.url} target="_blank" rel="noopener noreferrer" className={cn(LINK_CLASS, "mt-1 inline-block")}>{note.link.label}</a>
+        )}
+      </div>
+      <DismissButton onClick={() => dismissRepoNote(id)} />
+    </div>
+  );
+}
+
+/** Repo, Push and Pull for the product line on screen. One without a repo link has a button to share it. */
 export function RepoPanel() {
   const id = useAppStore((s) => s.currentProductLineId);
   const name = useAppStore((s) => s.productLines[s.currentProductLineId]?.name);
   const sharing = useAppStore((s) => s.sharing[s.currentProductLineId]);
   const busy = useAppStore((s) => s.repoBusy[s.currentProductLineId]);
-  const note = useAppStore((s) => s.repoNotes[s.currentProductLineId]);
   const starting = useAppStore((s) => (s.startConfirm?.id === s.currentProductLineId ? s.startConfirm : null));
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
@@ -233,9 +255,21 @@ export function RepoPanel() {
   const finishing = useAppStore((s) => (s.finishConfirm?.id === s.currentProductLineId ? s.finishConfirm : null));
   const finishPull = useAppStore((s) => s.finishPull);
   const cancelFinish = useAppStore((s) => s.cancelFinish);
-  const dismissRepoNote = useAppStore((s) => s.dismissRepoNote);
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
-  if (!sharing || name === undefined) return null;
+  if (name === undefined) return null;
+  if (!sharing) {
+    return (
+      <div className="px-2 mb-3 flex flex-col gap-2">
+        <button onClick={() => setIsShareOpen(true)} className={ACTION_CLASS}>
+          <Share2 size={12} />
+          Share this product line
+        </button>
+        <LastNote id={id} />
+        <ShareProductLineDialog open={isShareOpen} id={id} name={name} onClose={() => setIsShareOpen(false)} />
+      </div>
+    );
+  }
 
   const unsettled = finishing?.unsettled ?? 0;
 
@@ -278,21 +312,7 @@ export function RepoPanel() {
           Go back to the approved version
         </button>
       )}
-      {note && (
-        <div
-          role={note.tone === "error" ? "alert" : "status"}
-          className={cn(NOTE_BOX_CLASS, NOTE_CLASS[note.tone])}
-        >
-          <div className="min-w-0 flex-1 break-words">
-            <p>{note.text}</p>
-            {note.path && <p className="mt-1 font-mono break-all">{note.path}</p>}
-            {note.link && (
-              <a href={note.link.url} target="_blank" rel="noopener noreferrer" className={cn(LINK_CLASS, "mt-1 inline-block")}>{note.link.label}</a>
-            )}
-          </div>
-          <DismissButton onClick={() => dismissRepoNote(id)} />
-        </div>
-      )}
+      <LastNote id={id} />
       <ClashNote id={id} name={name} busy={!!busy} />
       <ConfirmDialog
         open={!!finishing}

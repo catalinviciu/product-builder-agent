@@ -178,6 +178,26 @@
       "goal": "Let teammates read and change a product line through a GitLab or GitHub repo, with changes approved there.",
       "steps": [
         {
+          "title": "Link a product line to a repo",
+          "stories": [
+            {
+              "action": "Share a product line that is already in the app: link it to a repo and send its first version, with a copy saved first",
+              "components": [
+                "RepoPanel",
+                "ShareProductLineDialog"
+              ]
+            },
+            {
+              "action": "Get a warning before linking a new or existing product line to a repo that is public, or that can't be checked",
+              "components": [
+                "ShareProductLineDialog",
+                "NewProductLineForm",
+                "PublicRepoBox"
+              ]
+            }
+          ]
+        },
+        {
           "title": "Open a shared product line",
           "stories": [
             {

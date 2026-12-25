@@ -5,6 +5,15 @@ import type { RenumberedStory } from "./combine-stories";
 /** Which service hosts the repo. "other" when neither the link nor Git's reply tells. */
 export type RepoHost = "gitlab" | "github" | "other";
 
+/** Who can read a repo: anyone, only people who sign in, or no clear answer. */
+export type RepoAccess = "public" | "private" | "unknown";
+
+export interface CheckReply {
+  access: RepoAccess;
+  /** Short name for the screen, such as "acme/product-context". */
+  repoName: string;
+}
+
 /** What the page knows about a linked product line. Product lines without a repo link have none. */
 export interface SharingInfo {
   /** The link as the person gave it. */
@@ -25,6 +34,8 @@ export interface SharingInfo {
   pushed?: PushedBox;
   /** The last push can still be taken out of the tree, for when its request was declined. */
   canGoBack?: true;
+  /** It was in the app before it was linked, and nothing was pulled since. A tab that doesn't know the link yet holds no old copy. */
+  isUnpulled?: true;
 }
 
 /** What the last push sent, for the box under Push and for the prompt that sums it up. */
@@ -122,7 +133,9 @@ export type PullReply =
   | { outcome: "not-approved-yet"; emptyRepo: boolean; sharing: SharingInfo }
   | { outcome: "removed"; sharing: SharingInfo }
   /** Only for going back: the push was approved after all. Nothing was changed. */
-  | { outcome: "approved"; hasNewer: boolean; sharing: SharingInfo };
+  | { outcome: "approved"; hasNewer: boolean; sharing: SharingInfo }
+  /** Someone else's version of a product line that both had before is approved there. Nothing was changed, and it isn't linked anymore. */
+  | { outcome: "unlinked"; repoName: string };
 
 /** Of the check when a linked product line is opened. */
 export type NewerReply = { outcome: "newer" | "nothing-newer" | "sign-in" };

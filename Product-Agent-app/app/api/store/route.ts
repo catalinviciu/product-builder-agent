@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { migrateData, readStore, runExclusive, writeStore, type Store } from "@/app/lib/storeAccess";
-import { readLinks, sharingMap, writeLinks, type Links } from "@/app/lib/sharing/links";
+import { isUnpulled, readLinks, sharingMap, writeLinks, type Links } from "@/app/lib/sharing/links";
 import { REVISIONS_HEADER, type SaveReply } from "@/app/lib/sharing/types";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
 
@@ -61,6 +61,7 @@ function keepLinked(body: Store, disk: Store, links: Links, revisions: Record<st
     const sent = Object.hasOwn(body, id);
     const known = Object.hasOwn(revisions, id);
     if (sent && revisions[id] === record.revision) continue;
+    if (sent && !known && isUnpulled(record)) continue; // edited on a page that doesn't know the link yet
     if (!sent && known) continue; // deleted on the page
     if (sent) stale.push(id);
     body[id] = disk[id];

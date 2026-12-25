@@ -31,11 +31,13 @@ export interface SentVersion extends Version {
   isClosed?: boolean;
 }
 
-export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | "canGoBack"> {
+export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | "canGoBack" | "isUnpulled"> {
   seq: number;
   /** The approved version the local copy started from. Null until there is one. */
   base: Version | null;
   sent: SentVersion[];
+  /** Only for a product line that was in the app before it was linked: the revision it was linked with. */
+  linkedRevision?: number;
 }
 
 export type Links = Record<string, LinkRecord>;
@@ -72,6 +74,9 @@ export function waitingPush({ sent, base }: LinkRecord): SentVersion | undefined
   return isClosed ? undefined : last;
 }
 
+/** Nothing was pulled since the product line was linked, so a page that had it before the link doesn't hold an old copy. */
+export const isUnpulled = ({ linkedRevision, revision }: LinkRecord) => linkedRevision === revision;
+
 export function sharingInfo(record: LinkRecord): SharingInfo {
   const { repoUrl, repoName, webUrl, host, revision } = record;
   const last = waitingPush(record);
@@ -79,6 +84,7 @@ export function sharingInfo(record: LinkRecord): SharingInfo {
   return {
     repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}), ...(box ? { pushed: box } : {}),
     ...(record.base && last && !last.isEmpty ? { canGoBack: true } : {}),
+    ...(isUnpulled(record) ? { isUnpulled: true } : {}),
   };
 }
 

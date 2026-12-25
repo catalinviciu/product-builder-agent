@@ -1,4 +1,4 @@
-import type { ClashList, FindReply, LinkedProductLine, NewerReply, PullReply, PushReply, SharingApiReply, SharingInfo } from "./types";
+import type { CheckReply, ClashList, FindReply, LinkedProductLine, NewerReply, PullReply, PushReply, SharingApiReply, SharingInfo } from "./types";
 import type { ProductLine } from "@/app/lib/schemas";
 
 const UNREACHABLE = "Couldn't reach the app. Check that it is still running and try again.";
@@ -18,10 +18,14 @@ async function post<T>(route: string, body: unknown, signal?: AbortSignal): Prom
 }
 
 export const checkRepo = (repoUrl: string, signal?: AbortSignal) =>
-  post<Record<string, never>>("check", { repoUrl }, signal);
+  post<CheckReply>("check", { repoUrl }, signal);
 
 export const createInRepo = (repoUrl: string, productLine: ProductLine) =>
   post<LinkedProductLine>("create", { repoUrl, productLine });
+
+/** Links a product line that is already in the app. */
+export const shareInRepo = (repoUrl: string, productLineId: string) =>
+  post<{ sharing: SharingInfo }>("share", { repoUrl, productLineId });
 
 export const findInRepo = (repoUrl: string, signal?: AbortSignal) =>
   post<FindReply>("find", { repoUrl }, signal);
