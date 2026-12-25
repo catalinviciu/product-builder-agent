@@ -52,6 +52,8 @@
 
 | Step | Story | Components |
 |:-----|:------|:-----------|
+| **Link a product line to a repo** | Share a product line that is already in the app: link it to a repo and send its first version, with a copy saved first | `RepoPanel` · `ShareProductLineDialog` |
+|  | Get a warning before linking a new or existing product line to a repo that is public, or that can't be checked | `ShareProductLineDialog` · `NewProductLineForm` · `PublicRepoBox` |
 | **Open a shared product line** | Find the approved product lines in a repo from its link and open one in the app | `Product Line Selector` · `OpenSharedProductLineForm` |
 | **Push changes for approval** | Send a linked product line to its repo and see how many changes need approval | `RepoPanel` |
 |  | Push again while the request waits, so the same request has every change | `RepoPanel` |
