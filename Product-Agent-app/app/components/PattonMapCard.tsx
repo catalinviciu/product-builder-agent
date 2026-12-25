@@ -55,7 +55,7 @@ export function PattonMapCard({ story, onClick }: PattonMapCardProps) {
         >
           <CopyAnchorButton
             text={storyPointer}
-            tooltip="Copy a pointer to this story — paste into a prompt and tell the agent what to do (e.g. read, delete, move to another iteration, update acceptance criteria)"
+            tooltip="Copy a pointer to this story, then paste it to your coding agent and say what to do"
             toast="Story pointer copied"
           />
         </div>

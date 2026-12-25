@@ -99,6 +99,7 @@ function MoveButtons({ what, targets, onMove }: {
 }) {
   return (
     <>
+      <span className={cn(LABEL_CLASS, "mr-1")}>Move</span>
       <button
         type="button"
         aria-label={`Move ${what} left`}
@@ -252,7 +253,7 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
           {existing.pointer && (
             <CopyAnchorButton
               text={existing.pointer}
-              tooltip="Copy a pointer to this step — paste into a prompt and tell the agent what to change"
+              tooltip="Copy a pointer to this step, then paste it to your coding agent and say what to change"
               toast="Step pointer copied"
             />
           )}

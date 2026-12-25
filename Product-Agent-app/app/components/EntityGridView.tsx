@@ -200,6 +200,7 @@ export function EntityGridView({
                   dotColor={col.dotColor}
                   accentBorder={col.accentBorder}
                   count={totalCount}
+                  itemIds={colChildren.map((c) => c.id)}
                 >
                   {colChildren.length === 0 && (col.key !== "done" || archivedOrDroppedItems.length === 0) && (
                     <p className="text-xs text-muted-foreground italic px-1 py-3 text-center">No items</p>
