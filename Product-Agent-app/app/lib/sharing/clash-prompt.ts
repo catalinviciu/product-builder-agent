@@ -59,6 +59,10 @@ function clashText(clash: ClashList["clashes"][number], number: number, mark: st
   const isDeleted = isAboutDeleted(clash);
   const lines = [`### ${number}. ${oneLine(clash.text)}`, `Where: ${oneLine(clash.where)}`];
   if (namesCopy) lines.push(`Saved copy with my text: ${clash.copyPath}`);
+  if (clash.isGone) {
+    lines.push("Settled already, so there is no clash here anymore. Leave it, unless I ask to change it.");
+    return lines.join("\n");
+  }
   if (clash.isSettled) {
     lines.push("Settled already: \"mine\" is what we agreed on. Leave it, unless I ask to change it.");
   }
@@ -96,7 +100,7 @@ export function buildClashPrompt(
       copies.length === 1 ? `Saved copy of my version: ${copies[0]}` : "Saved copies of my version: see each clash",
     ].join("\n"),
     sentBlob
-      ? `Help me settle ${count} in this product line. I pushed changes that were declined, and I'm going back to the approved version. What I pushed goes, and what I changed after that push stays. But I changed some of the same things again after the push. Nothing was changed yet, so the tree still has my version. Where a clash says that someone else changed something, it can also just be the approved version without my declined change.`
+      ? `Help me settle ${count} in this product line. I pushed changes that were declined, and I'm going back to the approved version. What I pushed goes, and what I changed after that push stays. But I changed some of the same things again after the push. Nothing was changed yet, so the tree still has my version.`
       : `Help me settle ${count} in this product line. I pulled the approved version, but someone else and I changed the same things. Nothing was pulled yet, so the tree still has my version.`,
     [
       `## How to do it`,

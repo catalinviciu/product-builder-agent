@@ -185,8 +185,10 @@ test('a value I deleted to settle a clash is a clash again when they change it, 
     for (const again of [await pull(first), await finish(first, true)]) {
       assert.deepEqual(listOf(again).clashes.map((c) => [c.key, c.mine, c.theirs]), [['metric:m-po1:2026-03-02:value-deleted', undefined, 3]]);
     }
-    await finishNow(await pullList(first));
+    // Also when I pull again before finishing
+    const { returned } = await finishNow(await pullList(await pullList(first)));
     assert.equal(getMetric(store(), 'm-po1')!.dataSeries[0].value, 3);
+    assert.deepEqual(returned, [{ name: 'the value of "Repeat orders" on 2026-03-02', deletedBy: 'mine' }]);
 
     start(value(1), value(2), before);
     const list = await pullList();

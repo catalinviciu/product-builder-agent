@@ -26,7 +26,7 @@ import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
-import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, shareInRepo } from "./sharing/client";
+import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, recountInRepo, shareInRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
   type LinkedProductLine,
@@ -526,6 +526,22 @@ function changeClashBox(id: string, change: Partial<ClashBoxState>) {
   if (box) setClashBox(id, { ...box, ...change });
 }
 
+/** Counts again which clashes are settled. A coding agent settles them outside the page, so nothing here tells. */
+async function recountClashes(id: string) {
+  const box = useAppStore.getState().clashLists[id];
+  if (!box) return;
+  const reply = await recountInRepo(id, box);
+  // Without an answer the box stays as it is. The next Pull counts too.
+  if (!reply.ok || useAppStore.getState().clashLists[id] !== box) return;
+  const now = new Map(reply.data.clashes.map((clash) => [clash.key, clash]));
+  const clashes = box.clashes.map(({ isSettled: _was, isGone: _gone, ...clash }) => {
+    const found = now.get(clash.key);
+    if (!found) return { ...clash, isSettled: true as const, isGone: true as const };
+    return { ...clash, mine: found.mine, ...(found.isSettled ? { isSettled: true as const } : {}) };
+  });
+  if (JSON.stringify(clashes) !== JSON.stringify(box.clashes)) setClashBox(id, { ...box, clashes });
+}
+
 /** Shown straight away. The server remembers it for after a reload. */
 function changePushed(id: string, change: "copied" | "closed") {
   const { pushed } = useAppStore.getState().sharing[id] ?? {};
@@ -562,9 +578,12 @@ async function runPull(
     useAppStore.setState((draft) => { delete draft.sharing[id]; });
     tabChannel?.postMessage("linked-changed");
     const name = useAppStore.getState().productLines[id]?.name;
+    const what = data.isUnsure
+      ? `A version of ${name} is approved in ${data.repoName}, and the app can't tell if it came from your push.`
+      : `Someone else's version of ${name} is approved in ${data.repoName}.`;
     setRepoNote(id, {
       tone: "warning",
-      text: `Someone else's version of ${name} is approved in ${data.repoName}. Your product line wasn't changed, and it isn't linked to that repo anymore.`,
+      text: `${what} Your product line wasn't changed, and it isn't linked to that repo anymore.`,
     });
     return;
   }
@@ -603,7 +622,7 @@ async function runPull(
   await applySharing(id, data.sharing);
   if (data.outcome === "clashes") {
     const { clashes, blob, listed, sentBlob } = data;
-    setClashBox(id, { clashes, blob, listed, ...(sentBlob ? { sentBlob } : {}), promptCopied: keepsPrompt(listed) });
+    setClashBox(id, { clashes, blob, listed, ...(sentBlob ? { sentBlob } : {}), revision: data.sharing.revision, promptCopied: keepsPrompt(listed) });
   } else if (data.outcome === "up-to-date") {
     setRepoNote(id, {
       tone: "info",
@@ -943,7 +962,10 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
             const pulledElsewhere = sharing[id] && state.sharing[id] && sharing[id].revision !== state.sharing[id].revision;
             if (pulledElsewhere && current && !syncedLines.has(current)) warnEditLost(current.name);
             const box = sharing[id] && !pulledElsewhere ? state.clashLists[id] ?? readClashBox(id) : undefined;
-            if (box) clashLists[id] = box;
+            // Another browser can have finished that pull
+            const isOld = box?.revision !== undefined && box.revision !== sharing[id].revision;
+            if (box && !isOld) clashLists[id] = box;
+            else if (isOld || pulledElsewhere) writeClashBox(id, undefined);
             if (pulledElsewhere) delete newerNotes[id];
           }
           const shown = data[currentProductLineId];
@@ -958,6 +980,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
             currentProductLineId,
             isHydrated: true,
           });
+          for (const id of Object.keys(clashLists)) void recountClashes(id);
           return;
         }
         break;

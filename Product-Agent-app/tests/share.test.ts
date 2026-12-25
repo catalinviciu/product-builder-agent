@@ -158,6 +158,55 @@ for (const pushed of [false, true]) {
   });
 }
 
+test('the answer to my first push got lost, and that push is approved: it is known as mine', async () => {
+  for (const edit of [null, title('opp2', 'Approver')]) {
+    box.repo.reset();
+    box.repo.approve('other', '{}');
+    box.writeLinks({});
+    await box.share(box.url, 'shop');
+    box.connection.losesReply = true;
+    await assert.rejects(box.push('shop', false)).finally(() => { box.connection.losesReply = false; });
+    assert.deepEqual(links().shop.sent, []);
+    const branch = box.repo.branches().find((name) => name !== 'main')!;
+    if (edit) approveWithEdit(box.repo.read(branch, 'shop'), edit);
+    else box.repo.merge(branch);
+
+    const reply = await box.pull('shop');
+    assert.equal(reply.outcome, edit ? 'pulled' : 'up-to-date');
+    assert(links().shop.base);
+    if (edit) assert.equal(store().entities.opp2.title, 'Approver');
+  }
+});
+
+/** What a tool that writes the file again can do: the line that tells whose push it was is gone. */
+const withoutHash = (file: string, edit: Edit) => {
+  const { pushedContentHash: _, ...content } = JSON.parse(file);
+  edit(content);
+  return `${JSON.stringify(content, null, 2)}\n`;
+};
+
+test('my push was edited on its branch without the hash, and squashed: it is still mine', async () => {
+  await box.share(box.url, 'shop');
+  await box.push('shop', false);
+  change(addSolution('new1'));
+  const { branch } = links().shop.sent[0];
+  const edited = withoutHash(lastPushed(), title('opp2', 'Approver'));
+  box.repo.commitOn(branch, 'shop', edited);
+  box.repo.approve('shop', edited);
+  assert.equal((await box.pull('shop')).outcome, 'pulled');
+  assert(store().entities.new1);
+  assert.equal(store().entities.opp2.title, 'Approver');
+});
+
+test('nothing tells whose push was approved: it is unlinked, and the app says that it can\'t tell', async () => {
+  await box.share(box.url, 'shop');
+  await box.push('shop', false);
+  box.repo.approve('shop', withoutHash(lastPushed(), title('opp2', 'Approver')));
+  const before = box.storeText();
+  assert.deepEqual(await box.pull('shop'), { outcome: 'unlinked', repoName: 'acme/shop', isUnsure: true });
+  assert.equal(box.storeText(), before);
+});
+
 // ── The page ──────────────────────────────────────────────────────────────
 
 test('a second tab takes a new link in and keeps its edit, but not after a pull, and lets go of a link that ended', async () => {
@@ -237,8 +286,9 @@ test('the page lets go of the link when someone else\'s version is approved, and
   const { useAppStore } = await import('../app/lib/store');
   const state = () => useAppStore.getState();
   const realFetch = globalThis.fetch;
+  let isUnsure: true | undefined;
   globalThis.fetch = async (input) => Response.json(
-    input === '/api/sharing/pull' ? { ok: true, data: { outcome: 'unlinked', repoName: 'acme/shop' } } : { ok: true, mtime: 0 },
+    input === '/api/sharing/pull' ? { ok: true, data: { outcome: 'unlinked', repoName: 'acme/shop', isUnsure } } : { ok: true, mtime: 0 },
   );
   try {
     const mine = sample();
@@ -248,6 +298,9 @@ test('the page lets go of the link when someone else\'s version is approved, and
     assert.deepEqual(state().productLines.shop, mine);
     assert.equal(state().repoNotes.shop.text,
       "Someone else's version of Shop is approved in acme/shop. Your product line wasn't changed, and it isn't linked to that repo anymore.");
+    isUnsure = true;
+    await state().pullProductLine('shop');
+    assert.match(state().repoNotes.shop.text, /^A version of Shop is approved in acme\/shop, and the app can't tell if it came from your push\. Your product line wasn't changed/);
   } finally {
     globalThis.fetch = realFetch;
   }

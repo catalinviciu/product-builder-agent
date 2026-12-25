@@ -36,6 +36,11 @@ export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | 
   /** The approved version the local copy started from. Null until there is one. */
   base: Version | null;
   sent: SentVersion[];
+  /**
+   * Until something is approved: every push that was started. When the answer to one gets lost, it isn't in
+   * `sent`, but it can be in the repo.
+   */
+  tried?: (Version & { branch: string })[];
   /** Only for a product line that was in the app before it was linked: the revision it was linked with. */
   linkedRevision?: number;
 }
@@ -58,7 +63,10 @@ export async function readLinks(): Promise<Links> {
 }
 
 export async function writeLinks(links: Links): Promise<void> {
-  for (const record of Object.values(links)) record.sent = record.sent.slice(-SENT_KEPT);
+  for (const record of Object.values(links)) {
+    record.sent = record.sent.slice(-SENT_KEPT);
+    if (record.tried) record.tried = record.tried.slice(-SENT_KEPT);
+  }
   await fs.mkdir(path.dirname(LINKS_FILE), { recursive: true });
   const tmp = `${LINKS_FILE}.${randomUUID()}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(links, null, 2), "utf-8");
@@ -105,7 +113,7 @@ export function advanceBase(record: LinkRecord, history: string[]): boolean {
   const baseSeq = record.base?.seq ?? 0;
   for (const blob of history) {
     if (blob === record.base?.blob) return false;
-    const match = record.sent.findLast((s) => s.blob === blob && s.seq > baseSeq);
+    const match = [...(record.tried ?? []), ...record.sent].findLast((s) => s.blob === blob && s.seq > baseSeq);
     if (!match) continue;
     record.base = { blob: match.blob, hash: match.hash, seq: match.seq };
     for (const sent of record.sent) {

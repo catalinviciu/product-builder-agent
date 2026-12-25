@@ -3,13 +3,13 @@
  * version. No Git and no file access.
  */
 import type { ProductLine } from "@/app/lib/schemas";
-import { isAboutDeleted, type Clash, type ListedClash } from "./clashes";
+import { BACK_WORDS, isAboutDeleted, type Clash, type ListedClash } from "./clashes";
 import { combine, type Combined } from "./combine";
 import { hashOf } from "./shared-file";
 import type { ClashList } from "./types";
 
 /** The clash list the page got earlier, when that pull wasn't finished. */
-export type ShownList = Pick<ClashList, "blob" | "listed" | "sentBlob">;
+export type ShownList = Pick<ClashList, "blob" | "listed" | "sentBlob" | "revision">;
 
 export type ComparedClash = Clash & Pick<ListedClash, "mineHash" | "theirsHash"> & { isNew: boolean; isSettled: boolean };
 
@@ -21,6 +21,8 @@ export interface Versions {
   blob: string;
   /** The approved version the clashes in the list were with. */
   incomingThen: ProductLine;
+  /** Going back after a decline, where `start` is what was pushed. */
+  isBack?: boolean;
 }
 
 export type Settled =
@@ -30,11 +32,12 @@ export type Settled =
 
 /** `finish` is there when the person finishes. `confirmed` is true once they agreed to keep theirs of what isn't settled. */
 export function settle(
-  { start, mine, incoming, blob, incomingThen }: Versions, list?: ShownList, finish?: { confirmed: boolean },
+  { start, mine, incoming, blob, incomingThen, isBack }: Versions, list?: ShownList, finish?: { confirmed: boolean },
 ): Settled {
   const result = combine(start, mine, incoming, {
     listed: new Map(list?.listed.map((clash) => [clash.key, clash])),
     theirs: incomingThen,
+    ...(isBack ? { words: BACK_WORDS } : {}),
   });
   const clashes = (result.ok ? result.settled : result.clashes).map((clash) => compare(clash, list));
   const unsettled = clashes.filter((clash) => !clash.isSettled && !isAboutDeleted(clash)).length;

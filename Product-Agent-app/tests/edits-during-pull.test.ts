@@ -38,6 +38,10 @@ before(async () => {
       return reply;
     }
     if (input === '/api/store') return route.GET();
+    if (input === '/api/sharing/recount') {
+      const { productLineId, shown: listed } = JSON.parse(String(init?.body));
+      return Response.json({ ok: true, data: await box.recount(productLineId, listed) });
+    }
     await during.beforeServer();
     const { shown: list, confirmed } = JSON.parse(String(init?.body));
     if (input !== '/api/sharing/finish-pull') assert.equal(input, '/api/sharing/pull');
@@ -365,3 +369,44 @@ test('a finish that brings a new list asks for the new prompt first', async () =
   const { promptCopied, clashes } = state().clashLists.shop;
   assert.deepEqual([promptCopied, clashes[0].theirs], [false, 'Newest']);
 });
+
+test('after a reload, clashes a coding agent settled meanwhile are not counted', () => withStorage(async (reload) => {
+  const three = (who: string): Edit => (pl) => { for (const id of ['opp1', 'sol1', 'sol2']) pl.entities[id].title = who; };
+  await openPage(three('Mine'), three('Theirs'));
+  await state().pullProductLine('shop');
+  state().markClashPromptCopied('shop');
+  const pl = onServer();
+  pl.entities.opp1.title = 'Both';
+  pl.entities.sol1.title = 'Theirs';
+  box.writeStore(pl);
+  await reload();
+  const settled = () => Object.fromEntries(state().clashLists.shop.clashes.map((c) => [c.place.id, [!!c.isSettled, !!c.isGone, c.mine]]));
+  while (!settled().opp1[0]) await new Promise((next) => setTimeout(next, 10));
+  assert.deepEqual(settled(), { opp1: [true, false, 'Both'], sol1: [true, true, 'Mine'], sol2: [false, false, 'Mine'] });
+  assert.equal(state().clashLists.shop.promptCopied, true);
+  await state().finishPull('shop');
+  assert.deepEqual(state().finishConfirm, { id: 'shop', unsettled: 1 });
+  await state().finishPull('shop', true);
+  assert.deepEqual(['opp1', 'sol1', 'sol2'].map((id) => shown().entities[id].title), ['Both', 'Theirs', 'Mine']);
+}));
+
+test('a clash box from before a pull that another browser finished goes away, and clashes with nothing', () => withStorage(async (reload) => {
+  await openPage(describe('Mine'), describe('Theirs'));
+  await state().pullProductLine('shop');
+  const old = state().clashLists.shop;
+  // The other browser finishes, and then mine and a newer text get approved
+  assert.equal((await box.finishPull('shop', old, true)).outcome, 'pulled');
+  box.repo.approve('shop', serializeSharedFile(onServer()));
+  await box.pull('shop');
+  const newest = onServer();
+  describe('Newest')(newest);
+  box.repo.approve('shop', serializeSharedFile(newest));
+
+  await reload();
+  assert.deepEqual(state().clashLists, {});
+  // A page that still shows the box sends the old list
+  const reply = await box.pull('shop', old);
+  assert.equal(reply.outcome, 'pulled');
+  assert.equal(onServer().entities.opp1.description, 'Newest');
+  await state().pullProductLine('shop');
+}));

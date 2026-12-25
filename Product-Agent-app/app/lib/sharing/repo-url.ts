@@ -11,6 +11,12 @@ export interface RepoLink {
 }
 
 const NOT_A_REPO = "Paste the link of a GitLab or GitHub repo.";
+/** Addresses that are only there for SSH, for networks that block its usual port, and their website. */
+const WEBSITE_OF: Record<string, string> = {
+  "ssh.github.com": "github.com",
+  "altssh.gitlab.com": "gitlab.com",
+  "altssh.bitbucket.org": "bitbucket.org",
+};
 const HAS_SECRET = "Remove the password or token from the link.";
 
 /**
@@ -47,5 +53,6 @@ function link(url: string, hostname: string, port: string, rawPath: string, sche
   if (!hostname || hostname.startsWith("-") || hostname.includes("%") || !path) throw new SharingError(NOT_A_REPO);
   const name = hostname.toLowerCase();
   const host: RepoHost = name.includes("github") ? "github" : name.includes("gitlab") ? "gitlab" : "other";
-  return { url, repoName: path, webUrl: `${scheme}://${hostname}${port}/${path}`, host, ssh };
+  const website = (ssh && WEBSITE_OF[name]) || hostname;
+  return { url, repoName: path, webUrl: `${scheme}://${website}${port}/${path}`, host, ssh };
 }
