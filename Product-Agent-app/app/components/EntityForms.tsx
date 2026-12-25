@@ -8,6 +8,9 @@ import { LEVEL_META, getDescriptionPlaceholder, createBlockTemplate } from "@/ap
 import { useAppStore } from "@/app/lib/store";
 import { generateId } from "@/app/lib/utils";
 
+/** The form opens at the end of the page, so bring its buttons into view too, not only the field. */
+const showWholeForm = (form: HTMLDivElement | null) => form?.scrollIntoView({ block: "nearest" });
+
 export function AddChildForm({ parentId, childLevel, onClose }: { parentId: string; childLevel: EntityLevel; onClose: () => void }) {
   const [title, setTitle] = useState("");
   const { addChildEntity, navigateToChild } = useAppStore();
@@ -33,7 +36,7 @@ export function AddChildForm({ parentId, childLevel, onClose }: { parentId: stri
   };
 
   return (
-    <div className="rounded-xl border border-border-strong p-4 flex flex-col gap-3 bg-surface-1">
+    <div ref={showWholeForm} className="scroll-mb-6 rounded-xl border border-border-strong p-4 flex flex-col gap-3 bg-surface-1">
       <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
         New {childMeta.label}
       </span>
@@ -89,7 +92,7 @@ export function AddRootEntityForm({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="rounded-xl border border-border-strong p-4 flex flex-col gap-3 bg-surface-1">
+    <div ref={showWholeForm} className="scroll-mb-6 rounded-xl border border-border-strong p-4 flex flex-col gap-3 bg-surface-1">
       <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
         New Business Outcome
       </span>
