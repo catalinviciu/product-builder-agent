@@ -1,5 +1,6 @@
 import {
   DEFAULT_PRODUCT_LINE_SETTINGS,
+  fillBlock,
   type ProductLine,
   todayIso,
 } from "./schemas";
@@ -15,7 +16,10 @@ export function normalizeProductLine(pl: ProductLine): void {
   const today = todayIso();
 
   if (!pl.blocks) pl.blocks = [];
+  pl.blocks.forEach(fillBlock);
   for (const entity of Object.values(pl.entities)) {
+    entity.blocks ??= [];
+    entity.blocks.forEach(fillBlock);
     // Backfill statusHistory for existing entities that predate this field
     if (!entity.statusHistory) {
       entity.statusHistory = [{ status: entity.status, date: today }];

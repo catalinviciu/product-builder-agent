@@ -10,7 +10,7 @@ import {
 import type { Metric, MetricFrequency, MetricValueFormat, MetricType } from "@/app/lib/schemas";
 import { getPeriodDate, formatMetricValue } from "@/app/lib/schemas";
 import { useAppStore } from "@/app/lib/store";
-import { latestPoint, type NewMetricInput } from "@/app/lib/metrics";
+import { latestPoint, valuesKept, type NewMetricInput } from "@/app/lib/metrics";
 import { FieldDropdown, DatePickerField, FIELD_INPUT_CLASS } from "./FormFields";
 
 /** Everything a metric is, in one form. */
@@ -24,6 +24,8 @@ export interface MetricFormValues {
   startDate?: string;
   endDate?: string;
 }
+
+const PERIOD: Record<MetricFrequency, string> = { daily: "day", weekly: "week", monthly: "month", quarterly: "quarter" };
 
 const BLANK: MetricFormValues = {
   name: "",
@@ -160,6 +162,8 @@ export function MetricSettingsForm({
 
   const rowClass = compact ? "flex flex-col gap-2" : "flex gap-2";
   const canSave = values.name.trim().length > 0;
+  const recorded = metric?.dataSeries.length ?? 0;
+  const kept = metric ? valuesKept(metric, values.frequency) : 0;
 
   return (
     <div
@@ -217,6 +221,12 @@ export function MetricSettingsForm({
           />
         </div>
       </div>
+
+      {kept < recorded && (
+        <p role="status" className="text-[11px] text-warning leading-relaxed">
+          {`Only the last value of each ${PERIOD[values.frequency]} stays, so ${recorded - kept} of the ${recorded} recorded values will be deleted.`}
+        </p>
+      )}
 
       {hasOutcome ? (
         <>

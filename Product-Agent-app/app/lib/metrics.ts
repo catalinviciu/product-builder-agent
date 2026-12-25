@@ -365,6 +365,24 @@ export function upsertDataPoint(metric: Metric, date: string, value: number): vo
   metric.dataSeries.sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/**
+ * Lines the recorded values up with a new frequency. A longer period keeps its
+ * last value. With the frequency it already has, nothing changes.
+ */
+export function changeFrequency(metric: Metric, frequency: MetricFrequency): void {
+  if (metric.frequency === frequency) return;
+  const points = metric.dataSeries;
+  metric.frequency = frequency;
+  metric.dataSeries = [];
+  for (const { date, value } of points) upsertDataPoint(metric, date, value);
+}
+
+/** How many recorded values would stay with another frequency. */
+export function valuesKept(metric: Metric, frequency: MetricFrequency): number {
+  if (metric.frequency === frequency) return metric.dataSeries.length;
+  return new Set(metric.dataSeries.map((dp) => snapToPeriod(dp.date, frequency))).size;
+}
+
 export function snapToPeriod(date: string, frequency: MetricFrequency): string {
   const parsed = new Date(date + "T00:00:00");
   if (Number.isNaN(parsed.getTime())) return date;

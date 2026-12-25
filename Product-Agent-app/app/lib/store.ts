@@ -10,6 +10,7 @@ import {
   activeOutcomeForMetric,
   nearestOutcomeAncestor,
   canParentMetric,
+  changeFrequency,
   syncOutcomeParentage,
   releaseMetricTarget,
   reopenBlockedBy,
@@ -1429,13 +1430,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!pl) return;
       const metric = getMetric(pl, metricId);
       if (!metric) return;
-      Object.assign(metric, updates);
-      // A frequency change re-snaps the series onto the new period boundaries.
-      if (updates.frequency) {
-        const points = metric.dataSeries;
-        metric.dataSeries = [];
-        for (const dp of points) upsertDataPoint(metric, dp.date, dp.value);
-      }
+      const { frequency, ...rest } = updates;
+      Object.assign(metric, rest);
+      if (frequency) changeFrequency(metric, frequency);
     }),
 
   removeMetric: (metricId) =>
@@ -1601,6 +1598,9 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       const entity = pl.entities[entityId];
       entity.personaId = personaId;
       if (personaId === undefined) entity.secondaryPersonaIds = [];
+      else if (entity.secondaryPersonaIds?.includes(personaId)) {
+        entity.secondaryPersonaIds = entity.secondaryPersonaIds.filter((id) => id !== personaId);
+      }
     }),
 
   assignSecondaryPersonas: (entityId, personaIds) =>

@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
-import type { Block } from "@/app/lib/schemas";
+import { fillBlock, type Block } from "@/app/lib/schemas";
 import { findEntity, withStoreMutex } from "@/app/lib/storeAccess";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,6 +14,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!block.type) {
       return NextResponse.json({ ok: false, error: "Block must have a type" }, { status: 400 });
     }
+
+    if (!["accordion", "pills", "quote"].includes(block.type)) {
+      return NextResponse.json({ ok: false, error: `Unknown block type: ${block.type}` }, { status: 400 });
+    }
+    fillBlock(block);
 
     const updated = await withStoreMutex(async (store) => {
       const found = findEntity(store, id);

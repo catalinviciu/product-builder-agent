@@ -154,6 +154,23 @@ export interface QuoteBlock extends BlockBase {
   attribution?: string;
 }
 
+/** Fills in what a block needs to be shown. A coding agent can leave parts out, such as the text of a section. */
+export function fillBlock(block: Block): Block {
+  switch (block.type) {
+    case "accordion":
+      block.label ??= "New section";
+      block.content ??= "";
+      break;
+    case "pills":
+      block.items ??= [];
+      break;
+    case "quote":
+      block.content ??= "";
+      break;
+  }
+  return block;
+}
+
 // ── Metric tracking ─────────────────────────────────────────────────────
 
 export type MetricFrequency = "daily" | "weekly" | "monthly" | "quarterly";

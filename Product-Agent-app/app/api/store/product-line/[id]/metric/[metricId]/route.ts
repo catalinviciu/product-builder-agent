@@ -5,7 +5,7 @@ import {
   getChildMetrics,
   outcomesForMetric,
   syncOutcomeParentage,
-  upsertDataPoint,
+  changeFrequency,
 } from "@/app/lib/metrics";
 import type { Metric } from "@/app/lib/schemas";
 
@@ -76,7 +76,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (!metric) throw new Error("Metric not found");
 
       for (const key of PATCHABLE) {
-        if (!(key in patch)) continue;
+        if (!(key in patch) || key === "frequency") continue;
         // Validation above already confines null to the four target fields.
         if (patch[key] === null && TARGET_FIELDS.has(key)) {
           delete (metric as unknown as Record<string, unknown>)[key];
@@ -87,11 +87,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         }
       }
 
-      if (patch.frequency !== undefined) {
-        const points = metric.dataSeries;
-        metric.dataSeries = [];
-        for (const dp of points) upsertDataPoint(metric, dp.date, dp.value);
-      }
+      if (patch.frequency !== undefined) changeFrequency(metric, patch.frequency as Metric["frequency"]);
 
       return { store, result: metric as Metric };
     });
