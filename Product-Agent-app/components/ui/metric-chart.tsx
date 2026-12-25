@@ -7,6 +7,7 @@ import {
   useXAxisScale, useYAxisScale, usePlotArea,
 } from "recharts";
 import { cn } from "@/lib/utils";
+import { todayIso } from "@/app/lib/schemas";
 
 // ── Public types & constants ────────────────────────────────────────────
 
@@ -359,7 +360,7 @@ function MetricChart({
     projection: dp.date === lastPoint.date ? dp.value : undefined as number | undefined,
   }));
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
 
   if (hasProjection) {
     chartData.push({
@@ -382,7 +383,7 @@ function MetricChart({
 
   const firstDate = chartData[0].date;
   const lastDate = chartData[chartData.length - 1].date;
-  const showToday = todayIso >= firstDate && todayIso <= lastDate;
+  const showToday = today >= firstDate && today <= lastDate;
   const visibleMarkers = solutionMarkers?.filter(
     (m) => m.date >= firstDate && m.date <= lastDate
   );
@@ -411,7 +412,7 @@ function MetricChart({
             />
           )}
           {showToday && (
-            <Customized component={<TodayMarker todayIso={todayIso} chartData={chartData} />} />
+            <Customized component={<TodayMarker todayIso={today} chartData={chartData} />} />
           )}
           <Area
             type="monotone"

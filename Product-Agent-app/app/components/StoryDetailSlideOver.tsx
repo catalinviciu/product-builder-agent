@@ -14,13 +14,7 @@ import { isSettingsFieldFilled, type SettingsFieldKey } from "@/app/lib/settings
 import { trackEvent } from "@/app/lib/analytics";
 import { showToast } from "@/components/ui/toast";
 import { MarkdownBlock } from "@/app/components/MarkdownToolbar";
-import {
-  filterStoriesForPersona,
-  orderStoriesForTraversal,
-  resolvePrimaryPersona,
-  iterationKindName,
-} from "@/app/lib/story-map-utils";
-import { resolveBackbone } from "@/app/lib/story-backbone";
+import { findLinkedStory, iterationKindName, storyNeighbours } from "@/app/lib/story-map-utils";
 
 // Keeps the panel's compact text size and list spacing when text fields render as markdown
 const STORY_TEXT =
@@ -308,6 +302,7 @@ export function StoryDetailSlideOver() {
   const navigateStoryDetail = useAppStore((s) => s.navigateStoryDetail);
   const openStoryDetail = useAppStore((s) => s.openStoryDetail);
   const navigateTo = useAppStore((s) => s.navigateTo);
+  const switchProductLine = useAppStore((s) => s.switchProductLine);
   const productLines = useAppStore((s) => s.productLines);
   const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
 
@@ -317,61 +312,43 @@ export function StoryDetailSlideOver() {
   const solution = solutionId ? productLine.entities?.[solutionId] : null;
   const story = solution?.stories?.find((s) => s.id === storyId) ?? null;
 
-  // Derive prev/next for traversal (active persona only)
-  const { prev, next } = useMemo(() => {
-    if (!solution?.stories || solution.stories.length === 0) {
-      return { prev: null, next: null };
-    }
-    // Mirror PattonMap's activePersona derivation
-    const activePersona = resolvePrimaryPersona(solution.stories);
-    const visible = filterStoriesForPersona(solution.stories, activePersona);
-    const columns = resolveBackbone(solution).flatMap((a) =>
-      a.steps.map((step) => ({ activity: a.name, task: step.name })),
-    );
-    const ordered = orderStoriesForTraversal(visible, columns);
-    const idx = ordered.findIndex((s) => s.id === storyId);
-    return {
-      prev: idx > 0 ? ordered[idx - 1] : null,
-      next: idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null,
-    };
-  }, [solution, storyId]);
+  // Derive prev/next for traversal (the story's own persona only)
+  const { prev, next } = useMemo(
+    () => (solution ? storyNeighbours(solution, storyId) : { prev: null, next: null }),
+    [solution, storyId],
+  );
 
   // URL write: reflect open story in URL without triggering a Next.js navigation
   useEffect(() => {
     if (typeof window === "undefined") return;
     const url = new URL(window.location.href);
-    if (open && storyId) {
+    if (open && storyId && solutionId) {
       url.searchParams.set("story", storyId);
+      url.searchParams.set("solution", solutionId);
     } else {
       url.searchParams.delete("story");
+      url.searchParams.delete("solution");
     }
     window.history.replaceState(null, "", url.toString());
-  }, [open, storyId]);
+  }, [open, storyId, solutionId]);
 
-  // URL read: hydrate panel from ?story=<id> on mount / when URL changes
+  // URL read: hydrate panel from ?story=<id>&solution=<id> on mount / when URL changes
   const searchParams = useSearchParams();
   useEffect(() => {
     const urlStoryId = searchParams.get("story");
     if (!urlStoryId || urlStoryId === storyId) return;
-    // Search across all product lines for the story's owning solution
-    let foundSolutionId: string | null = null;
-    outer: for (const pl of Object.values(productLines)) {
-      for (const entity of Object.values(pl.entities ?? {})) {
-        if (entity.stories?.some((s) => s.id === urlStoryId)) {
-          foundSolutionId = entity.id;
-          break outer;
-        }
-      }
-    }
-    if (!foundSolutionId) {
+    const found = findLinkedStory(productLines, productLine.id, urlStoryId, searchParams.get("solution"));
+    if (!found) {
       // Story not found — strip the param silently
       const url = new URL(window.location.href);
       url.searchParams.delete("story");
+      url.searchParams.delete("solution");
       window.history.replaceState(null, "", url.toString());
       return;
     }
-    navigateTo(foundSolutionId);
-    openStoryDetail(foundSolutionId, urlStoryId);
+    if (found.productLineId !== productLine.id) switchProductLine(found.productLineId);
+    navigateTo(found.solutionId);
+    openStoryDetail(found.solutionId, urlStoryId);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 

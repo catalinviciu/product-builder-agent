@@ -16,6 +16,7 @@ import { resolveBackbone } from "@/app/lib/story-backbone";
 import {
   CHILD_LEVEL,
   metricTypeForLevel,
+  todayIso,
   type Block,
   type Entity,
   type EntityLevel,
@@ -240,7 +241,7 @@ export function createEntityIn(store: Store, input: CreateEntityInput): Entity {
   if (validationError) throw new Error(validationError);
 
   const id = randomUUID();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const status: EntityStatus = input.status ?? "draft";
 
   const entity: Entity = {
@@ -378,7 +379,7 @@ export function patchEntity(entity: Entity, patch: Partial<Entity>): Entity {
   // Track status transitions in history
   if (patch.status && patch.status !== statusBefore) {
     entity.statusHistory = entity.statusHistory ?? [];
-    entity.statusHistory.push({ status: patch.status, date: new Date().toISOString().slice(0, 10) });
+    entity.statusHistory.push({ status: patch.status, date: todayIso() });
   }
   return entity;
 }

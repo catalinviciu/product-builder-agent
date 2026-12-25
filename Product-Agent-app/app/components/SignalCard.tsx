@@ -183,7 +183,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
   const fmt = (v: number) => formatMetricValue(v, metric.valueFormat);
 
   const lastRecordedDate = latestValue
-    ? new Date(latestValue.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    ? new Date(latestValue.date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })
     : null;
 
   const recentValues = metric.dataSeries

@@ -199,6 +199,11 @@ export function getPeriodDate(date: Date, frequency: MetricFrequency): string {
   }
 }
 
+/** Today's date where the user is. `toISOString` gives the UTC date, which can be a day off. */
+export function todayIso(): string {
+  return getPeriodDate(new Date(), "daily");
+}
+
 /** 1-4, from a date's month. */
 export function getQuarter(date: Date): number {
   return Math.floor(date.getMonth() / 3) + 1;

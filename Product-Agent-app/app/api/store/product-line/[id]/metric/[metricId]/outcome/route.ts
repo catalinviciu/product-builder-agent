@@ -9,7 +9,7 @@ import {
   placeOutcome,
   syncOutcomeParentage,
 } from "@/app/lib/metrics";
-import { createBlockTemplate } from "@/app/lib/schemas";
+import { createBlockTemplate, todayIso } from "@/app/lib/schemas";
 import type { Entity } from "@/app/lib/schemas";
 
 /**
@@ -53,7 +53,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         entity = existing;
       } else {
         const level = levelForMetric(pl, metricId);
-        const today = new Date().toISOString().slice(0, 10);
+        const today = todayIso();
         const newId = randomUUID();
         entity = {
           id: newId,

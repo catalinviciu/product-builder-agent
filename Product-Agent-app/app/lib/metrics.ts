@@ -8,7 +8,7 @@
  * tree; the metric itself is independent of any outcome.
  */
 
-import { getPeriodDate, formatMetricValue, CLOSED_OUTCOME_STATUSES, CURRENT_SCHEMA_VERSION } from "./schemas";
+import { getPeriodDate, todayIso, formatMetricValue, CLOSED_OUTCOME_STATUSES, CURRENT_SCHEMA_VERSION } from "./schemas";
 import type {
   Entity,
   EntityLevel,
@@ -395,7 +395,7 @@ export function createMetric(id: string, input: NewMetricInput): Metric {
     frequency: input.frequency ?? "weekly",
     valueFormat: input.valueFormat ?? "number",
     dataSeries: [],
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: todayIso(),
   };
   if (input.parentMetricId) metric.parentMetricId = input.parentMetricId;
   if (input.initialValue !== undefined) metric.initialValue = input.initialValue;
@@ -456,7 +456,7 @@ export function migrateProductLineToMetrics(pl: ProductLine): boolean {
       frequency: block?.frequency ?? rootSignal?.frequency ?? "weekly",
       valueFormat: block?.valueFormat ?? rootSignal?.valueFormat ?? "number",
       dataSeries: (block?.dataSeries?.length ? block.dataSeries : rootSignal?.dataSeries) ?? [],
-      createdAt: rootSignal?.createdAt ?? new Date().toISOString().slice(0, 10),
+      createdAt: rootSignal?.createdAt ?? todayIso(),
     };
 
     if (block?.initialValue !== undefined) metric.initialValue = block.initialValue;

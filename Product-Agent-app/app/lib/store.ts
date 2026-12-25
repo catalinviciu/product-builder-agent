@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
-import { DEFAULT_PRODUCT_LINE_ID, DEFAULT_PRODUCT_LINE_SETTINGS, metricTypeForLevel, createBlockTemplate } from "./schemas";
+import { DEFAULT_PRODUCT_LINE_ID, DEFAULT_PRODUCT_LINE_SETTINGS, metricTypeForLevel, createBlockTemplate, todayIso } from "./schemas";
 import type { Entity, Block, ProductLine, ProductLineSettings, DiscoveryTree, Persona, AssumptionType, TestType, IceScore, EntityStatus, Metric, EntityLevel } from "./schemas";
 import {
   getMetric,
@@ -1228,14 +1228,14 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     set((draft) => {
       const pl = draft.productLines[draft.currentProductLineId];
       if (!pl || !pl.entities[id]) return;
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const today = todayIso();
       const cascade = (eid: string) => {
         const e = pl.entities[eid];
         if (!e) return;
         if (e.status !== "dropped") {
           e.status = "dropped";
           if (!e.statusHistory) e.statusHistory = [];
-          e.statusHistory.push({ status: "dropped", date: todayIso });
+          e.statusHistory.push({ status: "dropped", date: today });
         }
         e.children.forEach(cascade);
       };
@@ -1260,7 +1260,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!draftPl.entities[id].statusHistory) draftPl.entities[id].statusHistory = [];
       draftPl.entities[id].statusHistory!.push({
         status,
-        date: new Date().toISOString().slice(0, 10),
+        date: todayIso(),
       });
     });
 
@@ -1428,7 +1428,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
         icon: outcomeLevel === "business_outcome" ? "Target" : "TrendingUp",
         description: "",
         status: "draft",
-        statusHistory: [{ status: "draft", date: new Date().toISOString().slice(0, 10) }],
+        statusHistory: [{ status: "draft", date: todayIso() }],
         children: [],
         blocks: createBlockTemplate(outcomeLevel, id),
         metricId,

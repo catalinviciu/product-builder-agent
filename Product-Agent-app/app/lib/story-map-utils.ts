@@ -1,4 +1,5 @@
-import type { Story, StoryIterationKind, StoryMapActivity } from "@/app/lib/schemas";
+import type { Entity, ProductLine, Story, StoryIterationKind, StoryMapActivity } from "@/app/lib/schemas";
+import { resolveBackbone } from "@/app/lib/story-backbone";
 
 export const SYSTEM_PERSONA = "System";
 
@@ -111,6 +112,46 @@ export function orderStoriesForTraversal(
     }
   }
   return result;
+}
+
+/** The stories before and after this one, in the order of the map it is on: its own persona's. */
+export function storyNeighbours(
+  solution: Pick<Entity, "stories" | "backbone">,
+  storyId: string | null,
+): { prev: Story | null; next: Story | null } {
+  const stories = solution.stories ?? [];
+  const persona = stories.find((s) => s.id === storyId)?.persona;
+  const visible = filterStoriesForPersona(
+    stories,
+    persona && persona !== SYSTEM_PERSONA ? persona : resolvePrimaryPersona(stories),
+  );
+  const columns = resolveBackbone(solution).flatMap((a) =>
+    a.steps.map((step) => ({ activity: a.name, task: step.name })),
+  );
+  const ordered = orderStoriesForTraversal(visible, columns);
+  const idx = ordered.findIndex((s) => s.id === storyId);
+  return { prev: ordered[idx - 1] ?? null, next: idx < 0 ? null : ordered[idx + 1] ?? null };
+}
+
+/**
+ * Finds the story a link points to. Story ids start again in every solution, so
+ * the link names the solution too. Older links don't: for those, the product
+ * line on screen goes first.
+ */
+export function findLinkedStory(
+  productLines: Record<string, ProductLine>,
+  currentId: string,
+  storyId: string,
+  solutionId: string | null,
+): { productLineId: string; solutionId: string } | null {
+  const ids = [currentId, ...Object.keys(productLines).filter((id) => id !== currentId)];
+  for (const productLineId of ids) {
+    const entities = productLines[productLineId]?.entities ?? {};
+    const candidates = solutionId ? [entities[solutionId]] : Object.values(entities);
+    const found = candidates.find((e) => e?.stories?.some((s) => s.id === storyId));
+    if (found) return { productLineId, solutionId: found.id };
+  }
+  return null;
 }
 
 /**
