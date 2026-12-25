@@ -43,7 +43,7 @@
 | **Delete product line** | Delete a product line from the Product Line Selector | `Product Line Selector` |
 | **Start co-worker setup** | See co-worker intro card on first visit to an empty product line | `CoworkerIntroCard` · `EntityView (RootView)` |
 |  | Copy co-worker setup prompt to clipboard and track Coworker Setup Started event | `CoworkerIntroCard` · `buildNewProductLineSetupPrompt` |
-|  | Dismiss the intro card and see persistent co-worker button in the empty state | `CoworkerIntroCard` · `CoworkerEmptyButton` · `EntityView (RootView)` |
+|  | Skip the intro card to add things by hand, with the co-worker button still there | `CoworkerIntroCard` · `CoworkerEmptyButton` · `EntityView (RootView)` |
 |  | Re-access co-worker setup prompt via the compact button after dismissing the card | `CoworkerEmptyButton` |
 
 
@@ -73,9 +73,9 @@
 | Step | Story | Components |
 |:-----|:------|:-----------|
 | **View existing personas** | Expand the Persona Manager to see all personas for this product line | `PersonaManager` |
-|  | Hover a persona name to see its markdown-rendered description in a tooltip | `PersonaManager` · `Tooltip` · `MarkdownBlock` |
+|  | Hover a persona name to read its description | `PersonaManager` · `Tooltip` · `MarkdownBlock` |
 | **Add a persona** | Create a new persona with name and markdown description via the slide-over form | `PersonaManager` · `PersonaSlideOver` · `MarkdownToolbar` |
-| **Edit a persona** | Open an existing persona in the slide-over to update its details | `PersonaManager` · `PersonaSlideOver` · `MarkdownToolbar` |
+| **Edit a persona** | Click a persona to update its details, with a question before unsaved text is lost | `PersonaManager` · `PersonaSlideOver` · `MarkdownToolbar` |
 | **Delete a persona** | Remove a persona with a confirmation prompt | `PersonaManager` |
 
 
@@ -88,11 +88,11 @@
 | **Add Business Outcome** | Create a new Business Outcome with title and description | `RootView` · `Add Root Form` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
 |  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
-|  | Add a content block (accordion, pills, or quote) | `EntityView` · `Add Block Button` |
-|  | Edit or delete an existing content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
+|  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
+|  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Configure the outcome's metric — name, cadence, value format, starting value, target and date range — from the metric card | `EntityBlocks` · `MetricSettingsForm` · `BlockRenderer` |
 |  | Record a metric data point and view progress in the interactive area chart with hover tooltips | `MetricCard` · `MetricChart` · `RecordValueForm` · `MetricRecordForm` |
-|  | Change entity status via the Status Picker | `EntityView` · `Status Picker` |
+|  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
 |  | Delete the entity (only when it has no children) | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
@@ -112,12 +112,12 @@
 | **Add Product Outcome** | Create a new Product Outcome with title and description | `EntityView` · `Add Child Button` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
 |  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
-|  | Add a content block (accordion, pills, or quote) | `EntityView` · `Add Block Button` |
-|  | Edit or delete an existing content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
+|  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
+|  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Configure the outcome's metric — name, cadence, value format, starting value, target and date range — from the metric card | `EntityBlocks` · `MetricSettingsForm` · `BlockRenderer` |
 |  | Record a metric data point and view progress in the interactive area chart with hover tooltips | `MetricCard` · `MetricChart` · `RecordValueForm` · `MetricRecordForm` |
 |  | View solution completion markers on the metric chart showing when child solutions were marked done | `MetricCard` · `MetricChart` |
-|  | Change entity status via the Status Picker | `EntityView` · `Status Picker` |
+|  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
 |  | Delete the entity (only when it has no children) | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
@@ -143,9 +143,9 @@
 | **Score opportunity with ICE** | Rate the opportunity using Impact, Confidence, and Ease sliders (1–10 each) to compute an ICE score | `EntityView` · `IceScorePanel` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
 |  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
-|  | Add a content block (accordion, pills, or quote) | `EntityView` · `Add Block Button` |
-|  | Edit or delete an existing content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
-|  | Change entity status via the Status Picker | `EntityView` · `Status Picker` |
+|  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
+|  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
+|  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
 |  | Delete the entity (only when it has no children) | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
@@ -162,9 +162,9 @@
 | **Add Solution** | Create a new Solution with title and description | `EntityView` · `Add Child Button` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
 |  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
-|  | Add a content block (accordion, pills, or quote) | `EntityView` · `Add Block Button` |
-|  | Edit or delete an existing content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
-|  | Change entity status via the Status Picker | `EntityView` · `Status Picker` |
+|  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
+|  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
+|  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
 |  | Delete the entity (only when it has no children) | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
@@ -208,9 +208,9 @@
 |  | View the colored type pill on the entity and on child cards in the parent grid | `EntityView` · `ChildEntityCard` |
 | **Refine the Assumption** | Edit the entity title inline | `EntityView` · `EditableText` |
 |  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
-|  | Add a content block (accordion, pills, or quote) | `EntityView` · `Add Block Button` |
-|  | Edit or delete an existing content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
-|  | Change entity status via the Status Picker | `EntityView` · `Status Picker` |
+|  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
+|  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
+|  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
 |  | Delete the entity (only when it has no children) | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
@@ -219,9 +219,9 @@
 |  | View the colored type pill on the entity and on child cards in the parent grid | `EntityView` · `ChildEntityCard` |
 | **Refine the Test** | Edit the entity title inline | `EntityView` · `EditableText` |
 |  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
-|  | Add a content block (accordion, pills, or quote) | `EntityView` · `Add Block Button` |
-|  | Edit or delete an existing content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
-|  | Change entity status via the Status Picker | `EntityView` · `Status Picker` |
+|  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
+|  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
+|  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
 |  | Delete the entity (only when it has no children) | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
