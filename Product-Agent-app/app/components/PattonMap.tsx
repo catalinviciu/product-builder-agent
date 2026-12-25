@@ -18,6 +18,7 @@ import {
   deriveIterationRows,
   filterStoriesForPersona,
   getStoriesAt,
+  isInRow,
   isSystemTask,
   iterationKindName,
   resolvePrimaryPersona,
@@ -274,7 +275,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
             const rowKey = `${iter.kind}-${iter.label}`;
             const isLastRow = iter.kind === lastIterRow.kind && iter.label === lastIterRow.label;
             const iterStoriesFull = visibleStories
-              .filter((s) => s.iteration.kind === iter.kind && s.iteration.label === iter.label);
+              .filter((s) => isInRow(s, iter));
             const unfinished = iterStoriesFull.filter((s) => !s.done);
             const doneCount = iterStoriesFull.length - unfinished.length;
             const kindName = iterationKindName(iter);

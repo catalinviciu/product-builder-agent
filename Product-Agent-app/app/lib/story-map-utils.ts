@@ -37,6 +37,11 @@ export function deriveIterationRows(stories: Story[]): IterationRow[] {
   return [...(ws ? [ws] : []), ...enhMap.values(), ...(ga ? [ga] : [])];
 }
 
+/** Whether a story belongs in this row. There is one row each for ws and ga, whatever their stories' labels say. */
+export function isInRow({ iteration }: Story, row: IterationRow): boolean {
+  return iteration.kind === row.kind && (row.kind !== "enh" || iteration.label === row.label);
+}
+
 const ITERATION_KIND_NAME: Record<StoryIterationKind, string> = {
   ws: "Walking skeleton",
   enh: "Enhancement",
@@ -80,7 +85,7 @@ export function getStoriesAt(
   row: IterationRow
 ): Story[] {
   return stories.filter(
-    (s) => s.activity === column.activity && s.task === column.task && s.iteration.kind === row.kind && s.iteration.label === row.label
+    (s) => s.activity === column.activity && s.task === column.task && isInRow(s, row)
   );
 }
 
