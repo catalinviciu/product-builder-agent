@@ -73,13 +73,14 @@ export async function openSandbox() {
   const { readLinks } = await import('../app/lib/sharing/links');
   assert.deepEqual(Object.keys(await readStore()), [marker], wrongFolder);
   assert.deepEqual(Object.keys(await readLinks()), [marker], wrongFolder);
-  const { changePushedBox, check, checkNewer, finishPull, goBack, open, pull, push, share } = await import('../app/lib/sharing/actions');
+  const { changePushedBox, check, checkNewer, finishPull, goBack, open, pull, push, recount, share } = await import('../app/lib/sharing/actions');
 
   const server = await serveRepos(root);
 
   return {
-    file, writeStore, writeLinks, pull, push, finishPull, changePushedBox, check, checkNewer, goBack, open, share,
+    file, writeStore, writeLinks, pull, push, finishPull, changePushedBox, check, checkNewer, goBack, open, recount, share,
     url: `http://localhost:${(server.address() as AddressInfo).port}/acme/shop.git`,
+    connection,
     storeText: () => readFileSync(file('store.json'), 'utf-8'),
     /** Everyone else's side of the repo. */
     repo: openRepo(path.join(root, 'acme', 'shop.git')),
@@ -141,6 +142,9 @@ function openRepo(gitDir: string) {
  * Serves the repos in `root` over http, because the app only accepts web and SSH links. It starts Git's own
  * server programs directly: `git http-backend` does the same, but starts three programs for every request.
  */
+/** While true, the server takes a push and the connection drops before it can say so. */
+const connection = { losesReply: false };
+
 async function serveRepos(root: string): Promise<http.Server> {
   // What Git answers first in protocol 2: only what the server can do, nothing about the repo. So once is enough.
   let greeting: Buffer | undefined;
@@ -169,6 +173,10 @@ async function serveRepos(root: string): Promise<http.Server> {
     if (listing && !protocol.includes('version=2')) {
       const line = `# service=${service}\n`;
       res.write(`${(line.length + 4).toString(16).padStart(4, '0')}${line}0000`);
+    }
+    if (connection.losesReply && action === 'git-receive-pack') {
+      git.stdout.resume();
+      return void git.on('close', () => res.destroy());
     }
     git.stdout.pipe(res);
   });

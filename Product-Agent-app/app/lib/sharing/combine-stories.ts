@@ -6,7 +6,7 @@
  */
 import type { Entity, Story, StoryMapActivity, StoryMapStep } from "@/app/lib/schemas";
 import { resolveBackbone } from "@/app/lib/story-backbone";
-import { clashKey, hadThing, type AddClash, type ClashPlace, type Returned, type Shown } from "./clashes";
+import { clashKey, hadThing, type AddClash, type ClashPlace, type ClashWords, type Returned, type Shown } from "./clashes";
 import { combineOrder, idKeeper, pick, pickFields, same, type Three } from "./three-way";
 
 export interface RenumberedStory {
@@ -55,7 +55,7 @@ interface StoryRow extends Three<Story> {
 }
 
 /** The clashes the person was shown, and the approved version of the solution at that time. */
-type ShownSolution = Pick<Shown, "listed"> & { theirs: Entity };
+type ShownSolution = Pick<Shown, "listed"> & { theirs: Entity; words: ClashWords };
 
 /** Tells a story apart in clash keys, also from one that had its number before. */
 const rowPart = (row: StoryRow, id: string) => (row.base ? id : `new/${id}`);
@@ -150,7 +150,7 @@ function combineMaps(
   solution: Pick<Entity, "id" | "title">,
   addClash: AddClash,
   returned: Returned[],
-  { listed, shownMap }: Pick<Shown, "listed"> & { shownMap: MapIndex },
+  { listed, shownMap, words }: Pick<ShownSolution, "listed" | "words"> & { shownMap: MapIndex },
 ): StoryMapActivity[] {
   const { base, mine, theirs } = maps;
   const inMap = `in the story map of "${solution.title}"`;
@@ -178,7 +178,7 @@ function combineMaps(
       const { place, where } = about("story", story.title, part, "step");
       addClash({
         place, where,
-        text: `You and someone else moved the story "${story.title}" to different steps.`,
+        text: words.both(`moved the story "${story.title}" to different steps`, `moved the story "${story.title}" to another step`),
         before: stepPlace(base, at("base")), mine: stepPlace(mine, at("mine")), theirs: stepPlace(theirs, at("theirs")),
       });
     }, wasListed("story", part, "step"))!;
@@ -211,7 +211,10 @@ function combineMaps(
         if (changed || wanted.has(key)) {
           addClash({
             ...about("step", name, (left ?? b).step.id, "deleted"),
-            text: `One of you deleted the story map step "${name}" in "${solution.title}", and the other changed it or added a story to it.`,
+            text: words.oneOfTwo(
+              `One of you deleted the story map step "${name}" in "${solution.title}", and the other changed it or added a story to it.`,
+              `The story map step "${name}" in "${solution.title}" is only in your tree or only in the approved version, and it's different from what you pushed.`,
+            ),
             before: values(base, b), mine: values(mine, m), theirs: values(theirs, t),
           });
         }
@@ -233,14 +236,14 @@ function combineMaps(
       const value = (x: StoryMapStep | undefined) => x?.[field as keyof StoryMapStep];
       addClash({
         place, where: `${where}, ${field}`,
-        text: `You and someone else changed the story map step "${name}" in "${solution.title}".`,
+        text: words.both(`changed the story map step "${name}" in "${solution.title}"`),
         before: value(b?.step), mine: value(m.step), theirs: value(t.step),
       });
     }, (field) => wasListed("story-map", stepNumber, `step-${field}`));
     const activityKey = pick({ base: b?.activityKey, mine: m.activityKey, theirs: t.activityKey }, () =>
       addClash({
         ...about("step", name, stepNumber, "step-activity"),
-        text: `You and someone else moved the story map step "${name}" to different activities.`,
+        text: words.both(`moved the story map step "${name}" to different activities`, `moved the story map step "${name}" to another activity`),
         before: stepPlace(base, key)?.activity, mine: stepPlace(mine, key)?.activity, theirs: stepPlace(theirs, key)?.activity,
       }),
       wasListed("story-map", stepNumber, "step-activity"),
@@ -272,7 +275,7 @@ function combineMaps(
           const value = (x: StoryMapActivity | undefined) => x?.[field as keyof StoryMapActivity];
           addClash({
             place, where: `${where}, ${field}`,
-            text: `You and someone else changed the story map activity "${known.name}" in "${solution.title}".`,
+            text: words.both(`changed the story map activity "${known.name}" in "${solution.title}"`),
             before: value(b), mine: value(m), theirs: value(t),
           });
         }, (field) => wasListed("story-map", (b ?? m).id, `activity-${field}`))
@@ -332,7 +335,7 @@ export function combineStories(
   shown: ShownSolution,
 ): { renumbered: RenumberedStory[]; returned: Returned[] } {
   const part = (e: Entity) => ({ stories: e.stories ?? [], backbone: e.backbone ?? [] });
-  const { listed } = shown;
+  const { listed, words } = shown;
   const isShown = [...listed.keys()].some((key) => key.startsWith(`story:${into.id}:`) || key.startsWith(`story-map:${into.id}:`));
   const from = same(part(mine), part(theirs)) || (!isShown && same(part(mine), part(base))) ? theirs
     : same(part(theirs), part(base)) ? mine
@@ -367,9 +370,9 @@ export function combineStories(
     if (row.base && (!row.mine || !row.theirs)) {
       const left = row.mine ?? row.theirs;
       if (left && ((row.mine && wasShown) || isEdited(row.base, left, row.mine ? "mine" : "theirs"))) {
-        const [who, other] = row.mine ? ["Someone else", "you"] : ["You", "someone else"];
-        addClash({ ...about("deleted"), text: `${who} deleted the story "${known.title}", and ${other} changed it.` });
-        returned.push({ name: `the story "${known.title}"`, deletedBy: row.mine ? "theirs" : "mine" });
+        const deletedBy = row.mine ? "theirs" : "mine";
+        addClash({ ...about("deleted"), text: words.deleted(deletedBy, `the story "${known.title}"`, "changed it") });
+        returned.push({ name: `the story "${known.title}"`, deletedBy });
         kept.set(row.key, { row, story: structuredClone(left), isReturned: true });
       }
       continue;
@@ -383,7 +386,13 @@ export function combineStories(
     const wasRenamed = listed.has(clashKey(about("renamed").place));
     if (wasRenamed ? !same(row.mine, row.theirs) : retitled && isEdited(row.base!, row[other]!, other)) {
       const [who, them] = row.theirs.title === row.base!.title ? ["You", "someone else"] : ["Someone else", "you"];
-      addClash({ ...about("renamed"), text: `${who} renamed the story "${row.base!.title}" or replaced it with another one, and ${them} changed it.` });
+      addClash({
+        ...about("renamed"),
+        text: words.oneOfTwo(
+          `${who} renamed the story "${row.base!.title}" or replaced it with another one, and ${them} changed it.`,
+          `The story "${row.base!.title}" has another title or was replaced in your tree or in the approved version, and the other one has other changes.`,
+        ),
+      });
       kept.set(row.key, { row, story: structuredClone(known) });
       continue;
     }
@@ -396,8 +405,8 @@ export function combineStories(
       addClash({
         ...rest,
         text: isMove
-          ? `You and someone else moved the story "${known.title}" to different steps.`
-          : `You and someone else changed the ${STORY_FIELDS[field] ?? "details"} of the story "${known.title}".`,
+          ? words.both(`moved the story "${known.title}" to different steps`, `moved the story "${known.title}" to another step`)
+          : words.both(`changed the ${STORY_FIELDS[field] ?? "details"} of the story "${known.title}"`),
         where: `${where}, ${isMove ? "its step" : field}`,
         before: value(row.base), mine: value(row.mine), theirs: value(row.theirs),
       });
@@ -425,7 +434,7 @@ export function combineStories(
 
   if (maps) {
     const shownMap = indexMap(shown.theirs, maps.base);
-    into.backbone = combineMaps(maps, [...kept.values()], into, addClash, returned, { listed, shownMap });
+    into.backbone = combineMaps(maps, [...kept.values()], into, addClash, returned, { listed, shownMap, words });
   }
   into.stories = order.map((key) => kept.get(key)!.story);
   return { renumbered, returned };

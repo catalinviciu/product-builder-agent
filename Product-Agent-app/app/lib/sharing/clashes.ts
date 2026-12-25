@@ -57,11 +57,41 @@ export interface ListedClash {
   copyPath: string;
 }
 
+/** How the sentence about a clash says who did what. */
+export interface ClashWords {
+  /** `alone` is the same said of one person, when that needs other words. */
+  both(did: string, alone?: string): string;
+  /** `did` is what the other one did with it. */
+  deleted(by: "mine" | "theirs", what: string, did: string): string;
+  /** One of the two deleted or renamed it, and the other changed it. */
+  oneOfTwo(pull: string, back: string): string;
+}
+
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+export const PULL_WORDS: ClashWords = {
+  both: (did) => `You and someone else ${did}.`,
+  deleted: (by, what, did) => by === "mine"
+    ? `You deleted ${what}, and someone else ${did}.`
+    : `Someone else deleted ${what}, and you ${did}.`,
+  oneOfTwo: (pull) => pull,
+};
+
+/** After going back, the other side can be just the approved version without what was pushed. So nobody is named. */
+export const BACK_WORDS: ClashWords = {
+  both: (did, alone = did) => `You ${alone} after the push, and the approved version is different there.`,
+  deleted: (by, what) => by === "mine"
+    ? `You deleted ${what} after the push, and the approved version still uses it or is different there.`
+    : `${capital(what)} isn't in the approved version, and you changed or used it after the push.`,
+  oneOfTwo: (_, back) => back,
+};
+
 /** What the person was shown before. What they have now in those places was decided by them. */
 export interface Shown {
   listed: ReadonlyMap<string, Pick<ListedClash, "mineHash">>;
   /** The approved version the clashes were with. */
   theirs: ProductLine;
+  words?: ClashWords;
 }
 
 /** True when the person still had the thing when a clash in it was listed. If it's gone now, they deleted it to settle that. */
@@ -82,7 +112,7 @@ export function returnedText(returned: Returned[], isBack = false): string {
     const list = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0];
     const text = (names.length > 1 ? more : one).replace("{}", () => list);
     const along = `What was deleted along with ${names.length > 1 ? "them" : "it"} is ${deletedBy === "mine" ? "back" : "still here"} too.`;
-    return [text[0].toUpperCase() + text.slice(1), ...(all.length > names.length ? [along] : [])];
+    return [capital(text), ...(all.length > names.length ? [along] : [])];
   };
   if (isBack) {
     return [

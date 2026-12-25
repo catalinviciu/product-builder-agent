@@ -1,4 +1,4 @@
-import type { CheckReply, ClashList, FindReply, LinkedProductLine, NewerReply, PullReply, PushReply, SharingApiReply, SharingInfo } from "./types";
+import type { CheckReply, ClashList, FindReply, LinkedProductLine, NewerReply, PullReply, PushReply, RecountReply, SharingApiReply, SharingInfo } from "./types";
 import type { ProductLine } from "@/app/lib/schemas";
 
 const UNREACHABLE = "Couldn't reach the app. Check that it is still running and try again.";
@@ -44,14 +44,21 @@ export const checkNewerInRepo = (productLineId: string) =>
 export const changePushedBox = (productLineId: string, seq: number, change: "copied" | "closed") =>
   post<{ sharing: SharingInfo }>("pushed-box", { productLineId, seq, change });
 
+/** What the server needs of a list of clashes. */
+const shownPart = ({ blob, listed, sentBlob, revision }: ClashList) => ({ blob, listed, sentBlob, revision });
+
+/** Which of the listed clashes are settled by now. Changes nothing. */
+export const recountInRepo = (productLineId: string, list: ClashList) =>
+  post<RecountReply>("recount", { productLineId, shown: shownPart(list) });
+
 /** Finishes a pull, or going back, with the clashes it listed. */
-export const finishPullFromRepo = (productLineId: string, { blob, listed, sentBlob }: ClashList, confirmed: boolean) =>
-  post<PullReply>("finish-pull", { productLineId, shown: { blob, listed, sentBlob }, confirmed });
+export const finishPullFromRepo = (productLineId: string, list: ClashList, confirmed: boolean) =>
+  post<PullReply>("finish-pull", { productLineId, shown: shownPart(list), confirmed });
 
 /** `list` is what an earlier pull listed, if it wasn't finished. */
 export const pullFromRepo = (productLineId: string, list?: ClashList) =>
-  post<PullReply>("pull", { productLineId, shown: list && { blob: list.blob, listed: list.listed } });
+  post<PullReply>("pull", { productLineId, shown: list && shownPart(list) });
 
 /** Takes what the last push sent out of the tree. `list` is what going back listed before, if it wasn't finished. */
 export const goBackInRepo = (productLineId: string, list?: ClashList) =>
-  post<PullReply>("go-back", { productLineId, shown: list && { blob: list.blob, listed: list.listed, sentBlob: list.sentBlob } });
+  post<PullReply>("go-back", { productLineId, shown: list && shownPart(list) });

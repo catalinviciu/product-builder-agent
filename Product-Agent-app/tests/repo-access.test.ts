@@ -8,7 +8,7 @@ import { after, test } from 'node:test';
 // Before any app code, so nothing touches the app's own data
 import { box } from './pull-steps';
 import { readAccess } from '../app/lib/sharing/repo-access';
-import type { RepoLink } from '../app/lib/sharing/repo-url';
+import { parseRepoUrl, type RepoLink } from '../app/lib/sharing/repo-url';
 
 const SIGN_IN = `Basic ${Buffer.from('me:secret').toString('base64')}`;
 const isSignedIn = (req: http.IncomingMessage) => req.headers.authorization === SIGN_IN;
@@ -154,4 +154,28 @@ test('SSH link: a repo that can be read on its web address is public', async () 
   box.repo.approve('other', '{}');
   const link: RepoLink = { url: 'git@host:acme/shop.git', repoName: 'acme/shop', webUrl: box.url, host: 'other', ssh: true };
   assert.equal(await readAccess(link, false), 'public');
+});
+
+test('SSH link: an address that is only for SSH leads to the website', () => {
+  const links = [
+    ['ssh://git@ssh.github.com:443/acme/shop.git', 'https://github.com/acme/shop'],
+    ['ssh://git@altssh.gitlab.com:443/acme/shop.git', 'https://gitlab.com/acme/shop'],
+    ['git@altssh.bitbucket.org:acme/shop.git', 'https://bitbucket.org/acme/shop'],
+    ['git@git.acme.com:acme/shop.git', 'https://git.acme.com/acme/shop'],
+    ['git@constructor:acme/shop.git', 'https://constructor/acme/shop'],
+  ];
+  for (const [url, webUrl] of links) assert.deepEqual([parseRepoUrl(url).webUrl, parseRepoUrl(url).url], [webUrl, url]);
+});
+
+test('a sign-in question means private where public repos are open, and not on Codeberg', async () => {
+  // Stands in for the real website
+  const proxy = await serve((_, res) => askSignIn(res));
+  const settings = `[http]\n\tproxy = ${proxy}\n`;
+  const on = (host: string) => ({ ...parseRepoUrl(`git@${host}:acme/shop.git`), webUrl: `http://${host}/acme/shop` });
+  for (const [host, access] of [['github.com', 'private'], ['bitbucket.org', 'private'], ['codeberg.org', 'unknown']]) {
+    for (const ssh of [true, false]) {
+      const link = { ...on(host), ssh, ...(ssh ? {} : { url: `http://${host}/acme/shop.git` }) };
+      assert.equal(await having(settings, {}, () => readAccess(link, false)), access, `${host}, SSH: ${ssh}`);
+    }
+  }
 });

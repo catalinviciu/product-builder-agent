@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ProductLine } from '../app/lib/schemas';
+import { BACK_WORDS } from '../app/lib/sharing/clashes';
 import { brokenLinks, combine } from '../app/lib/sharing/combine';
 import { sharingInfo, waitingPush, type LinkRecord } from '../app/lib/sharing/links';
 import { carryForward, withPulledNumbers } from '../app/lib/sharing/sent';
@@ -110,4 +111,27 @@ test('in a record from before pushes noted whether they still wait, an approved 
   assert.deepEqual(offered(record(link)), [true, true, true]);
   // Nothing was pulled since, and the server never gave a link
   assert.deepEqual(offered(record({}, 1)), [true, true, false]);
+});
+
+test('after going back, no clash says that someone else did something', () => {
+  const many = (who: string): Edit => (pl) => {
+    title('opp1', who)(pl);
+    Object.assign(pl.entities.opp1.blocks[0], { label: who });
+    pl.name = who;
+    pl.personas![0].name = who;
+    pl.metrics[1].name = who;
+    pl.metrics[1].dataSeries = [{ date: '2026-02-01', value: who.length }];
+    pl.entities.sol1.stories![0].title = who;
+    pl.entities.sol1.stories![0].context = who;
+  };
+  const sent = edited(BASE, many('Declined'));
+  const [change, remove]: Edit[] = [all(many('Later on'), title('sol2', 'Changed')), (pl) => { deleteItem(pl, 'sol2'); pl.entities.sol1.stories!.shift(); }];
+  for (const [mine, theirs] of [[edited(sent, change), edited(BASE, remove)], [edited(sent, remove), edited(BASE, all(title('sol2', 'Ana')))], [edited(sent, change), BASE]]) {
+    const result = combine(sent, mine, theirs, { listed: new Map(), theirs, words: BACK_WORDS });
+    assert(!result.ok);
+    for (const { text } of result.clashes) assert.doesNotMatch(text, /someone else/i);
+    const deleted = result.clashes.filter((c) => c.key === 'item:sol2:deleted').map((c) => c.text);
+    if (mine.entities.sol2 && !theirs.entities.sol2) assert.deepEqual(deleted, ['"Changed" isn\'t in the approved version, and you changed or used it after the push.']);
+    if (!mine.entities.sol2) assert.deepEqual(deleted, ['You deleted "Ana" after the push, and the approved version still uses it or is different there.']);
+  }
 });

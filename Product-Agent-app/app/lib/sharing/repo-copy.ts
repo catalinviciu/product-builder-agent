@@ -36,6 +36,8 @@ function repoDir(name: string): string {
   return path.join(REPOS_DIR, `${name}.git`);
 }
 
+const copyName = (link: RepoLink) => createHash("sha256").update(link.url).digest("hex").slice(0, 32);
+
 /** An empty repo for commands that only ask questions. */
 export async function probeRepo(): Promise<string> {
   const probe = repoDir("_probe");
@@ -98,7 +100,7 @@ export const withCheckedRepo = <T>(link: RepoLink, fn: (copy: RepoCopy) => Promi
 
 async function syncCopy(link: RepoLink, suffix: string): Promise<RepoCopy> {
   const branch = await readDefaultBranch(link);
-  const gitDir = repoDir(createHash("sha256").update(link.url).digest("hex").slice(0, 32) + suffix);
+  const gitDir = repoDir(copyName(link) + suffix);
   if (branch === null) return cloneEmpty(link, gitDir);
   try {
     await initBare(gitDir);
@@ -115,6 +117,11 @@ async function syncCopy(link: RepoLink, suffix: string): Promise<RepoCopy> {
     await fs.rm(gitDir, { recursive: true, force: true }).catch(() => {});
     throw err;
   }
+}
+
+/** The hidden copy as the last push or pull left it. Git can't ask the repo for what is missing in it. Call inside withRepoLock. */
+export function localCopy(link: RepoLink): RepoCopy {
+  return { link, gitDir: repoDir(copyName(link)), branch: "", empty: false, env: { GIT_ALLOW_PROTOCOL: "none" } };
 }
 
 function git(copy: RepoCopy, args: string[], options: GitOptions = {}) {

@@ -149,3 +149,10 @@ test('for going back after a decline, it says what each version is and to leave 
   assert.doesNotMatch(buildClashPrompt(sample(), { clashes: [clash] }, MARK), /declined/);
   assert.match(returnedText([{ name: '"Weekly list"', deletedBy: 'theirs' }], true), /^"Weekly list" isn't in the approved version\. It's still here/);
 });
+
+test('a clash that is gone by now is named without its old texts', () => {
+  const clash = { key: 'k', place: { kind: 'item' as const, id: 'opp1', field: 'title' }, text: 'Gone one.', where: 'Here', copyPath: COPY, mine: 'Old text' };
+  const prompt = buildClashPrompt(sample(), { clashes: [{ ...clash, isSettled: true, isGone: true }] }, MARK);
+  assert.match(prompt, /Gone one\.\nWhere: Here\nSettled already, so there is no clash here anymore/);
+  assert.doesNotMatch(prompt, /Old text/);
+});

@@ -104,13 +104,25 @@ export type PushReply =
 /** The clashes of a pull, and what the page sends back to finish it. */
 export interface ClashList {
   /** `isSettled`: listed before, and the person changed their text since. `copyPath`: the saved copy with their original text. */
-  clashes: (Clash & { isSettled?: true; copyPath: string })[];
+  clashes: (Clash & {
+    isSettled?: true;
+    copyPath: string;
+    /** Settled in a way that leaves no clash, such as taking their text. */
+    isGone?: true;
+  })[];
   /** Blob id of the approved version they are with. */
   blob: string;
   /** Every clash of this pull so far, also those that are gone by now. */
   listed: ListedClash[];
   /** Only for going back after a decline: blob id of the push that is taken out. */
   sentBlob?: string;
+  /** The product line's revision when it was listed. After another pull, the list is an old one. Older lists don't have it. */
+  revision?: number;
+}
+
+/** How the listed clashes are now. One that is missing is no clash anymore. */
+export interface RecountReply {
+  clashes: { key: string; mine?: unknown; isSettled: boolean }[];
 }
 
 /** Of Pull, of going back to the approved version, and of finishing either one with clashes. */
@@ -135,7 +147,12 @@ export type PullReply =
   /** Only for going back: the push was approved after all. Nothing was changed. */
   | { outcome: "approved"; hasNewer: boolean; sharing: SharingInfo }
   /** Someone else's version of a product line that both had before is approved there. Nothing was changed, and it isn't linked anymore. */
-  | { outcome: "unlinked"; repoName: string };
+  | {
+      outcome: "unlinked";
+      repoName: string;
+      /** It can also be the person's own push, because an approver removed the line that tells. */
+      isUnsure?: true;
+    };
 
 /** Of the check when a linked product line is opened. */
 export type NewerReply = { outcome: "newer" | "nothing-newer" | "sign-in" };

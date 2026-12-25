@@ -12,6 +12,12 @@ import type { RepoAccess } from "./types";
 
 const API_LIMIT_MS = 10_000;
 
+/** Every public repo here can be read on its web address, so a sign-in question there means private. */
+const OPEN_WEBSITES = new Set(["github.com", "bitbucket.org"]);
+
+/** Asks for a sign-in for a repo of a "limited" owner, which anyone with an account can read. And anyone can get one. */
+const isCodeberg = (hostname: string) => hostname === "codeberg.org";
+
 /** How the computer reaches the internet. Everything else in Git's settings can hold a sign-in, so it stays out. */
 const CONNECTION_SETTINGS = new Set([
   "http.proxy", "http.sslcainfo", "http.sslcapath", "http.sslbackend", "http.sslverify",
@@ -21,8 +27,10 @@ const CONNECTION_SETTINGS = new Set([
 /** `isEmpty`: the read with the person's own sign-in found that nothing was ever pushed. */
 export async function readAccess(link: RepoLink, isEmpty: boolean): Promise<RepoAccess> {
   const answer = await readAnonymously(link, isEmpty);
+  const { hostname } = new URL(link.webUrl);
+  if (answer === "private" && isCodeberg(hostname)) return "unknown";
   // The web address of an SSH link is a guess. A GitLab that only allows SSH asks for a sign-in there, also for public projects.
-  const isGuess = link.ssh && new URL(link.webUrl).hostname !== "github.com";
+  const isGuess = link.ssh && !OPEN_WEBSITES.has(hostname);
   return answer === "private" && isGuess ? askGitLab(link) : answer;
 }
 

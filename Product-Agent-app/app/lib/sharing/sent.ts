@@ -6,7 +6,7 @@ import type { ProductLine } from "@/app/lib/schemas";
 import { combine } from "./combine";
 import type { RenumberedStory } from "./combine-stories";
 import { withNewStoryNumbers } from "./late-edits";
-import { parseSharedFile, serializeSharedFile } from "./shared-file";
+import { localHash, parseSharedFile, serializeSharedFile } from "./shared-file";
 
 const FOLDER = path.join(process.cwd(), "data", "sharing");
 const sentFile = (id: string) => path.join(FOLDER, "sent", `${id}.json`);
@@ -57,6 +57,15 @@ export function carryForward(start: ProductLine, sent: ProductLine, incoming: Pr
   const listed = new Map(first.clashes.map((clash) => [clash.key, { mineHash: clash.mine === undefined ? undefined : "sent" }]));
   const kept = combine(start, sent, incoming, { listed, theirs: incoming });
   return kept.ok ? kept.productLine : null;
+}
+
+/**
+ * Whether the approved version has everything that was sent. Not when the two clash: something that was deleted
+ * in the push and changed by someone else is still there, and then combining them gives the approved version too.
+ */
+export function hasAllThatWasSent(start: ProductLine, sent: ProductLine, incoming: ProductLine): boolean {
+  const combined = combine(start, sent, incoming);
+  return combined.ok && localHash(combined.productLine) === localHash(incoming);
 }
 
 /** Gives the stories in what was sent the numbers that a pull has just given them in the tree. */

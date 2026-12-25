@@ -16,15 +16,15 @@ import {
 } from "./links";
 import { shareInFlight } from "./locks";
 import {
-  approvedBlob, approvedHistory, commitFile, listSharedFiles, pushBranch, readBlob,
+  approvedBlob, approvedHistory, commitFile, listSharedFiles, localCopy, pushBranch, readBlob,
   readDefaultBranch, readPushedBranch, sharedPath, syncRepo, withCheckedRepo, withRepoLock, writeBlob, type PushedBranch, type RepoCopy,
 } from "./repo-copy";
 import { readAccess } from "./repo-access";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
-import { carryForward, readSentFile, withPulledNumbers, writeCompared, writeSent } from "./sent";
+import { carryForward, hasAllThatWasSent, readSentFile, withPulledNumbers, writeCompared, writeSent } from "./sent";
 import { newList, settle, type Settled, type ShownList, type Versions } from "./settle";
 import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
-import type { CheckReply, FindReply, LinkedProductLine, NewerReply, PullReply, PushedBox, PushReply, RepoHost, SharingInfo } from "./types";
+import type { CheckReply, FindReply, LinkedProductLine, NewerReply, PullReply, PushedBox, PushReply, RecountReply, RepoHost, SharingInfo } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
 const ALREADY_HERE = "This product line is already in the app.";
@@ -264,13 +264,15 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
   const blob = await writeBlob(copy, serializeSharedFile(pl, record.base ? undefined : hash));
   const commit = await commitFile(copy, sharedPath(id), blob, pl.name, same?.parents);
   const branch = same ? last!.branch : newBranchName(record, id);
-  const printed = await pushBranch(copy, commit, branch);
+  const printed = await noteTried(record, { blob, hash, branch }, id, () => pushBranch(copy, commit, branch));
   const page = requestPage(link, copy.branch, branch, pl.name, printed);
   // Some servers name the page only for a new branch
   const { host, requestUrl } = same && !page.requestUrl ? { host: record.host, requestUrl: last!.requestUrl } : page;
 
   const compared = isApproved ? null : await compareWithApproved(copy, approved.blob, normalizedCopy(pl));
   const updated = await updateRecord(id, (r) => {
+    // It arrived, so the note from before it isn't needed anymore
+    if (!record.base) dropLastTried(r);
     r.seq += 1;
     r.host = host;
     const box = compared && { seq: r.seq, ...compared, ...(same ? { isSameBranch: true as const } : {}) };
@@ -282,6 +284,31 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
   await writeSent(blob, pl).catch((err) => console.error("[sharing] sent version", err));
   if (isApproved) return { outcome: "taken-back", sharing: sharingInfo(updated) };
   return { outcome: "pushed", ...(earlier === "changed" ? { earlier: { url: last?.requestUrl } } : {}), sharing: sharingInfo(updated) };
+}
+
+/**
+ * Notes a push before it starts, while nothing is approved yet. Without that, a push whose answer got lost would
+ * look like someone else's version once it's approved.
+ */
+async function noteTried<T>(before: LinkRecord, version: { blob: string; hash: string; branch: string }, id: string, send: () => Promise<T>): Promise<T> {
+  if (before.base) return send();
+  await updateRecord(id, (r) => {
+    r.seq += 1;
+    r.tried = [...(r.tried ?? []), { ...version, seq: r.seq }];
+  });
+  try {
+    return await send();
+  } catch (err) {
+    // The server turned it down, so it never arrived
+    if (err instanceof SharingError && err.refused) await updateRecord(id, dropLastTried);
+    throw err;
+  }
+}
+
+function dropLastTried(record: LinkRecord): void {
+  record.tried?.pop();
+  if (!record.tried?.length) delete record.tried;
+  record.seq -= 1;
 }
 
 /**
@@ -433,8 +460,30 @@ export async function finishPull(productLineId: unknown, shown: unknown, confirm
   });
 }
 
+/** Which of the listed clashes are settled by now. Only looks, and doesn't ask the repo for anything. */
+export async function recount(productLineId: unknown, shown: unknown): Promise<RecountReply> {
+  const id = String(productLineId);
+  const list = readShownList(shown);
+  const link = await linkOf(id);
+  return withRepoLock(link, async () => {
+    const copy = localCopy(link);
+    const record = linkedRecord(await readLinks(), id);
+    const last = waitingPush(record);
+    if (!isCurrent(list, record) || (list.sentBlob && list.sentBlob !== last?.blob)) throw new SharingError("This list of clashes is an old one.");
+    const start = list.sentBlob
+      ? await readSent(copy, last!, id)
+      : await readStart(copy, await findStart(copy, record, await approvedHistory(copy, sharedPath(id))), id);
+    if (!start) throw new SharingError("The version you started from couldn't be read.");
+    const incoming = await readIncoming(copy, list.blob, id);
+    const mine = normalizedCopy(await withStoreRead((store) => productLineIn(store, id)));
+    const settled = settle({ start, mine, incoming, blob: list.blob, incomingThen: incoming, isBack: !!list.sentBlob }, list);
+    const clashes = settled.outcome === "clashes" ? settled.clashes : [];
+    return { clashes: clashes.map(({ key, mine, isSettled }) => ({ key, mine, isSettled })) };
+  });
+}
+
 function readShownList(shown: unknown): ShownList {
-  const { blob, listed, sentBlob } = (shown ?? {}) as Partial<ShownList>;
+  const { blob, listed, sentBlob, revision } = (shown ?? {}) as Partial<ShownList>;
   const isBlob = (x: unknown) => /^[0-9a-f]{40,64}$/.test(String(x));
   const isText = (x: unknown) => typeof x === "string";
   const isListed = (x: ListedClash | null) =>
@@ -442,13 +491,17 @@ function readShownList(shown: unknown): ShownList {
   if (!isBlob(blob) || (sentBlob !== undefined && !isBlob(sentBlob)) || !Array.isArray(listed) || !listed.every(isListed)) {
     throw new SharingError("The list of clashes couldn't be read. Pull again to get a new one.");
   }
-  return { blob: String(blob), listed, ...(sentBlob ? { sentBlob } : {}) };
+  return { blob: String(blob), listed, ...(sentBlob ? { sentBlob } : {}), ...(typeof revision === "number" ? { revision } : {}) };
 }
 
-async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { confirmed: boolean }): Promise<PullReply> {
+/** False for a list from before the last pull, which another browser can still have. */
+const isCurrent = (list: ShownList | undefined, record: LinkRecord) => list?.revision === undefined || list.revision === record.revision;
+
+async function runPull(link: RepoLink, id: string, shown?: ShownList, finish?: { confirmed: boolean }): Promise<PullReply> {
   const approved = await readApproved(link, id);
   const { copy, record, blob, history } = approved;
   const sharing = sharingInfo(record);
+  const list = isCurrent(shown, record) ? shown : undefined;
 
   if (blob === null) {
     return record.base ? { outcome: "removed", sharing } : { outcome: "not-approved-yet", emptyRepo: copy.empty, sharing };
@@ -460,10 +513,11 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
 
   // Both had the product line before one of them linked it, so there is no version both started from
   const neverShared = record.linkedRevision !== undefined && !record.base;
-  if (neverShared && !(await approvedPush(copy, record, history))) return unlink(id);
+  const ownPush = neverShared ? (await approvedPush(copy, record, history)) ?? (await editedOnBranch(copy, record, history, id)) : undefined;
+  if (neverShared && !ownPush) return unlink(id, await isUnsure(copy, record, history));
 
   const incoming = await readIncoming(copy, blob, id);
-  const startVersion = await findStart(copy, record, history);
+  const startVersion = ownPush ?? (await findStart(copy, record, history));
   const start = await readStart(copy, startVersion, id);
 
   const incomingThen = await readIncomingThen(copy, list, { blob, incoming, start }, id);
@@ -482,13 +536,13 @@ async function runPull(link: RepoLink, id: string, list?: ShownList, finish?: { 
   });
 }
 
-async function unlink(id: string): Promise<PullReply> {
+async function unlink(id: string, unsure: boolean): Promise<PullReply> {
   return withStoreLock(async () => {
     const links = await readLinks();
     const { repoName } = linkedRecord(links, id);
     delete links[id];
     await writeLinks(links);
-    return { outcome: "unlinked", repoName };
+    return { outcome: "unlinked", repoName, ...(unsure ? { isUnsure: true as const } : {}) };
   });
 }
 
@@ -515,9 +569,9 @@ async function runGoBack(link: RepoLink, id: string, list?: ShownList, finish?: 
     return { outcome: "approved", hasNewer: true, sharing: sharingInfo(closed) };
   }
 
-  const shown = list?.sentBlob === last.blob ? list : undefined;
+  const shown = list?.sentBlob === last.blob && isCurrent(list, record) ? list : undefined;
   const incomingThen = await readIncomingThen(copy, shown, { blob, incoming, start: sent }, id);
-  const reply = await bringIn(id, { start: sent, incoming, blob, incomingThen }, shown, finish, {
+  const reply = await bringIn(id, { start: sent, incoming, blob, incomingThen, isBack: true }, shown, finish, {
     // Always saves a copy: the declined changes are only in there from now on
     hasOwnChanges: () => true,
     noteSent: async (latest) => { latest.sent.at(-1)!.isClosed = true; },
@@ -533,8 +587,7 @@ async function wasApproved(
   const startVersion = await findStart(copy, record, history);
   if (startVersion?.blob === last.blob) return true;
   const start = await readStart(copy, startVersion, id);
-  const carried = start && carryForward(start, sent, incoming);
-  return !!carried && localHash(carried) === localHash(incoming);
+  return !!start && hasAllThatWasSent(start, sent, incoming);
 }
 
 async function readIncoming(copy: RepoCopy, blob: string, id: string): Promise<ProductLine> {
@@ -560,7 +613,7 @@ interface BringInSteps {
 
 /** Combines the tree with the approved version and saves the result, or says what has to be settled first. */
 async function bringIn(
-  id: string, { start, incoming, blob, incomingThen }: Omit<Versions, "start" | "mine"> & { start: ProductLine | null },
+  id: string, { start, incoming, blob, incomingThen, isBack }: Omit<Versions, "start" | "mine"> & { start: ProductLine | null },
   list: ShownList | undefined, finish: { confirmed: boolean } | undefined, steps: BringInSteps,
 ): Promise<PullReply> {
   return withStoreLock(async (store): Promise<PullReply> => {
@@ -568,7 +621,7 @@ async function bringIn(
     const links = await readLinks();
     const latest = linkedRecord(links, id);
     const hasOwnChanges = steps.hasOwnChanges(current, latest);
-    const settled = hasOwnChanges ? settleOrFail({ start, mine: normalizedCopy(current), incoming, blob, incomingThen }, list, finish) : null;
+    const settled = hasOwnChanges ? settleOrFail({ start, mine: normalizedCopy(current), incoming, blob, incomingThen, isBack }, list, finish) : null;
     if (settled?.outcome === "clashes") {
       return { outcome: "clashes", ...(await newList(settled.clashes, list, copyFor(current))), blob, sharing: sharingInfo(latest) };
     }
@@ -619,9 +672,10 @@ async function bringSentAlong(
   // It had nothing of the person's own to go back from
   if (last.isEmpty) return;
   try {
-    const carried = start && carryForward(start, withPulledNumbers(sent, pulled, renumbered), incoming);
+    const sentNow = withPulledNumbers(sent, pulled, renumbered);
+    const carried = start && carryForward(start, sentNow, incoming);
     // Either the approved version is that push with an edit, or it has everything that was sent
-    if (startVersion?.blob === last.blob || (carried && localHash(carried) === localHash(incoming))) {
+    if (startVersion?.blob === last.blob || (start && hasAllThatWasSent(start, sentNow, incoming))) {
       record.sent.at(-1)!.isClosed = true;
     } else if (carried) await writeSent(last.blob, carried);
   } catch (err) {
@@ -641,8 +695,8 @@ async function findStart(copy: RepoCopy, record: LinkRecord, history: string[]):
 }
 
 /** The push from this computer that the hash in an approved version names. */
-async function approvedPush(copy: RepoCopy, { base, sent }: LinkRecord, history: string[]): Promise<Version | undefined> {
-  const newer = sent.filter((s) => s.seq > (base?.seq ?? 0));
+async function approvedPush(copy: RepoCopy, { base, sent, tried = [] }: LinkRecord, history: string[]): Promise<Version | undefined> {
+  const newer = [...sent, ...tried].filter((s) => s.seq > (base?.seq ?? 0));
   if (newer.length > 0) {
     for (const blob of new Set(history)) {
       if (blob === base?.blob) break;
@@ -652,6 +706,23 @@ async function approvedPush(copy: RepoCopy, { base, sent }: LinkRecord, history:
     }
   }
   return undefined;
+}
+
+/** The last push, when what is on its branch now was approved. An approver can edit it there, and drop the hash. */
+async function editedOnBranch(copy: RepoCopy, { sent }: LinkRecord, history: string[], id: string): Promise<Version | undefined> {
+  const last = sent.at(-1);
+  const branch = last && last.branch !== copy.branch ? await readPushedBranch(copy, last.branch) : null;
+  const file = branch?.files.find((f) => f.path === sharedPath(id));
+  return file && history.includes(file.blob) ? last : undefined;
+}
+
+/** Something was pushed from here, and no approved version tells which push it came from. So it can be either. */
+async function isUnsure(copy: RepoCopy, { sent, tried = [] }: LinkRecord, history: string[]): Promise<boolean> {
+  if (sent.length + tried.length === 0) return false;
+  for (const blob of new Set(history)) {
+    if (pushedHash(await readBlob(copy, blob)) !== undefined) return false;
+  }
+  return true;
 }
 
 /** Null when it can't be read, which only matters if the person changed something. */

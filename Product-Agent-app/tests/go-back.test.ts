@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 // Before any app code, so nothing touches the app's own data
-import { addSolution, asIfPushed, box, change, links, nothing, OLD_TITLE, start, startPushed, store, title } from './pull-steps';
+import { addSolution, asIfPushed, box, change, links, nothing, OLD_TITLE, remove, start, startPushed, store, title } from './pull-steps';
 import { localHash, parseSharedFile, serializeSharedFile } from '../app/lib/sharing/shared-file';
 import type { PullReply } from '../app/lib/sharing/types';
 import type { Edit } from './product-line';
@@ -64,7 +64,8 @@ test('a declined text that was edited again is a clash, and finishing keeps what
     const reply = await box.goBack('shop');
     assert(reply.outcome === 'clashes');
     assert.equal(reply.clashes.length, 1);
-    const [{ before, mine, theirs }] = reply.clashes;
+    const [{ before, mine, theirs, text }] = reply.clashes;
+    assert.equal(text, 'You changed the title of "Edited again" after the push, and the approved version is different there.');
     assert.deepEqual([before, mine, theirs], ['Declined', 'Edited again', OLD_TITLE]);
     assert.equal(reply.sentBlob, links().shop.sent.at(-1).blob);
     assert.equal((await box.finishPull('shop', reply, false)).outcome, 'confirm-finish');
@@ -109,6 +110,22 @@ test('a push that was approved after all changes nothing', async () => {
       assert(reply.outcome === 'approved', what);
       assert.deepEqual([reply.hasNewer, reply.sharing.canGoBack], [hasNewer, undefined], what);
     });
+  }
+});
+
+test('a declined push that only deleted something someone else changed is not taken for approved', async () => {
+  for (const isPulled of [false, true]) {
+    pushDeclined(remove('sol2'));
+    approveMore(title('sol2', 'Ana'));
+    if (isPulled) {
+      const list = await box.pull('shop');
+      assert(list.outcome === 'clashes');
+      const reply = await box.finishPull('shop', list, true);
+      assert(reply.outcome === 'pulled');
+      assert.equal(reply.sharing.canGoBack, true, 'the request can still be open');
+    }
+    await wentBack();
+    assert.equal(store().entities.sol2.title, 'Ana', `pulled: ${isPulled}`);
   }
 });
 
