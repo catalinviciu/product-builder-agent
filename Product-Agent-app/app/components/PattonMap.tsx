@@ -161,7 +161,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
       />
       <div ref={scrollRef} className={cn("pb-1", fullScreen ? "min-h-0 overflow-auto overscroll-contain" : "overflow-x-auto")}>
         <div
-          className="grid [--slice-col:118px] md:[--slice-col:168px]"
+          className="grid [--slice-col:126px] md:[--slice-col:168px]"
           style={{
             gridTemplateColumns: `var(--slice-col) repeat(${columns.length}, minmax(180px, 1fr)) 88px`,
             minWidth: `calc(var(--slice-col) + ${columns.length * 180 + 88}px)`,

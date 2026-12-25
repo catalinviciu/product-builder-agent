@@ -73,8 +73,10 @@ function plainText(text: string): string {
 /** What a folded section says next to its title: its first line of text, or that it is still empty. */
 export function getSectionPreview(content: string): string {
   if (!content.trim() || starterHint(content)) return "Not filled in yet";
-  const line = content.slice(0, 400).split("\n").find((l) => /\p{L}/u.test(l) && !l.startsWith("```"));
-  return line ? plainText(line).trim() : "";
+  const [line, next] = content.slice(0, 400).split("\n").filter((l) => /\p{L}/u.test(l) && !l.startsWith("```")).map((l) => plainText(l).trim());
+  if (!line) return "";
+  // A line that ends in a colon only announces the next one
+  return line.endsWith(":") && next ? `${line} ${next}` : line;
 }
 
 export function getEntityPreview(entity: Entity, maxLength = 120): string {

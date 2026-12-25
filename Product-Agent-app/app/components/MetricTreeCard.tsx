@@ -159,7 +159,7 @@ export function MetricTreeCard({
 
   const last = latestPoint(metric);
   const fmt = (v: number) => formatMetricValue(v, metric.valueFormat);
-  const currentLabel = last ? fmt(last.value) : metric.legacyCurrentValue ?? "—";
+  const currentLabel = last ? fmt(last.value) : metric.legacyCurrentValue;
 
   // The from -> to pair is what the outcome signed up for, so it only shows
   // when one is attached and a target exists.
@@ -397,9 +397,11 @@ export function MetricTreeCard({
                 last ? "bg-emerald-500" : "bg-border-default",
               )}
             />
-            <span className="text-lg font-semibold text-foreground tabular-nums leading-none">
-              {currentLabel}
-            </span>
+            {currentLabel ? (
+              <span className="text-lg font-semibold text-foreground tabular-nums leading-none">{currentLabel}</span>
+            ) : (
+              <span className="text-xs text-muted-foreground">No value yet</span>
+            )}
             <span className="text-[10px] text-muted-foreground">
               {METRIC_FREQUENCY_LABELS[metric.frequency].toLowerCase()}
             </span>

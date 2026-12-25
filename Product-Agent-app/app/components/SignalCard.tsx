@@ -316,9 +316,11 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
       {!isEditing && (
         <>
           <div className="flex items-baseline gap-2">
-            <span className="text-[28px] font-bold text-foreground leading-none">
-              {latestValue ? fmt(latestValue.value) : "—"}
-            </span>
+            {latestValue ? (
+              <span className="text-[28px] font-bold text-foreground leading-none">{fmt(latestValue.value)}</span>
+            ) : (
+              <span className="text-[13px] text-muted-foreground">No value yet</span>
+            )}
             {metric.dataSeries.length >= 2 && (
               <span className={cn("inline-flex items-center gap-0.5 text-[10px] font-semibold rounded-[5px] px-1.5 py-0.5", TREND_BADGE_CLASS[trend.direction])}>
                 {TrendIcon && <TrendIcon size={10} />}
@@ -342,7 +344,7 @@ export function SignalCard({ metric, outcome, isRecording, onToggleRecord, dragg
       {!isEditing && (
         <div className="flex items-center justify-between pt-1 border-t border-border-subtle">
           <span className="text-[10px] text-muted-foreground">
-            {lastRecordedDate ? `Last: ${lastRecordedDate}` : "No data yet"}
+            {lastRecordedDate && `Last: ${lastRecordedDate}`}
           </span>
           <div className="flex items-center gap-1">
             <button

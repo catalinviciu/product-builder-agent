@@ -31,7 +31,7 @@ export function StatusPicker({ status, onChange }: { status: EntityStatus; onCha
         className={cn(
           "cursor-pointer text-[10px] font-semibold uppercase tracking-widest px-2.5 py-1 rounded-md border transition-all duration-150 group/status flex items-center gap-1.5",
           meta.color,
-          "hover:brightness-125 hover:shadow-[0_0_8px_rgba(255,255,255,0.06)] hover:scale-105"
+          "hover:brightness-125"
         )}
       >
         {meta.label}
