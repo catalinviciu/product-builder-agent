@@ -117,7 +117,7 @@ export function SignalsTab({ entity }: SignalsTabProps) {
       <div className="flex flex-col items-center gap-3 py-10 px-5 border border-dashed border-border-default rounded-xl text-center">
         <BarChart3 size={32} className="text-muted-foreground/20" />
         <p className="text-[13px] text-muted-foreground leading-relaxed max-w-[360px]">
-          Signals are the metrics that feed this one. They are what you watch when the outcome isn&apos;t moving. Add one here and it appears under this metric in the metric tree.
+          Signals are the metrics that feed this one. Watch them when the outcome isn&apos;t moving. Add one here and it appears under this metric in the metric tree.
         </p>
         <button
           onClick={() => setShowAddForm(true)}
@@ -132,9 +132,9 @@ export function SignalsTab({ entity }: SignalsTabProps) {
   return (
     <div className="flex flex-col gap-3.5">
       {/* Toolbar */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">
-          {activeSignals.length} active{pausedSignals.length > 0 ? ` · ${pausedSignals.length} paused` : ""}
+          The metrics that feed this one. Watch them when the outcome isn&apos;t moving.
         </span>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
@@ -162,7 +162,7 @@ export function SignalsTab({ entity }: SignalsTabProps) {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") handleAddSignal(); if (e.key === "Escape") handleCancelAdd(); }}
-                  placeholder="e.g. Solutions created / wk"
+                  placeholder="e.g. Orders with an accepted swap"
                   autoFocus
                   className="bg-surface-2 border border-border-strong rounded-lg px-2.5 py-1.5 text-[13px] text-foreground outline-none focus:border-border-focus w-full"
                 />

@@ -463,7 +463,7 @@ function DeleteSignalDialog({ open, metric, onConfirm, onCancel }: {
   return (
     <ConfirmDialog
       open={open}
-      title="Delete signal"
+      title="Delete this signal?"
       message={`"${metric.name}" and its recorded history will be removed. Anything tracked underneath it moves up to take its place.`}
       confirmLabel="Delete"
       destructive
