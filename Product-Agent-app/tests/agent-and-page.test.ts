@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import type { ProductLine, Story } from '../app/lib/schemas';
+import { sample } from './product-line';
+import { openSandbox, type Sandbox } from './sandbox';
+
+/** A coding agent writes to the store file while someone edits the same product line on the page. */
+
+const toasts: string[] = [];
+require.cache[require.resolve('../components/ui/toast')] = {
+  exports: { showToast: ({ message }: { message: string }) => toasts.push(message) },
+} as NodeJS.Module;
+
+let box: Sandbox;
+let page: typeof import('../app/lib/store');
+let entityRoute: typeof import('../app/api/store/entity/[id]/route');
+let isDown = false;
+/** Runs once, right after the server answered a GET and before the page has the answer. */
+let beforeReply: (() => Promise<void>) | null = null;
+const realFetch = globalThis.fetch;
+
+before(async () => {
+  box = await openSandbox();
+  const route = await import('../app/api/store/route');
+  entityRoute = await import('../app/api/store/entity/[id]/route');
+  globalThis.fetch = (async (_url: string, init?: RequestInit) => {
+    if (isDown) throw new Error('No connection');
+    if (init?.method === 'POST') return route.POST(new Request('http://localhost/api/store', init));
+    const reply = await route.GET();
+    const late = beforeReply;
+    beforeReply = null;
+    await late?.();
+    return reply;
+  }) as typeof fetch;
+  page = await import('../app/lib/store');
+});
+after(() => { globalThis.fetch = realFetch; return box?.close(); });
+
+beforeEach(async () => {
+  box.writeLinks({});
+  box.writeStore(sample());
+  await state().hydrate();
+  assert.equal(await page.flushSave(), true);
+  toasts.length = 0;
+});
+
+const state = () => page.useAppStore.getState();
+const onPage = () => state().productLines.shop;
+const onDisk = () => (JSON.parse(box.storeText()) as Record<string, ProductLine>).shop;
+const agentWrites = async (id: string, patch: object) => {
+  const reply = await entityRoute.PATCH(
+    new Request('http://localhost', { method: 'PATCH', body: JSON.stringify(patch) }),
+    { params: Promise.resolve({ id }) },
+  );
+  assert.equal(reply.status, 200);
+};
+const story = (id: string, title: string): Story => ({ id, title } as Story);
+
+test('an edit on the page keeps what the agent wrote to another item', async () => {
+  await agentWrites('sol2', { title: 'Written by the agent' });
+  state().updateEntity('opp2', { title: 'Edited on the page' });
+  assert.equal(await page.flushSave(), true);
+  for (const pl of [onDisk(), onPage()]) {
+    assert.equal(pl.entities.opp2.title, 'Edited on the page');
+    assert.equal(pl.entities.sol2.title, 'Written by the agent');
+  }
+  assert.deepEqual(toasts, []);
+});
+
+test('both changed the same item, in different fields', async () => {
+  await agentWrites('sol2', { description: 'From the agent' });
+  state().updateEntity('sol2', { title: 'From the page' });
+  await page.flushSave();
+  assert.deepEqual([onDisk().entities.sol2.title, onDisk().entities.sol2.description], ['From the page', 'From the agent']);
+  assert.deepEqual(toasts, []);
+});
+
+test('both changed the same field: the page keeps its own, says so, and keeps the rest of the agent', async () => {
+  await agentWrites('sol2', { title: 'From the agent' });
+  await agentWrites('opp2', { description: 'Also from the agent' });
+  state().updateEntity('sol2', { title: 'From the page' });
+  await page.flushSave();
+  assert.equal(onDisk().entities.sol2.title, 'From the page');
+  assert.equal(onDisk().entities.opp2.description, 'Also from the agent');
+  assert.equal(toasts.length, 1);
+});
+
+test('both added a story to the same solution', async () => {
+  const before = onDisk().entities.sol2.stories ?? [];
+  await agentWrites('sol2', { stories: [...before, story('story-90', 'By the agent')] });
+  state().updateEntity('sol2', { stories: [...before, story('story-90', 'By the page')] });
+  await page.flushSave();
+  const stories = onDisk().entities.sol2.stories!.slice(before.length);
+  assert.deepEqual(stories.map((s) => s.title).sort(), ['By the agent', 'By the page']);
+  assert.equal(new Set(stories.map((s) => s.id)).size, 2);
+});
+
+test('the agent writes again while the page is catching up', async () => {
+  await agentWrites('sol2', { title: 'First' });
+  beforeReply = () => agentWrites('sol2', { title: 'Second' });
+  state().updateEntity('opp2', { title: 'Edited on the page' });
+  assert.equal(await page.flushSave(), true);
+  assert.deepEqual([onDisk().entities.opp2.title, onDisk().entities.sol2.title], ['Edited on the page', 'Second']);
+});
+
+test('an edit made while the page is reloading stays', async () => {
+  await agentWrites('sol2', { title: 'Written by the agent' });
+  beforeReply = async () => state().updateEntity('opp2', { title: 'Edited during the reload' });
+  await state().hydrate();
+  await page.flushSave();
+  for (const pl of [onDisk(), onPage()]) {
+    assert.deepEqual([pl.entities.opp2.title, pl.entities.sol2.title], ['Edited during the reload', 'Written by the agent']);
+  }
+});
+
+test('settings of this computer are combined too', async () => {
+  const disk = JSON.parse(box.storeText()) as Record<string, ProductLine>;
+  disk.shop.settings = { ...disk.shop.settings, codebasePath: 'C:/by-agent' };
+  disk.shop.entities.sol2.title = 'Written outside';
+  box.writeStore(disk.shop);
+  state().updateEntity('opp2', { title: 'Edited on the page' });
+  await page.flushSave();
+  assert.equal(onDisk().settings.codebasePath, 'C:/by-agent');
+  assert.equal(onDisk().entities.sol2.title, 'Written outside');
+});
+
+test('a product line made after a failed load leaves the others alone', async () => {
+  // A page that has just been opened
+  delete require.cache[require.resolve('../app/lib/store')];
+  const fresh = module.require('../app/lib/store') as typeof page;
+  assert.notEqual(fresh.useAppStore, page.useAppStore);
+  isDown = true;
+  await fresh.useAppStore.getState().hydrate();
+  isDown = false;
+  fresh.useAppStore.getState().addProductLine({ ...sample(), id: 'new', name: 'New' });
+  assert.equal(await fresh.flushSave(), true);
+  assert.deepEqual(Object.keys(JSON.parse(box.storeText())).sort(), ['new', 'shop']);
+});

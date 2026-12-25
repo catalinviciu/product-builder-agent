@@ -23,6 +23,7 @@ import type { SettingsFieldKey } from "./settings-redirect";
 import { analyticsEmitter, type AnalyticsEventMap } from "./analytics-events";
 import { getDescendantIds } from "./utils";
 import { normalizeProductLine } from "./normalize-product-line";
+import { catchUp } from "./catch-up";
 import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
@@ -31,6 +32,7 @@ import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash
 import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, recountInRepo, shareInRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
+  SEEN_HEADER,
   type LinkedProductLine,
   type PullReply,
   type RepoHost,
@@ -223,6 +225,8 @@ interface PendingSave {
   productLines: Record<string, ProductLine>;
   /** Captured with productLines, so an old copy is never sent with a newer revision. */
   revisions: Record<string, number>;
+  /** The `fileEpoch` it was made in. */
+  epoch: number;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -238,6 +242,10 @@ let tabChannel: BroadcastChannel | null = null;
 let serverEpoch = 0;
 /** Product lines as last loaded or saved. One that isn't here holds an edit made in this tab. */
 const syncedLines = new WeakSet<ProductLine>();
+/** The product lines in the file as this page last saw them, which is where its unsaved edits started from. */
+let fileLines: Record<string, ProductLine> = {};
+/** Goes up when what someone else wrote was brought in, so a save made before that isn't sent any more. */
+let fileEpoch = 0;
 /**
  * For each product line being pulled, the last version the server accepted from
  * this page. The pull combines exactly that one, so an edit is late when it was
@@ -252,11 +260,16 @@ const pullStarts = new Map<string, ProductLine>();
  */
 let cameFromServer = false;
 
-function debouncedSave(productLines: Record<string, ProductLine>) {
-  if (saveTimer) clearTimeout(saveTimer);
+/** Everything on the page, ready to send. */
+function makeSave(productLines = useAppStore.getState().productLines): PendingSave {
   const revisions: Record<string, number> = {};
   for (const [id, info] of Object.entries(useAppStore.getState().sharing)) revisions[id] = info.revision;
-  pendingSave = { productLines, revisions };
+  return { productLines, revisions, epoch: fileEpoch };
+}
+
+function debouncedSave(productLines: Record<string, ProductLine>) {
+  if (saveTimer) clearTimeout(saveTimer);
+  pendingSave = makeSave(productLines);
   failedSave = null;
   saveTimer = setTimeout(sendPendingSave, 500);
 }
@@ -290,9 +303,52 @@ async function saveEverything(): Promise<boolean> {
   return true;
 }
 
-async function postSave(save: PendingSave): Promise<boolean> {
+/**
+ * Linked product lines that were pulled, linked or unlinked somewhere else. The
+ * server and `reloadLinked` bring those in.
+ */
+function changedLinks(sharing: SharingMap): Set<string> {
+  const known = useAppStore.getState().sharing;
+  return new Set([...Object.keys(sharing), ...Object.keys(known)].filter((id) => sharing[id]?.revision !== known[id]?.revision));
+}
+
+function warnKept(names: string[]) {
+  for (const name of names) {
+    showToast({ message: `Something you changed in ${name} was also changed outside this page. Your version was kept.`, durationMs: 8000 });
+  }
+}
+
+/** A coding agent or another tab wrote the file since this page last saw it. Puts that on the page, together with the edits made here. */
+async function catchUpWithFile(): Promise<void> {
+  const res = await fetch("/api/store");
+  const json = await res.json();
+  if (!json.exists || !json.data) throw new Error("The saved data could not be read");
+  const data = json.data as Record<string, ProductLine>;
+  const skip = changedLinks((json.sharing ?? {}) as SharingMap);
+  for (const pl of Object.values(data)) {
+    normalizeProductLine(pl);
+    syncedLines.add(pl);
+  }
+  const state = useAppStore.getState();
+  const { productLines, renumbered, kept } = catchUp(fileLines, state.productLines, data, skip);
+  for (const id of skip) {
+    if (fileLines[id]) data[id] = fileLines[id];
+    else delete data[id];
+  }
+  fileLines = data;
+  fileEpoch++;
+  lastSavedAt = json.mtime ?? 0;
+  const currentProductLineId = productLines[state.currentProductLineId] ? state.currentProductLineId : Object.keys(productLines)[0] ?? DEFAULT_PRODUCT_LINE_ID;
+  const shown = productLines[currentProductLineId];
+  useAppStore.setState({ ...(shown ? missingSelection(state, shown) : {}), productLines, currentProductLineId });
+  followRenumbered(renumbered);
+  warnKept(kept);
+}
+
+async function postSave(save: PendingSave, attempt = 1): Promise<boolean> {
+  if (save.epoch !== fileEpoch) save = makeSave();
   try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const headers: Record<string, string> = { "Content-Type": "application/json", [SEEN_HEADER]: String(lastSavedAt) };
     if (Object.keys(save.revisions).length > 0) {
       // Header values must be plain ASCII.
       headers[REVISIONS_HEADER] = JSON.stringify(save.revisions).replace(
@@ -306,12 +362,22 @@ async function postSave(save: PendingSave): Promise<boolean> {
       body: JSON.stringify(save.productLines),
     });
     const reply = (await res.json()) as SaveReply;
+    if (reply.changed && attempt < 5) {
+      await catchUpWithFile();
+      // Everything on the page goes out now, so nothing is left waiting
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = null;
+      pendingSave = null;
+      return postSave(makeSave(), attempt + 1);
+    }
     if (!res.ok || !reply.ok) throw new Error(reply.error ?? `HTTP ${res.status}`);
     lastSavedAt = reply.mtime ?? Date.now();
     const stale = reply.stale ?? [];
+    for (const id of Object.keys(fileLines)) if (!save.productLines[id]) delete fileLines[id];
     for (const [id, pl] of Object.entries(save.productLines)) {
       if (stale.includes(id)) continue;
       syncedLines.add(pl);
+      fileLines[id] = pl;
       if (pullStarts.has(id)) pullStarts.set(id, pl);
     }
     forgetDeletedLinks(save);
@@ -368,7 +434,12 @@ function missingSelection(
 function applyLinked(lines: LinkedProductLine[], unsaved = false) {
   if (lines.length === 0) return;
   serverEpoch++;
-  if (!unsaved) for (const { productLine } of lines) syncedLines.add(productLine);
+  if (!unsaved) {
+    for (const { productLine } of lines) {
+      syncedLines.add(productLine);
+      fileLines[productLine.id] = productLine;
+    }
+  }
   // Plain objects rather than an immer draft, so syncedLines sees the same references.
   const state = useAppStore.getState();
   const productLines = { ...state.productLines };
@@ -397,6 +468,7 @@ function applyPulled(start: ProductLine, pulled: LinkedProductLine, renumbered: 
       const page = withNewStoryNumbers({ start, current }, pulled.productLine, renumbered);
       const late = combine(page.start, page.current, pulled.productLine);
       if (late.ok) {
+        fileLines[start.id] = pulled.productLine;
         applyLinked([{ ...pulled, productLine: late.productLine }], true);
         followRenumbered(page.moved);
         followRenumbered(late.renumbered);
@@ -939,10 +1011,11 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         const epoch = serverEpoch;
+        const seen = lastSavedAt;
         const res = await fetch("/api/store");
         const json = await res.json();
-        // A linked product line arrived while this reply was on its way.
-        if (epoch !== serverEpoch) return get().hydrate();
+        // A linked product line arrived, or a save finished, while this reply was on its way.
+        if (epoch !== serverEpoch || seen !== lastSavedAt) return get().hydrate();
         if (json.exists && json.data) {
           const data = json.data as Record<string, ProductLine>;
           const sharing = (json.sharing ?? {}) as SharingMap;
@@ -971,15 +1044,35 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
           const shown = data[currentProductLineId];
           // A first load is always saved, and so is one the upgrade changed
           cameFromServer = received !== null && received === JSON.stringify(data);
+          // An edit made here while the reply was on its way stays
+          const isEdited = state.isHydrated && [...Object.keys(fileLines), ...Object.keys(state.productLines)]
+            .some((id) => fileLines[id] !== state.productLines[id]);
+          let productLines = data;
+          let renumbered: RenumberedStory[] = [];
+          if (isEdited) {
+            const skip = changedLinks(sharing);
+            const caughtUp = catchUp(fileLines, state.productLines, data, skip);
+            productLines = caughtUp.productLines;
+            for (const id of skip) {
+              if (data[id]) productLines[id] = data[id];
+              else delete productLines[id];
+            }
+            renumbered = caughtUp.renumbered;
+            cameFromServer = false;
+            warnKept(caughtUp.kept);
+          }
+          fileLines = { ...data };
+          fileEpoch++;
           set({
-            ...(state.isHydrated && shown ? missingSelection(state, shown) : {}),
-            productLines: data,
+            ...(state.isHydrated && shown ? missingSelection(state, productLines[currentProductLineId] ?? shown) : {}),
+            productLines,
             sharing,
             clashLists,
             newerNotes,
             currentProductLineId,
             isHydrated: true,
           });
+          followRenumbered(renumbered);
           for (const id of Object.keys(clashLists)) void recountClashes(id);
           return;
         }
@@ -1080,6 +1173,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       serverEpoch++;
       cameFromServer = true;
       syncedLines.add(plWithSettings);
+      fileLines[plWithSettings.id] = plWithSettings;
     }
     if (typeof window !== "undefined") localStorage.setItem("pa-current-pl", plWithSettings.id);
     set((draft) => {

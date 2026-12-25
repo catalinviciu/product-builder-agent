@@ -3,7 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 import { migrateData, readStore, runExclusive, writeStore, type Store } from "@/app/lib/storeAccess";
 import { isUnpulled, readLinks, sharingMap, writeLinks, type Links } from "@/app/lib/sharing/links";
-import { REVISIONS_HEADER, type SaveReply } from "@/app/lib/sharing/types";
+import { REVISIONS_HEADER, SEEN_HEADER, type SaveReply } from "@/app/lib/sharing/types";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -24,10 +24,10 @@ export async function GET() {
   // Data and revisions are read together: old data with a new revision would let a page undo a pull
   return runExclusive(async () => {
     try {
+      // The time comes first: a write in between then looks newer than this data, and is fetched again
+      const { mtimeMs: mtime } = await fs.stat(STORE_FILE);
       const raw = await fs.readFile(STORE_FILE, "utf-8");
       const data = JSON.parse(raw) as Store;
-      let mtime = 0;
-      try { const stat = await fs.stat(STORE_FILE); mtime = stat.mtimeMs; } catch {}
       const sharing = sharingMap(await readLinksOrNone(), data);
       return NextResponse.json({ exists: true, data: migrateData(data), mtime, sharing });
     } catch (err: unknown) {
@@ -69,10 +69,18 @@ function keepLinked(body: Store, disk: Store, links: Links, revisions: Record<st
   return stale;
 }
 
+/** True when a coding agent or another tab wrote the file after the page last saw it. */
+async function hasChangedSince(seen: string | null): Promise<boolean> {
+  if (seen === null) return false;
+  const stat = await fs.stat(STORE_FILE).catch(() => null);
+  return stat !== null && stat.mtimeMs !== Number(seen);
+}
+
 /** The full-store save. With no linked product lines it writes exactly what the page sent. */
-async function saveFromPage(body: Store, revisions: Record<string, unknown>): Promise<SaveReply> {
+async function saveFromPage(body: Store, revisions: Record<string, unknown>, seen: string | null): Promise<SaveReply> {
   // Serialized against scoped mutations (entity/settings PATCHes) so they can't race on the file and tear it
   return runExclusive(async () => {
+    if (await hasChangedSince(seen)) return { ok: false, changed: true };
     const disk = await readStore();
     const links = await readLinksOrNone();
     const linked = Object.keys(links).length;
@@ -105,7 +113,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "Payload too large" }, { status: 413 });
     }
 
-    return NextResponse.json(await saveFromPage(body as Store, readRevisions(request)));
+    const reply = await saveFromPage(body as Store, readRevisions(request), request.headers.get(SEEN_HEADER));
+    return NextResponse.json(reply, { status: reply.changed ? 409 : 200 });
   } catch (err) {
     return NextResponse.json({ ok: false, error: String(err) }, { status: 500 });
   }
