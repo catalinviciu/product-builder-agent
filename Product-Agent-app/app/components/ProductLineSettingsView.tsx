@@ -443,7 +443,7 @@ export function ProductLineSettingsView() {
                 : <TriangleAlert size={15} className="text-warning shrink-0 mt-0.5" />}
               <p className="text-sm text-foreground">
                 {allResolved
-                  ? <><span className="font-medium">{redirect.actionName}</span> — all set. Ready to return.</>
+                  ? <><span className="font-medium">{redirect.actionName}</span> has everything it needs.</>
                   : <><span className="font-medium">{redirect.actionName}</span> needs {joinFieldLabels(stillMissing)}. Add {stillMissing.length > 1 ? "them" : "it"} below to continue.</>}
               </p>
             </div>
@@ -453,7 +453,7 @@ export function ProductLineSettingsView() {
                   onClick={exitSettingsRedirect}
                   className="cursor-pointer text-xs px-3 py-1.5 rounded-md bg-foreground text-background hover:opacity-90 active:opacity-85 focus:outline-2 focus:outline-border-focus transition-opacity font-medium"
                 >
-                  Return to {redirect.actionName}
+                  Go back and use it
                 </button>
               )}
               <button
@@ -481,7 +481,7 @@ export function ProductLineSettingsView() {
               {stillMissing.includes("codebasePath") && neededBadge}
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Link the folder where this product line&apos;s code lives. Used to know where to apply code changes, and to detect your design system and analytics platform below.
+              The folder with this product line&apos;s code. Plan &amp; Implement needs it to know where to make changes. It can also fill in the two sections below.
             </p>
           </div>
 
@@ -552,7 +552,7 @@ export function ProductLineSettingsView() {
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                Open your file explorer and copy/paste the codebase folder&apos;s path here.
+                Copy the folder&apos;s path from your file explorer and paste it here.
               </p>
               {inputValue.trim() && !validateCodebasePath(inputValue).ok && (
                 <p className="text-xs text-destructive">
@@ -580,22 +580,15 @@ export function ProductLineSettingsView() {
                 {!savedPath && (
                   <button
                     onClick={handleSkip}
-                    className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="cursor-pointer self-start rounded-md text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground focus:outline-2 focus:outline-border-focus transition-colors"
                   >
-                    I don&apos;t have a codebase yet — set up without one.
+                    I don&apos;t have a codebase yet, set up without one
                   </button>
                 )}
               </div>
             </div>
           )}
         </div>
-
-        {/* ── Inline notice (SKIPPED state only) ── */}
-        {isSkipped && (
-          <p className="text-xs text-muted-foreground border-l-2 border-border-subtle pl-3">
-            Plan &amp; Implement needs a codebase. Prototype needs a design-system skill. Story AC writing needs an analytics platform.
-          </p>
-        )}
 
         {/* ── Detect from codebase panel ── only shown when codebase is linked */}
         {savedPath !== null && (() => {
@@ -662,7 +655,7 @@ export function ProductLineSettingsView() {
                   {/* Stuck state */}
                   {stuck && !detectionError && (
                     <p className="text-xs text-muted-foreground">
-                      Detection seems stuck — try pasting again or set values manually.
+                      Detection seems stuck. Try pasting again, or set the values yourself.
                     </p>
                   )}
 
@@ -707,10 +700,10 @@ export function ProductLineSettingsView() {
           <div>
             <h2 className="text-sm font-semibold text-foreground">
               Design System
-              {(stillMissing.includes("designSystem") || isSkipped) && neededBadge}
+              {stillMissing.includes("designSystem") && neededBadge}
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Point to your design-system skill file so AI actions can generate on-brand prototypes.
+              How your product looks. Build Prototype and Plan &amp; Implement need it so new screens match.
             </p>
           </div>
 
@@ -844,9 +837,9 @@ export function ProductLineSettingsView() {
                     </div>
                     <button
                       onClick={handleUseTemplate}
-                      className="cursor-pointer self-start text-xs px-2.5 py-1 rounded-md text-muted-foreground hover:bg-surface-hover hover:text-foreground active:bg-surface-active focus:outline-2 focus:outline-border-focus transition-colors"
+                      className="cursor-pointer self-start rounded-md text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground focus:outline-2 focus:outline-border-focus transition-colors"
                     >
-                      Use Product Agent&apos;s design system as a starting template
+                      Start from Product Agent&apos;s own design system
                     </button>
                   </div>
                 )
@@ -870,7 +863,7 @@ export function ProductLineSettingsView() {
                     }}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Open your file explorer and copy/paste the skill file&apos;s path here.
+                    Copy the file&apos;s path from your file explorer and paste it here.
                   </p>
                   <div className="flex gap-2">
                     <button
@@ -904,10 +897,10 @@ export function ProductLineSettingsView() {
           <div>
             <h2 className="text-sm font-semibold text-foreground">
               Analytics Platform
-              {(stillMissing.includes("analyticsPlatform") || isSkipped) && neededBadge}
+              {stillMissing.includes("analyticsPlatform") && neededBadge}
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Select your analytics tool so AI actions can generate the right tracking events.
+              Where you track usage. The Add acceptance criteria action needs it to write the right tracking events.
             </p>
           </div>
 
@@ -1074,7 +1067,7 @@ export function ProductLineSettingsView() {
           <div>
             <h2 className="text-sm font-semibold text-foreground">Prototype output path</h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Base folder where prototypes for this product line are saved.
+              The folder where prototypes for this product line are saved.
             </p>
           </div>
           <div className="rounded-xl border border-border-default bg-surface-1 px-4 py-3 flex items-center gap-3">

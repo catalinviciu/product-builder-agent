@@ -164,7 +164,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
     if (!solutionId) return;
     if (!isSettingsFieldFilled(productLine.settings, "analyticsPlatform")) {
       openSettingsWithRedirect(productLine.id, {
-        actionName: "Write AC",
+        actionName: "Add acceptance criteria",
         missingFields: ["analyticsPlatform"],
         returnEntityId: solutionId,
       });
@@ -190,7 +190,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       action: "plan-implement",
       productLine,
       requiredSettings: ["codebasePath", "designSystem"] as SettingsFieldKey[],
-      actionName: "Plan & Implement (Stories tab)",
+      actionName: "Plan & Implement",
       returnEntityId: solutionId,
       scope: "story",
       buildPrompt: () => buildSpecToBuildPrompt(productLine, solutionId, { kind: "story", story }),

@@ -81,7 +81,7 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
       icon: Clipboard,
       getText: () => buildSpecToBuildPrompt(productLine, entity.id, { kind: "solution" }),
       requiredSettings: ["codebasePath", "designSystem"] as SettingsFieldKey[],
-      actionName: "Plan & Implement (Solution)",
+      actionName: "Plan & Implement",
       analyticsAction: "plan-implement",
       missingContent: buildMissing ? [buildMissing.missing] : [],
       missingHint: buildMissing?.hint,

@@ -41,7 +41,7 @@ export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onTogg
   async function handleCopy() {
     if (!isSettingsFieldFilled(productLine.settings, "analyticsPlatform")) {
       openSettingsWithRedirect(productLine.id, {
-        actionName: "Add Acceptance Criteria",
+        actionName: "Add acceptance criteria",
         missingFields: ["analyticsPlatform"],
         returnEntityId: entityId,
       });

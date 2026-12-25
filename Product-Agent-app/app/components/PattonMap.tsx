@@ -88,7 +88,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
       action: "plan-implement",
       productLine,
       requiredSettings: ["codebasePath", "designSystem"],
-      actionName: "Plan & Implement (Story map)",
+      actionName: "Plan & Implement",
       returnEntityId: entityId,
       scope: "iteration",
       buildPrompt: () => buildSpecToBuildPrompt(productLine, entityId, { kind: "slice", label: row.label, stories: iterStories }),
