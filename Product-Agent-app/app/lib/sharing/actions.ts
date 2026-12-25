@@ -271,6 +271,8 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
 
   const compared = isApproved ? null : await compareWithApproved(copy, approved.blob, normalizedCopy(pl));
   const updated = await updateRecord(id, (r) => {
+    // It arrived, so the note from before it isn't needed anymore
+    if (!record.base) dropLastTried(r);
     r.seq += 1;
     r.host = host;
     const box = compared && { seq: r.seq, ...compared, ...(same ? { isSameBranch: true as const } : {}) };
@@ -290,7 +292,7 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
  */
 async function noteTried<T>(before: LinkRecord, version: { blob: string; hash: string; branch: string }, id: string, send: () => Promise<T>): Promise<T> {
   if (before.base) return send();
-  const { seq, tried } = await updateRecord(id, (r) => {
+  await updateRecord(id, (r) => {
     r.seq += 1;
     r.tried = [...(r.tried ?? []), { ...version, seq: r.seq }];
   });
@@ -298,15 +300,15 @@ async function noteTried<T>(before: LinkRecord, version: { blob: string; hash: s
     return await send();
   } catch (err) {
     // The server turned it down, so it never arrived
-    if (err instanceof SharingError && err.refused) {
-      await updateRecord(id, (r) => {
-        r.seq = seq - 1;
-        if (tried!.length > 1) r.tried = tried!.slice(0, -1);
-        else delete r.tried;
-      });
-    }
+    if (err instanceof SharingError && err.refused) await updateRecord(id, dropLastTried);
     throw err;
   }
+}
+
+function dropLastTried(record: LinkRecord): void {
+  record.tried?.pop();
+  if (!record.tried?.length) delete record.tried;
+  record.seq -= 1;
 }
 
 /**

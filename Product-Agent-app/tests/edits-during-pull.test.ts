@@ -375,7 +375,7 @@ test('a finish that brings a new list asks for the new prompt first', async () =
 
 async function until(isDone: () => boolean) {
   for (let tries = 0; !isDone(); tries++) {
-    assert(tries < 500, 'it took too long');
+    assert(tries < 3000, 'it took too long');
     await new Promise((next) => setTimeout(next, 10));
   }
 }

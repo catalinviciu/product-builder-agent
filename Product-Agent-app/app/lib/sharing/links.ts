@@ -37,8 +37,8 @@ export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | 
   base: Version | null;
   sent: SentVersion[];
   /**
-   * Until something is approved: every push that was started. When the answer to one gets lost, it isn't in
-   * `sent`, but it can be in the repo.
+   * Until something is approved: pushes that were started and whose answer never came. They aren't in `sent`,
+   * but they can be in the repo.
    */
   tried?: (Version & { branch: string })[];
   /** Only for a product line that was in the app before it was linked: the revision it was linked with. */
