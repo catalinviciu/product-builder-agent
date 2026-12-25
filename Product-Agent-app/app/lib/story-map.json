@@ -385,7 +385,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -507,7 +507,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Business Outcome via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Business Outcome via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -538,7 +538,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -699,7 +699,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Product Outcome via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Product Outcome via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -754,7 +754,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -835,7 +835,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Opportunity via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Opportunity via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -866,7 +866,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -1003,7 +1003,7 @@
               ]
             },
             {
-              "action": "Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map",
+              "action": "Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map; the slice names stay in place",
               "components": [
                 "PattonMap",
                 "ScrollMirror"
@@ -1126,7 +1126,7 @@
           "title": "Navigate to parent",
           "stories": [
             {
-              "action": "Open the parent Solution via the Entity Tree or Breadcrumb",
+              "action": "Open the parent Solution via the Entity Tree or Breadcrumb, back at the place it was left",
               "components": [
                 "SectionNav",
                 "EntityBreadcrumb"
@@ -1176,7 +1176,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",
@@ -1269,7 +1269,7 @@
               ]
             },
             {
-              "action": "Edit the entity description with markdown formatting and preview",
+              "action": "Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item",
               "components": [
                 "EntityView",
                 "EditableText",

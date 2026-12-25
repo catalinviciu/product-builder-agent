@@ -87,7 +87,7 @@
 | **Open Overview** | Navigate to the Overview page from the sidebar | `SectionNav` |
 | **Add Business Outcome** | Create a new Business Outcome with title and description | `RootView` · `Add Root Form` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
-|  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
+|  | Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item | `EntityView` · `EditableText` · `MarkdownToolbar` |
 |  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Configure the outcome's metric — name, cadence, value format, starting value, target and date range — from the metric card | `EntityBlocks` · `MetricSettingsForm` · `BlockRenderer` |
@@ -108,10 +108,10 @@
 
 | Step | Story | Components |
 |:-----|:------|:-----------|
-| **Navigate to parent** | Open the parent Business Outcome via the Entity Tree or Breadcrumb | `SectionNav` · `EntityBreadcrumb` |
+| **Navigate to parent** | Open the parent Business Outcome via the Entity Tree or Breadcrumb, back at the place it was left | `SectionNav` · `EntityBreadcrumb` |
 | **Add Product Outcome** | Create a new Product Outcome with title and description | `EntityView` · `Add Child Button` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
-|  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
+|  | Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item | `EntityView` · `EditableText` · `MarkdownToolbar` |
 |  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Configure the outcome's metric — name, cadence, value format, starting value, target and date range — from the metric card | `EntityBlocks` · `MetricSettingsForm` · `BlockRenderer` |
@@ -137,12 +137,12 @@
 
 | Step | Story | Components |
 |:-----|:------|:-----------|
-| **Navigate to parent** | Open the parent Product Outcome via the Entity Tree or Breadcrumb | `SectionNav` · `EntityBreadcrumb` |
+| **Navigate to parent** | Open the parent Product Outcome via the Entity Tree or Breadcrumb, back at the place it was left | `SectionNav` · `EntityBreadcrumb` |
 | **Add Opportunity** | Create a new Opportunity with title and description | `EntityView` · `Add Child Button` |
 | **Assign a Persona** | Assign a primary persona to the opportunity (primary only — secondary personas are available only on Product Outcomes) | `EntityView` · `PersonaPicker` |
 | **Score opportunity with ICE** | Rate the opportunity using Impact, Confidence, and Ease sliders (1–10 each) to compute an ICE score | `EntityView` · `IceScorePanel` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
-|  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
+|  | Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item | `EntityView` · `EditableText` · `MarkdownToolbar` |
 |  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
@@ -158,10 +158,10 @@
 
 | Step | Story | Components |
 |:-----|:------|:-----------|
-| **Navigate to parent** | Open the parent Opportunity via the Entity Tree or Breadcrumb | `SectionNav` · `EntityBreadcrumb` |
+| **Navigate to parent** | Open the parent Opportunity via the Entity Tree or Breadcrumb, back at the place it was left | `SectionNav` · `EntityBreadcrumb` |
 | **Add Solution** | Create a new Solution with title and description | `EntityView` · `Add Child Button` |
 | **Refine the entity** | Edit the entity title inline | `EntityView` · `EditableText` |
-|  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
+|  | Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item | `EntityView` · `EditableText` · `MarkdownToolbar` |
 |  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
@@ -183,7 +183,7 @@
 | **Read the Patton story map for the active persona** | View activities, tasks, and iteration rows (one Walking Skeleton row, one or more Enhancement rows, one GA row — each with the team's chosen label) as a Patton-style grid with story cards at each task × iteration intersection | `StoriesTab` · `PattonMap` · `PattonMapCard` |
 |  | Switch between persona-specific backbones via the persona strip when a solution covers multiple personas | `StoriesTab` · `PersonaStrip` · `listPersonasWithStories` |
 |  | See a story count next to each iteration label to size the slice at a glance | `PattonMap` |
-|  | Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map | `PattonMap` · `ScrollMirror` |
+|  | Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map; the slice names stay in place | `PattonMap` · `ScrollMirror` |
 |  | Open the map in full screen for more room, and leave with the button or Escape | `StoriesTab` · `StoryMapToolbar` · `PattonMap` |
 | **Open a story's details** | Open a story card from the Patton map to see its full details — id, title, iteration kind + label, activity → task crumb, acceptance criteria, and analytics events | `PattonMapCard` · `StoryDetailSlideOver` · `DashboardLayout` |
 |  | Mark a story as done from the story detail slide-over so the Patton map card reflects shipped progress with a green check | `StoryDetailSlideOver` · `PattonMapCard` · `setStoryDone` |
@@ -202,12 +202,12 @@
 
 | Step | Story | Components |
 |:-----|:------|:-----------|
-| **Navigate to parent** | Open the parent Solution via the Entity Tree or Breadcrumb | `SectionNav` · `EntityBreadcrumb` |
+| **Navigate to parent** | Open the parent Solution via the Entity Tree or Breadcrumb, back at the place it was left | `SectionNav` · `EntityBreadcrumb` |
 | **Add Assumption** | Create a new Assumption with title and description (auto-generates Impact if True and Evidence blocks) | `EntityView` · `Add Child Button` |
 | **Classify the Assumption** | Assign an assumption type (Desirability, Usability, Feasibility, Viability, or Ethical) via the type picker | `EntityView` · `AssumptionTypePicker` |
 |  | View the colored type pill on the entity and on child cards in the parent grid | `EntityView` · `ChildEntityCard` |
 | **Refine the Assumption** | Edit the entity title inline | `EntityView` · `EditableText` |
-|  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
+|  | Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item | `EntityView` · `EditableText` · `MarkdownToolbar` |
 |  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
@@ -218,7 +218,7 @@
 | **Classify the Test** | Assign a test type (Prototype Test, One-Question Survey, Data Mining, or Research Spike) via the type picker | `EntityView` · `TestTypePicker` |
 |  | View the colored type pill on the entity and on child cards in the parent grid | `EntityView` · `ChildEntityCard` |
 | **Refine the Test** | Edit the entity title inline | `EntityView` · `EditableText` |
-|  | Edit the entity description with markdown formatting and preview | `EntityView` · `EditableText` · `MarkdownToolbar` |
+|  | Edit the entity description with markdown formatting and preview; unsaved text is saved when moving to another item | `EntityView` · `EditableText` · `MarkdownToolbar` |
 |  | Add a content block (section, labels or quote), each with a line that says what it is for | `EntityView` · `Add Block Button` |
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
