@@ -100,24 +100,23 @@ export function MetricCard({ metric, entityLevel, entityId }: {
                 <TrendIndicator dataSeries={series} />
               </div>
               <span className="text-[10px] text-muted-foreground mt-1">
-                Current{lastRecordedDate ? ` · ${formatShortDate(lastRecordedDate)}` : ""}
+                {lastRecordedDate
+                  ? `Current · ${formatShortDate(lastRecordedDate)}`
+                  : currentValue !== undefined ? "Starting value, nothing recorded yet" : "Nothing recorded yet"}
               </span>
             </div>
-
-            {/* Vertical divider */}
-            <div className="w-px self-stretch bg-border-subtle" />
 
             {/* Start → Target */}
             <div className="flex items-center gap-2 min-w-0">
               <div className="flex flex-col">
-                <span className="text-lg font-semibold text-foreground/35 leading-none">{startLabel}</span>
+                <span className="text-lg font-semibold text-muted-foreground leading-none">{startLabel}</span>
                 <span className="text-[10px] text-muted-foreground mt-0.5">
                   Start{metric.startDate ? ` · ${formatShortDate(metric.startDate)}` : ""}
                 </span>
               </div>
               <span className="text-muted-foreground text-sm">→</span>
               <div className="flex flex-col">
-                <span className="text-lg font-semibold text-foreground/35 leading-none">{targetLabel}</span>
+                <span className="text-lg font-semibold text-foreground leading-none">{targetLabel}</span>
                 <span className="text-[10px] text-muted-foreground mt-0.5">
                   Target{metric.endDate ? ` · ${formatShortDate(metric.endDate)}` : (metric.legacyTimeframe ? ` · ${metric.legacyTimeframe}` : "")}
                 </span>
@@ -136,7 +135,7 @@ export function MetricCard({ metric, entityLevel, entityId }: {
               onClick={() => setRecording(true)}
               className="cursor-pointer inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors pt-2.5"
             >
-              <Plus size={12} /> Record
+              <Plus size={12} /> Record a value
             </button>
           )}
         </div>
@@ -145,6 +144,7 @@ export function MetricCard({ metric, entityLevel, entityId }: {
         <div className="lg:w-[65%] min-w-0 bg-surface-1 rounded-lg border border-border-subtle p-1.5">
           <MetricChart
             dataSeries={series}
+            height={160}
             target={target}
             endDate={metric.endDate}
             color={color}

@@ -42,13 +42,11 @@ export interface MetricChartProps {
 
 const CHART_LABEL_COLOR = "#6b7280"; // gray-500 — readable on both light & dark
 
-function TodayMarker({ todayIso, chartData, target }: {
+function TodayMarker({ todayIso, chartData }: {
   todayIso: string;
   chartData: { date: string }[];
-  target?: number;
 }) {
   const xScale = useXAxisScale();
-  const yScale = useYAxisScale();
   const plotArea = usePlotArea();
   if (!xScale || !plotArea) return null;
 
@@ -75,15 +73,21 @@ function TodayMarker({ todayIso, chartData, target }: {
   }
   if (todayX === null || isNaN(todayX)) return null;
 
-  // Align label Y with the target reference line; fall back to top of plot area
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const yFn = yScale as any;
-  const labelY = target !== undefined && yFn ? (yFn(target) as number) + 12 : plotArea.y + 10;
+  const nearRightEdge = todayX > plotArea.x + plotArea.width - 40;
 
   return (
     <g>
       <line x1={todayX} x2={todayX} y1={plotArea.y} y2={plotArea.y + plotArea.height} stroke={CHART_LABEL_COLOR} strokeOpacity={0.35} strokeWidth={1} />
-      <text x={todayX + 3} y={labelY} fontSize={9} fill={CHART_LABEL_COLOR}>Today</text>
+      {/* On the side with room, at the foot of the line, clear of the target's label */}
+      <text
+        x={nearRightEdge ? todayX - 4 : todayX + 4}
+        y={plotArea.y + plotArea.height - 4}
+        textAnchor={nearRightEdge ? "end" : "start"}
+        fontSize={10}
+        fill={CHART_LABEL_COLOR}
+      >
+        Today
+      </text>
     </g>
   );
 }
@@ -112,9 +116,11 @@ function TargetPathLabel({ chartData, color }: {
   const midX = (x0 + x1) / 2;
   const midY = (y0 + y1) / 2;
   if (isNaN(midX) || isNaN(midY)) return null;
+  // Close to the end date the gap is too narrow for its label
+  if (x1 - x0 < 80) return null;
 
   return (
-    <text x={midX} y={midY - 6} textAnchor="middle" fontSize={8} fill={color.stroke} fillOpacity={0.45}>
+    <text x={midX} y={midY - 6} textAnchor="middle" fontSize={10} fill={CHART_LABEL_COLOR}>
       Gap to target
     </text>
   );
@@ -307,7 +313,7 @@ function ChartTooltip({ active, payload, label, formatValue }: {
   const fmtVal = formatValue ? formatValue(payload[0].value) : payload[0].value;
   return (
     <div className="bg-popover border border-border-default rounded-lg shadow-md px-2.5 py-1.5 text-xs">
-      <div className="text-muted-foreground/60">{label}</div>
+      <div className="text-muted-foreground">{label}</div>
       <div className="font-semibold text-foreground">{fmtVal}</div>
     </div>
   );
@@ -339,7 +345,7 @@ function MetricChart({
         className={cn("flex items-center justify-center rounded-lg bg-surface-1 border border-border-subtle", className)}
         style={{ height }}
       >
-        <span className="text-[10px] text-muted-foreground/40">No data yet</span>
+        <span className="text-[10px] text-muted-foreground">No data yet</span>
       </div>
     );
   }
@@ -401,11 +407,11 @@ function MetricChart({
               stroke={CHART_LABEL_COLOR}
               strokeDasharray="4 3"
               strokeWidth={1}
-              label={{ value: `Target: ${formatValue ? formatValue(target) : target}`, position: "insideBottomRight", fontSize: 9, fill: CHART_LABEL_COLOR }}
+              label={{ value: `Target: ${formatValue ? formatValue(target) : target}`, position: "insideBottomRight", fontSize: 10, fill: CHART_LABEL_COLOR }}
             />
           )}
           {showToday && (
-            <Customized component={<TodayMarker todayIso={todayIso} chartData={chartData} target={target} />} />
+            <Customized component={<TodayMarker todayIso={todayIso} chartData={chartData} />} />
           )}
           <Area
             type="monotone"
