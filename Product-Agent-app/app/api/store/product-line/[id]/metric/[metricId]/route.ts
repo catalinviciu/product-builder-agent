@@ -6,6 +6,7 @@ import {
   outcomesForMetric,
   syncOutcomeParentage,
   changeFrequency,
+  isIsoDay,
 } from "@/app/lib/metrics";
 import type { Metric } from "@/app/lib/schemas";
 
@@ -64,8 +65,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
     }
     for (const key of ["startDate", "endDate"] as const) {
-      if (key in patch && patch[key] !== null && typeof patch[key] !== "string") {
-        return NextResponse.json({ ok: false, error: `${key} must be an ISO date string, or null to clear it` }, { status: 400 });
+      if (key in patch && patch[key] !== null && !isIsoDay(patch[key])) {
+        return NextResponse.json({ ok: false, error: `${key} must be an existing day, as YYYY-MM-DD, or null to clear it` }, { status: 400 });
       }
     }
 

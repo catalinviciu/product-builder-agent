@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { reopenBlockedBy } from "@/app/lib/metrics";
 import type { Entity } from "@/app/lib/schemas";
-import { findEntity, patchEntity, readStore, deleteEntity, EntityHasChildrenError, EntityHasContentError, withStoreMutex } from "@/app/lib/storeAccess";
+import { findEntity, invalidEntityFields, patchEntity, readStore, deleteEntity, EntityHasChildrenError, EntityHasContentError, withStoreMutex } from "@/app/lib/storeAccess";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -23,6 +23,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ ok: false, error: "Invalid body" }, { status: 400 });
     }
     const patch = body as Partial<Entity>;
+    const invalid = invalidEntityFields(patch);
+    if (invalid) return NextResponse.json({ ok: false, error: invalid }, { status: 400 });
 
     const updated = await withStoreMutex(async (store) => {
       const found = findEntity(store, id);

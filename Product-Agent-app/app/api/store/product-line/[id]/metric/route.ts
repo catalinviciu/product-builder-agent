@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { withStoreMutex, withStoreRead } from "@/app/lib/storeAccess";
-import { createMetric, getMetric, toMetricSummary } from "@/app/lib/metrics";
+import { createMetric, getMetric, isIsoDay, toMetricSummary } from "@/app/lib/metrics";
 import type { MetricFrequency, MetricValueFormat, MetricType, Metric } from "@/app/lib/schemas";
 
 const FREQUENCIES = ["daily", "weekly", "monthly", "quarterly"];
@@ -32,6 +32,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
     if (valueFormat !== undefined && !FORMATS.includes(valueFormat as string)) {
       return NextResponse.json({ ok: false, error: `valueFormat must be one of ${FORMATS.join(", ")}` }, { status: 400 });
+    }
+
+    for (const [key, value] of Object.entries({ startDate, endDate })) {
+      if (value != null && !isIsoDay(value)) {
+        return NextResponse.json({ ok: false, error: `${key} must be an existing day, as YYYY-MM-DD` }, { status: 400 });
+      }
     }
 
     const created = await withStoreMutex(async (store) => {

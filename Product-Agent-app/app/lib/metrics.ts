@@ -383,6 +383,13 @@ export function valuesKept(metric: Metric, frequency: MetricFrequency): number {
   return new Set(metric.dataSeries.map((dp) => snapToPeriod(dp.date, frequency))).size;
 }
 
+/** True for a day that exists, written as YYYY-MM-DD. Other dates would show as "Invalid Date". */
+export function isIsoDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
+}
+
 export function snapToPeriod(date: string, frequency: MetricFrequency): string {
   const parsed = new Date(date + "T00:00:00");
   if (Number.isNaN(parsed.getTime())) return date;

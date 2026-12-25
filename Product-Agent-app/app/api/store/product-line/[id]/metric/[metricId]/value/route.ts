@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { withStoreMutex } from "@/app/lib/storeAccess";
-import { getMetric, upsertDataPoint, snapToPeriod } from "@/app/lib/metrics";
+import { getMetric, isIsoDay, upsertDataPoint, snapToPeriod } from "@/app/lib/metrics";
 
 /**
  * Upserts one data point on a metric.
@@ -17,8 +17,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ ok: false, error: "Invalid body" }, { status: 400 });
     }
     const { date, value } = body as { date: unknown; value: unknown };
-    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return NextResponse.json({ ok: false, error: "date must be an ISO date (YYYY-MM-DD)" }, { status: 400 });
+    if (!isIsoDay(date)) {
+      return NextResponse.json({ ok: false, error: "date must be an existing day, as YYYY-MM-DD" }, { status: 400 });
     }
     if (typeof value !== "number" || !Number.isFinite(value)) {
       return NextResponse.json({ ok: false, error: "value must be a finite number" }, { status: 400 });

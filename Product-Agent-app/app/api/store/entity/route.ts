@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createEntityIn, withStoreMutex, type CreateEntityInput } from "@/app/lib/storeAccess";
+import { createEntityIn, invalidEntityFields, withStoreMutex, type CreateEntityInput } from "@/app/lib/storeAccess";
 
 export async function POST(req: Request) {
   try {
@@ -11,6 +11,9 @@ export async function POST(req: Request) {
     if (!input.productLineId || !input.level || !input.title) {
       return NextResponse.json({ ok: false, error: "productLineId, level, and title are required" }, { status: 400 });
     }
+
+    const invalid = invalidEntityFields(input);
+    if (invalid) return NextResponse.json({ ok: false, error: invalid }, { status: 400 });
 
     const created = await withStoreMutex(async (store) => {
       const entity = createEntityIn(store, input);

@@ -15,6 +15,7 @@ import { createMetric, releaseMetricTarget } from "@/app/lib/metrics";
 import { resolveBackbone } from "@/app/lib/story-backbone";
 import {
   CHILD_LEVEL,
+  ENTITY_STATUS_META,
   metricTypeForLevel,
   todayIso,
   type Block,
@@ -368,6 +369,20 @@ const SAFE_ENTITY_FIELDS: ReadonlyArray<keyof Entity> = [
   "backbone",
 ];
 
+/** Says what is wrong with values the page can't show, or null when they are fine. */
+export function invalidEntityFields(fields: { title?: unknown; status?: unknown; iceScore?: unknown }): string | null {
+  const { title, status, iceScore } = fields;
+  if (title !== undefined && (typeof title !== "string" || !title.trim())) return "title must be a non-empty string";
+  if (status !== undefined && !Object.hasOwn(ENTITY_STATUS_META, String(status))) {
+    return `status must be one of ${Object.keys(ENTITY_STATUS_META).join(", ")}`;
+  }
+  if (iceScore != null) {
+    const { i, c, e } = iceScore as Record<string, unknown>;
+    if (![i, c, e].every((n) => typeof n === "number" && n >= 1 && n <= 10)) return "iceScore needs i, c and e, each from 1 to 10";
+  }
+  return null;
+}
+
 export function patchEntity(entity: Entity, patch: Partial<Entity>): Entity {
   const entityRec = entity as unknown as Record<string, unknown>;
   const statusBefore = entity.status;
@@ -375,6 +390,10 @@ export function patchEntity(entity: Entity, patch: Partial<Entity>): Entity {
     if (key in patch && patch[key] !== undefined) {
       entityRec[key as string] = patch[key] as unknown;
     }
+  }
+  // The main persona is never a secondary one too
+  if (entity.personaId) {
+    entity.secondaryPersonaIds = entity.secondaryPersonaIds?.filter((id) => id !== entity.personaId);
   }
   // Track status transitions in history
   if (patch.status && patch.status !== statusBefore) {
@@ -415,14 +434,16 @@ const SAFE_STORY_FIELDS = [
 export function patchStory(story: Story, patch: Partial<Story>): Story {
   const storyRec = story as unknown as Record<string, unknown>;
   const patchRec = patch as unknown as Record<string, unknown>;
+  const wasDone = Boolean(story.done);
   for (const key of SAFE_STORY_FIELDS) {
     if (key in patch && patchRec[key] !== undefined) {
       storyRec[key as string] = patchRec[key];
     }
   }
   // Replicate the done -> doneAt coupling: if the caller toggles `done`
-  // without supplying an explicit `doneAt`, derive it.
-  if (patch.done !== undefined && patch.doneAt === undefined) {
+  // without supplying an explicit `doneAt`, derive it. A story that was already
+  // done keeps the day it was finished.
+  if (patch.done !== undefined && patch.doneAt === undefined && (patch.done !== wasDone || !patch.done)) {
     story.doneAt = patch.done ? new Date().toISOString() : undefined;
   }
   return story;
