@@ -109,7 +109,7 @@ export function PersonaPicker({ entityId, personaId, secondaryPersonaIds }: { en
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[160px]">
+        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[160px]">
           {confirmUnassign ? (
             <div className="px-3 py-2 flex flex-col gap-1.5">
               <span className="text-[10px] text-muted-foreground">This will also clear {(secondaryPersonaIds ?? []).length} secondary persona(s)</span>
@@ -224,7 +224,7 @@ export function SecondaryPersonaPicker({ entityId, secondaryPersonaIds, excludeP
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[180px]">
+        <div className="absolute left-0 max-md:left-auto max-md:right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[180px]">
           {personas.length === 0 && (
             <div className="px-3 py-2 text-xs text-muted-foreground">No other personas</div>
           )}
@@ -296,7 +296,7 @@ export function AssumptionTypePicker({ entityId, assumptionType }: { entityId: s
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
+        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
           <button
             onClick={(e) => { e.stopPropagation(); assignAssumptionType(entityId, undefined); setOpen(false); }}
             className={cn(
@@ -368,7 +368,7 @@ export function TestTypePicker({ entityId, testType }: { entityId: string; testT
         )}
       </TooltipProvider>
       {open && (
-        <div className="absolute right-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
+        <div className="absolute left-0 top-full mt-1 z-20 rounded-lg border border-border-default bg-popover shadow-xl overflow-hidden min-w-[200px]">
           <button
             onClick={(e) => { e.stopPropagation(); assignTestType(entityId, undefined); setOpen(false); }}
             className={cn(
