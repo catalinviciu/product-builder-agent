@@ -339,10 +339,10 @@ export function EntityView() {
     setActiveTab("discovery");
   }, [currentEntityId]);
 
-  if (!currentEntityId) return <RootView />;
+  if (!currentEntityId) return <RootView key={productLine.id} />;
 
   const entity = getEntity(entities, currentEntityId);
-  if (!entity) return <RootView />;
+  if (!entity) return <RootView key={productLine.id} />;
 
   const levelMeta = LEVEL_META[entity.level];
   const IconComponent = LEVEL_ICON_MAP[levelMeta.icon];
@@ -366,6 +366,7 @@ export function EntityView() {
     ? "text-[length:var(--text-title-tactical)] lg:text-[length:var(--text-title-tactical-lg)] font-semibold"
     : "text-[length:var(--text-title-leaf)] lg:text-[length:var(--text-title-leaf-lg)] font-semibold";
 
+  // The parts below that hold a form get a key, so an open form never moves on to the next item
   return (
     <div className="px-[var(--spacing-page-px)] py-[var(--spacing-page-py)] pb-28 flex flex-col gap-[var(--spacing-page-gap)]">
       <EntityBreadcrumb />
@@ -518,7 +519,7 @@ export function EntityView() {
             {/* Collapsed metric card for BO/PO */}
             {!expanded && isOutcome && outcomeMetric && (
               <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                <MetricCard metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
+                <MetricCard key={outcomeMetric.id} metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
               </div>
             )}
 
@@ -609,11 +610,11 @@ export function EntityView() {
               >
                 {isOutcome && activeTab === "signals" ? (
                   <div className="px-[var(--spacing-content-px)] pb-[var(--spacing-content-py)] pt-[var(--spacing-content-py)]">
-                    <SignalsTab entity={entity} />
+                    <SignalsTab key={entity.id} entity={entity} />
                   </div>
                 ) : entity.level === "solution" && activeTab === "stories" ? (
                   <div className="px-[var(--spacing-content-px)] pb-[var(--spacing-content-py)] pt-[var(--spacing-content-py)]">
-                    <StoriesTab entity={entity} />
+                    <StoriesTab key={entity.id} entity={entity} />
                   </div>
                 ) : (
                   <div className={cn(
@@ -656,7 +657,7 @@ export function EntityView() {
                     ) : (
                       <>
                         {isOutcome && outcomeMetric && (
-                          <MetricCard metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
+                          <MetricCard key={outcomeMetric.id} metric={outcomeMetric} entityLevel={entity.level} entityId={entity.id} />
                         )}
                         <BlockList entity={entity} />
                       </>
@@ -670,7 +671,7 @@ export function EntityView() {
       </div>
 
       {/* Children grid */}
-      <ChildrenGrid entity={entity} />
+      <ChildrenGrid key={entity.id} entity={entity} />
     </div>
   );
 }
