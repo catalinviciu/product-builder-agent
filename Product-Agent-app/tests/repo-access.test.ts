@@ -167,12 +167,15 @@ test('SSH link: an address that is only for SSH leads to the website', () => {
   for (const [url, webUrl] of links) assert.deepEqual([parseRepoUrl(url).webUrl, parseRepoUrl(url).url], [webUrl, url]);
 });
 
-test('SSH link: a sign-in question on a website where public repos are open means private', async () => {
+test('a sign-in question means private where public repos are open, and not on Codeberg', async () => {
   // Stands in for the real website
   const proxy = await serve((_, res) => askSignIn(res));
   const settings = `[http]\n\tproxy = ${proxy}\n`;
   const on = (host: string) => ({ ...parseRepoUrl(`git@${host}:acme/shop.git`), webUrl: `http://${host}/acme/shop` });
   for (const [host, access] of [['github.com', 'private'], ['bitbucket.org', 'private'], ['codeberg.org', 'unknown']]) {
-    assert.equal(await having(settings, {}, () => readAccess(on(host), false)), access, host);
+    for (const ssh of [true, false]) {
+      const link = { ...on(host), ssh, ...(ssh ? {} : { url: `http://${host}/acme/shop.git` }) };
+      assert.equal(await having(settings, {}, () => readAccess(link, false)), access, `${host}, SSH: ${ssh}`);
+    }
   }
 });
