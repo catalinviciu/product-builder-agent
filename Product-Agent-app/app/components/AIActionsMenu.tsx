@@ -7,9 +7,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import type { Entity, EntityStore, ProductLine } from "@/app/lib/schemas";
+import { LEVEL_META, type Entity, type EntityStore, type ProductLine } from "@/app/lib/schemas";
 import { cn, buildEntityAnchor, buildOpportunityWriterPrompt, buildSpecToBuildPrompt, buildSolutionsBrainstormerPrompt, buildAssumptionTesterPrompt, buildPrototypePrompt } from "@/app/lib/utils";
 import type { SettingsFieldKey } from "@/app/lib/settings-redirect";
 import { useAppStore } from "@/app/lib/store";
@@ -35,6 +36,17 @@ export interface AIAction {
 
 const DEFAULT_COPIED_HINT = "Paste it in Claude Code (or your AI tool) in plan mode to get started";
 
+function HowItWorks() {
+  return (
+    <>
+      <DropdownMenuLabel className="text-[11px] font-normal leading-snug text-muted-foreground">
+        Pick an action to copy its prompt, then paste it in Claude Code or your AI tool.
+      </DropdownMenuLabel>
+      <DropdownMenuSeparator />
+    </>
+  );
+}
+
 interface AIActionsMenuProps {
   entity: Entity;
   entities: EntityStore;
@@ -43,15 +55,6 @@ interface AIActionsMenuProps {
 
 function getActions(entity: Entity, entities: EntityStore, productLine: ProductLine): AIAction[] {
   const actions: AIAction[] = [];
-
-  // Context anchor — available for all levels
-  actions.push({
-    id: "copy-anchor",
-    label: "Copy AI context anchor",
-    description: "Reference this entity in an AI conversation",
-    icon: Copy,
-    getText: () => buildEntityAnchor(entities, productLine.name, entity.id),
-  });
 
   // Test (prototype type) gets a build action
   if (entity.level === "test" && entity.testType === "prototype") {
@@ -86,7 +89,7 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
     actions.push({
       id: "identify-assumptions",
       label: "Identify assumptions & tests",
-      description: "Use AI to surface critical assumptions and design lightweight tests before building",
+      description: "Find what must be true for this to work, and small tests for it",
       icon: FlaskConical,
       getText: () => buildAssumptionTesterPrompt(entities, productLine, entity.id),
     });
@@ -108,7 +111,7 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
     actions.push({
       id: "write-opportunity",
       label: "Write new opportunity",
-      description: "Use AI as a thought partner to explore and define a new opportunity",
+      description: "Explore and define a new opportunity with your co-worker",
       icon: FileText,
       getText: () => buildOpportunityWriterPrompt(entities, productLine, entity.id),
     });
@@ -118,18 +121,27 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
     actions.push({
       id: "refine-opportunity",
       label: "Refine this opportunity",
-      description: "Use the AI writing skill to refine this opportunity",
+      description: "Sharpen the problem, the evidence and the wording",
       icon: PenLine,
       getText: () => buildOpportunityWriterPrompt(entities, productLine, entity.id),
     });
     actions.push({
       id: "brainstorm-solutions",
       label: "Brainstorm solutions",
-      description: "Use the AI skill to generate 5 distinct solution approaches",
+      description: "Get 5 different ways to solve this opportunity",
       icon: Lightbulb,
       getText: () => buildSolutionsBrainstormerPrompt(entities, productLine, entity.id),
     });
   }
+
+  // Last, because the actions above move the work forward
+  actions.push({
+    id: "copy-anchor",
+    label: "Copy a reference",
+    description: `Points your AI tool at this ${LEVEL_META[entity.level].label}, for a question of your own`,
+    icon: Copy,
+    getText: () => buildEntityAnchor(entities, productLine.name, entity.id),
+  });
 
   return actions;
 }
@@ -148,13 +160,14 @@ export function RootAIActionsButton({ actions }: { actions: AIAction[] }) {
   return (
     <DropdownMenu onOpenChange={(open) => { if (!open) setCopiedId(null); }}>
       <DropdownMenuTrigger asChild>
-        <button className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground text-xs transition-colors">
+        <button className="cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border-default bg-surface-1 text-foreground text-xs font-medium hover:bg-surface-hover hover:border-border-strong active:bg-surface-active data-[state=open]:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus transition-colors">
           <Sparkles size={12} />
           <span>AI Actions</span>
           <ChevronDown size={10} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
+        <HowItWorks />
         {actions.map((action, i) => (
           <div key={action.id}>
             {i > 0 && <DropdownMenuSeparator />}
@@ -190,14 +203,8 @@ export function RootAIActionsButton({ actions }: { actions: AIAction[] }) {
   );
 }
 
-const TOOLTIP_KEY = "pa-ai-actions-seen";
-
 export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [showTip, setShowTip] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return !localStorage.getItem(TOOLTIP_KEY);
-  });
   const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
 
   const actions = getActions(entity, entities, productLine);
@@ -234,26 +241,20 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
 
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const dismissTip = () => {
-    localStorage.setItem(TOOLTIP_KEY, "1");
-    setShowTip(false);
-  };
-
   return (
-    <div className="relative">
-      <DropdownMenu open={menuOpen} onOpenChange={(open) => {
+    <DropdownMenu open={menuOpen} onOpenChange={(open) => {
         setMenuOpen(open);
         if (!open) setCopiedId(null);
-        if (open && showTip) dismissTip();
       }}>
         <DropdownMenuTrigger asChild>
-          <button className="cursor-pointer inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-muted-foreground hover:text-foreground text-xs transition-colors">
+          <button className="cursor-pointer inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-border-default bg-surface-1 text-foreground text-xs font-medium hover:bg-surface-hover hover:border-border-strong active:bg-surface-active data-[state=open]:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus transition-colors">
             <Sparkles size={12} />
             <span>AI Actions</span>
             <ChevronDown size={10} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">
+          <HowItWorks />
           {actions.map((action, i) => (
             <div key={action.id}>
               {i > 0 && <DropdownMenuSeparator />}
@@ -297,21 +298,5 @@ export function AIActionsMenu({ entity, entities, productLine }: AIActionsMenuPr
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-
-      {/* First-run tooltip */}
-      {showTip && (
-        <div className="absolute top-full left-0 mt-2 z-50 w-64 px-3 py-2.5 rounded-lg bg-popover border border-border-default shadow-lg">
-          <p className="text-xs text-foreground/80 mb-2">
-            All AI interactions for this entity live here.
-          </p>
-          <button
-            onClick={dismissTip}
-            className="cursor-pointer text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Got it
-          </button>
-        </div>
-      )}
-    </div>
   );
 }

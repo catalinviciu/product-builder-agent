@@ -159,8 +159,8 @@ In the Product Agent UI:
 Every entity in the tree has an **AI Actions** dropdown menu with context-aware actions. Click an action, and a prompt is copied to your clipboard — paste it into your AI agent (Claude Code or GitHub Copilot).
 
 **At the product line level:**
-- **Copy AI context anchor** — reference the product line in any AI conversation
-- **Product line WIP briefing** — AI generates a full health report per product outcome
+- **Copy a reference** — reference the product line in any AI conversation
+- **Get a progress briefing** — AI generates a full health report per product outcome
 
 **At the entity level (varies by level):**
 - **Write/update opportunity** — AI writes a structured opportunity from your input (product outcome and opportunity levels)
