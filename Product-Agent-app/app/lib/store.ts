@@ -233,6 +233,8 @@ interface PendingSave {
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingSave: PendingSave | null = null;
 let failedSave: PendingSave | null = null;
+/** Saves that failed one after another. The next save that works sets it back to 0. */
+let failedInARow = 0;
 let saveChain: Promise<boolean> = Promise.resolve(true);
 let savesInFlight = 0;
 let lastSavedAt = 0;
@@ -373,6 +375,8 @@ async function postSave(save: PendingSave, attempt = 1): Promise<boolean> {
     }
     if (!res.ok || !reply.ok) throw new Error(reply.error ?? `HTTP ${res.status}`);
     lastSavedAt = reply.mtime ?? Date.now();
+    if (failedInARow > 1) showToast({ message: "Your changes are saved again.", tone: "success" });
+    failedInARow = 0;
     const stale = reply.stale ?? [];
     for (const id of Object.keys(fileLines)) if (!save.productLines[id]) delete fileLines[id];
     for (const [id, pl] of Object.entries(save.productLines)) {
@@ -389,6 +393,10 @@ async function postSave(save: PendingSave, attempt = 1): Promise<boolean> {
   } catch (err) {
     console.warn("[ProductAgent] Failed to save data:", err);
     failedSave = save;
+    // The first one is tried again within seconds, which is often enough
+    if (++failedInARow === 2) {
+      showToast({ message: "Your latest changes aren't saved yet. Keep this page open and check that Product Agent is still running.", durationMs: 15000 });
+    }
     return false;
   }
 }
@@ -1650,6 +1658,10 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
       if (!useAppStore.getState().isHydrated) return;
       if (saveTimer !== null || savesInFlight > 0) return; // our own save in-flight, skip
       if (Object.values(useAppStore.getState().repoBusy).includes("pull")) return; // the pull brings its own version in
+      if (failedSave) {
+        await flushSave();
+        return;
+      }
       try {
         const res = await fetch("/api/store/mtime");
         const { mtime } = await res.json();
@@ -1667,6 +1679,15 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     tabChannel = null;
   },
 }))));
+
+// Closing or reloading the page doesn't wait for the save that is about to go out, so it goes out right then.
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", (e) => {
+    // Only a save that didn't work makes the browser ask before leaving
+    if (failedSave) e.preventDefault();
+    if (pendingSave) void flushSave();
+  });
+}
 
 // Auto-save whenever productLines changes (after hydration)
 useAppStore.subscribe(

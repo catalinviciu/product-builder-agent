@@ -12,6 +12,7 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
 import { createMetric, releaseMetricTarget } from "@/app/lib/metrics";
+import { replaceFile } from "@/app/lib/replace-file";
 import { resolveBackbone } from "@/app/lib/story-backbone";
 import {
   CHILD_LEVEL,
@@ -90,11 +91,7 @@ export async function writeStore(store: Store): Promise<void> {
     console.error("[store-backup]", err);
   }
 
-  const serialized = JSON.stringify(store, null, 2);
-  // Unique temp name per write so concurrent writers never tear a shared tmp file.
-  const tmp = `${STORE_FILE}.${randomUUID()}.tmp`;
-  await fs.writeFile(tmp, serialized, "utf-8");
-  await fs.rename(tmp, STORE_FILE);
+  await replaceFile(STORE_FILE, JSON.stringify(store, null, 2));
 }
 
 // ── Mutex: serialize all mutations to the store ───────────────────────

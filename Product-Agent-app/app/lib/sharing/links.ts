@@ -5,7 +5,7 @@
  */
 import fs from "fs/promises";
 import path from "path";
-import { randomUUID } from "crypto";
+import { replaceFile } from "@/app/lib/replace-file";
 import type { RepoLink } from "./repo-url";
 import type { PushedBox, SharingInfo, SharingMap } from "./types";
 
@@ -68,9 +68,7 @@ export async function writeLinks(links: Links): Promise<void> {
     if (record.tried) record.tried = record.tried.slice(-SENT_KEPT);
   }
   await fs.mkdir(path.dirname(LINKS_FILE), { recursive: true });
-  const tmp = `${LINKS_FILE}.${randomUUID()}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(links, null, 2), "utf-8");
-  await fs.rename(tmp, LINKS_FILE);
+  await replaceFile(LINKS_FILE, JSON.stringify(links, null, 2));
 }
 
 /** The last push, while its request can still be open. */
