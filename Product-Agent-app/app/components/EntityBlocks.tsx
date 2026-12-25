@@ -91,7 +91,7 @@ export function AccordionBlockEditor({ block, onSave, onCancel, labelMaxLength, 
   return (
     <div className="rounded-xl border border-border-strong p-4 flex flex-col gap-3 bg-surface-1">
       <div className="flex flex-col gap-0.5">
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Section title"
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Section title" autoFocus onFocus={(e) => e.target.select()}
           {...(labelMaxLength ? { maxLength: labelMaxLength } : {})}
           className="bg-surface-hover border border-border-strong rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:border-border-focus font-semibold" />
         {labelMaxLength && (
@@ -181,26 +181,32 @@ export function QuoteBlockEditor({ block, onSave, onCancel }: { block: QuoteBloc
 
 // ── Block renderer ────────────────────────────────────────────────────────
 
-export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAnchor, canDeleteBlock = true }: {
+export function BlockRenderer({ block, onUpdateBlock, onRemoveBlock, onCopyAnchor, canDeleteBlock = true, startEditing = false }: {
   block: Block;
+  startEditing?: boolean;
   onUpdateBlock: (blockId: string, updates: Partial<Block>) => void;
   onRemoveBlock: (blockId: string) => void;
   onCopyAnchor?: () => void;
   canDeleteBlock?: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
+
+  const [isNew, setIsNew] = useState(startEditing);
 
   const handleSave = (updates: Partial<Block>) => {
     onUpdateBlock(block.id, updates);
+    setIsNew(false);
     setEditing(false);
   };
+  // Cancelling a block that was just added takes it away again
+  const handleCancel = () => (isNew ? onRemoveBlock(block.id) : setEditing(false));
   const handleDelete = () => onRemoveBlock(block.id);
 
   if (editing) {
     switch (block.type) {
-      case "accordion": return <AccordionBlockEditor block={block} onSave={handleSave} onCancel={() => setEditing(false)} labelMaxLength={150} contentMaxLength={5000} />;
-      case "pills": return <PillsBlockEditor block={block} onSave={handleSave} onCancel={() => setEditing(false)} />;
-      case "quote": return <QuoteBlockEditor block={block} onSave={handleSave} onCancel={() => setEditing(false)} />;
+      case "accordion": return <AccordionBlockEditor block={block} onSave={handleSave} onCancel={handleCancel} labelMaxLength={150} contentMaxLength={5000} />;
+      case "pills": return <PillsBlockEditor block={block} onSave={handleSave} onCancel={handleCancel} />;
+      case "quote": return <QuoteBlockEditor block={block} onSave={handleSave} onCancel={handleCancel} />;
     }
   }
 
@@ -236,18 +242,18 @@ export function AddBlockButton({ idPrefix, onAddBlock }: { idPrefix: string; onA
   const handleClickOutside = useCallback(() => setOpen(false), []);
   useClickOutside(ref, handleClickOutside, open);
 
-  const blockTypes: { type: Block["type"]; label: string }[] = [
-    { type: "accordion", label: "Accordion Section" },
-    { type: "pills", label: "Pills / Tags" },
-    { type: "quote", label: "Quote" },
+  const blockTypes: { type: Block["type"]; label: string; description: string }[] = [
+    { type: "accordion", label: "Section", description: "A title with text that folds open and closed" },
+    { type: "pills", label: "Labels", description: "Short facts side by side, such as Effort: 2 weeks" },
+    { type: "quote", label: "Quote", description: "What someone said, and who said it" },
   ];
 
   const handleAdd = (type: Block["type"]) => {
     const id = `${idPrefix}-b${Date.now()}`;
     let block: Block;
     switch (type) {
-      case "accordion": block = { id, type, label: "New Section", content: "" }; break;
-      case "pills": block = { id, type, items: [{ label: "Label", value: "Value" }] }; break;
+      case "accordion": block = { id, type, label: "New section", content: "" }; break;
+      case "pills": block = { id, type, items: [{ label: "", value: "" }] }; break;
       case "quote": block = { id, type, content: "" }; break;
       default: return;
     }
@@ -271,7 +277,8 @@ export function AddBlockButton({ idPrefix, onAddBlock }: { idPrefix: string; onA
               onClick={() => handleAdd(bt.type)}
               className="cursor-pointer flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs text-foreground hover:bg-surface-hover transition-colors"
             >
-              {bt.label}
+              <span className="font-medium shrink-0 w-14">{bt.label}</span>
+              <span className="text-muted-foreground">{bt.description}</span>
             </button>
           ))}
         </div>
@@ -286,7 +293,7 @@ export function BlockList({ entity }: { entity: Entity }) {
   const { updateEntity, updateBlock, removeBlock, addBlock } = useAppStore();
   const productLine = useProductLine();
   const currentProductLineId = useAppStore((s) => s.currentProductLineId);
-
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
 
   const handleCopyAnchor = (blockId: string) => {
     const text = buildBlockAnchor(productLine.entities, currentProductLineId, productLine.name, entity.id, blockId);
@@ -311,9 +318,10 @@ export function BlockList({ entity }: { entity: Entity }) {
           onUpdateBlock={(bid, upd) => updateBlock(entity.id, bid, upd)}
           onRemoveBlock={(bid) => removeBlock(entity.id, bid)}
           onCopyAnchor={() => handleCopyAnchor(block.id)}
+          startEditing={block.id === justAddedId}
         />
       ))}
-      <AddBlockButton idPrefix={entity.id} onAddBlock={(block) => addBlock(entity.id, block)} />
+      <AddBlockButton idPrefix={entity.id} onAddBlock={(block) => { setJustAddedId(block.id); addBlock(entity.id, block); }} />
     </div>
   );
 }
@@ -327,6 +335,7 @@ export function ProductLineBlockList({ plId, description, onDescriptionSave, blo
   blocks: Block[];
 }) {
   const { updateProductLineBlock, removeProductLineBlock, addProductLineBlock } = useAppStore();
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -345,9 +354,10 @@ export function ProductLineBlockList({ plId, description, onDescriptionSave, blo
           block={block}
           onUpdateBlock={(bid, upd) => updateProductLineBlock(plId, bid, upd)}
           onRemoveBlock={(bid) => removeProductLineBlock(plId, bid)}
+          startEditing={block.id === justAddedId}
         />
       ))}
-      <AddBlockButton idPrefix={plId} onAddBlock={(block) => addProductLineBlock(plId, block)} />
+      <AddBlockButton idPrefix={plId} onAddBlock={(block) => { setJustAddedId(block.id); addProductLineBlock(plId, block); }} />
     </div>
   );
 }
