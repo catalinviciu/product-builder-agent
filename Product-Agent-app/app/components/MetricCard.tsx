@@ -107,16 +107,16 @@ export function MetricCard({ metric, entityLevel, entityId }: {
             </div>
 
             {/* Start → Target */}
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-x-2 gap-y-1 min-w-0 flex-wrap">
               <div className="flex flex-col">
-                <span className="text-lg font-semibold text-muted-foreground leading-none">{startLabel}</span>
+                <span className="text-base md:text-lg font-semibold text-muted-foreground leading-none">{startLabel}</span>
                 <span className="text-[10px] text-muted-foreground mt-0.5">
                   Start{metric.startDate ? ` · ${formatShortDate(metric.startDate)}` : ""}
                 </span>
               </div>
               <span className="text-muted-foreground text-sm">→</span>
               <div className="flex flex-col">
-                <span className="text-lg font-semibold text-foreground leading-none">{targetLabel}</span>
+                <span className="text-base md:text-lg font-semibold text-foreground leading-none">{targetLabel}</span>
                 <span className="text-[10px] text-muted-foreground mt-0.5">
                   Target{metric.endDate ? ` · ${formatShortDate(metric.endDate)}` : (metric.legacyTimeframe ? ` · ${metric.legacyTimeframe}` : "")}
                 </span>

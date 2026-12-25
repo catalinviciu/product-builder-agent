@@ -218,12 +218,10 @@ export function metricPreview(metric: Metric): string {
   const last = latestPoint(metric);
   const fmt = (v: number) => formatMetricValue(v, metric.valueFormat);
   const current = last ? fmt(last.value) : metric.legacyCurrentValue;
-  const start = metric.initialValue !== undefined ? fmt(metric.initialValue) : undefined;
   const target = metric.numericTarget !== undefined ? fmt(metric.numericTarget) : metric.legacyTargetValue;
 
-  if (current && start && target) return `${current} current · ${start} → ${target}`;
-  if (current && target) return `${current} → ${target}`;
-  if (current) return `${current} current`;
+  if (current && target) return `Now ${current}, target ${target}`;
+  if (current) return `Now ${current}`;
   if (target) return `Target ${target}`;
   return "";
 }
