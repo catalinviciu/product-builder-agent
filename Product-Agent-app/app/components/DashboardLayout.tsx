@@ -59,7 +59,7 @@ export function DashboardLayout() {
     if (isMobile()) {
       setSidebarOpen(false);
     }
-  }, [currentEntityId, isMobile, setSidebarOpen]);
+  }, [currentEntityId, viewMode, isMobile, setSidebarOpen]);
 
   if (!isHydrated) {
     return (

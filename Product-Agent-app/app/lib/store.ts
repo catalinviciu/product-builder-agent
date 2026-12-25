@@ -797,7 +797,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   openMetricTreeAt: (metricId) => set((draft) => {
     draft.viewMode = "metric-tree";
     draft.currentEntityId = null;
-    draft.sidebarOpen = false;
     draft.focusedMetricId = metricId;
     // Immer draft can't call setTreeFocus (it's a plain set-based action), so
     // only the in-memory field is updated here. The localStorage write
@@ -817,7 +816,6 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     draft.viewMode = mode;
     draft.focusedMetricId = null;
     draft.currentEntityId = null;
-    draft.sidebarOpen = mode === "discovery";
   }),
   settingsOpen: false,
   settingsTab: "product-line",
