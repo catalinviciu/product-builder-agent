@@ -112,16 +112,8 @@ function AcceptanceCriteria({ content }: { content: string }) {
   );
 }
 
-function formatDoneAt(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString();
-  } catch {
-    return iso;
-  }
-}
-
 // ── Footer sub-component (isolated to satisfy TypeScript non-null story) ──
-import type { Story, ProductLine } from "@/app/lib/schemas";
+import { formatDay, type Story, type ProductLine } from "@/app/lib/schemas";
 
 interface FooterProps {
   story: Story;
@@ -286,7 +278,7 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
       </div>
       {isDone && story.doneAt && (
         <span className="text-[11px] text-muted-foreground text-center">
-          Done · {formatDoneAt(story.doneAt)}
+          Done · {formatDay(story.doneAt)}
         </span>
       )}
     </div>
