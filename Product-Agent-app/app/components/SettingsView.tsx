@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useCallback } from "react";
-import { ArrowLeft, ChevronRight, ChevronDown, Check, Monitor, Sun, Moon, Layers, Palette } from "lucide-react";
+import { ArrowLeft, ChevronDown, Check, Monitor, Sun, Moon, Layers, Palette } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useThemePreference } from "../lib/ThemePreferenceContext";
 import { useAppStore } from "@/app/lib/store";
@@ -198,35 +198,14 @@ function AppearanceTab() {
   );
 }
 
-// ── Breadcrumb (back out of settings + menu trail) ────────────────────────────
-
-function SettingsBreadcrumb() {
-  const closeSettings = useAppStore((s) => s.closeSettings);
-  const settingsTab = useAppStore((s) => s.settingsTab);
-  const productLineName = useAppStore((s) => s.productLines[s.currentProductLineId]?.name);
-  const tabLabel = settingsTab === "appearance" ? "Appearance" : "Product line settings";
-
-  return (
-    <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4">
-      <button
-        onClick={closeSettings}
-        className="cursor-pointer flex items-center gap-1.5 -ml-1.5 px-1.5 py-0.5 rounded-md hover:text-foreground hover:bg-surface-hover transition-colors"
-      >
-        <ArrowLeft size={14} className="shrink-0" />
-        <span>Back to {productLineName ?? "the product line"}</span>
-      </button>
-      <ChevronRight size={12} className="shrink-0 text-muted-foreground/30" />
-      <span className="font-medium text-foreground">{tabLabel}</span>
-    </nav>
-  );
-}
-
 // ── Main SettingsView ─────────────────────────────────────────────────────────
 
 export function SettingsView() {
   const currentProductLineId = useAppStore((s) => s.currentProductLineId);
   const settingsTab = useAppStore((s) => s.settingsTab);
   const setSettingsTab = useAppStore((s) => s.setSettingsTab);
+  const closeSettings = useAppStore((s) => s.closeSettings);
+  const productLineName = useAppStore((s) => s.productLines[s.currentProductLineId]?.name);
 
   const navItems: { id: "product-line" | "appearance"; label: string; icon: React.ElementType }[] = [
     { id: "product-line", label: "Product line settings", icon: Layers },
@@ -237,10 +216,16 @@ export function SettingsView() {
     <div className="h-full flex flex-col md:flex-row overflow-hidden">
       {/* ── Left sub-nav ── */}
       <div className="shrink-0 md:w-52 border-b md:border-b-0 md:border-r border-border-subtle bg-surface-1 flex flex-col">
-        <div className="px-4 py-3 border-b border-border-subtle">
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Settings
-          </span>
+        <div className="h-14 shrink-0 flex items-center px-2 border-b border-border-subtle">
+          <button
+            onClick={closeSettings}
+            title={`Back to ${productLineName ?? "the product line"}`}
+            aria-label={`Back to ${productLineName ?? "the product line"}`}
+            className="cursor-pointer flex items-center gap-2 w-full px-3 py-2 rounded-lg text-left text-muted-foreground hover:text-foreground hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus transition-colors"
+          >
+            <ArrowLeft size={14} className="shrink-0" />
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-foreground">Settings</span>
+          </button>
         </div>
         <nav className="flex md:flex-col gap-1 p-2 overflow-x-auto md:overflow-x-visible">
           {navItems.map(({ id, label, icon: Icon }) => {
@@ -265,27 +250,26 @@ export function SettingsView() {
       </div>
 
       {/* ── Right detail area ── */}
-      <div className="flex-1 overflow-y-auto">
-        {settingsTab === "product-line" ? (
-          <div>
-            <div className="px-8 pt-8 max-w-2xl">
-              <SettingsBreadcrumb />
-              <div className="border-t border-border-subtle pt-6">
+      <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+        <header className="hidden md:flex h-14 shrink-0 items-center px-8 border-b border-border-subtle">
+          <h1 className="text-sm font-semibold text-foreground">{navItems.find((i) => i.id === settingsTab)?.label}</h1>
+        </header>
+        <div className="flex-1 overflow-y-auto">
+          {settingsTab === "product-line" ? (
+            <div>
+              <div className="px-8 pt-8 max-w-2xl">
                 <PLSelectorDropdown />
               </div>
+              {/* The key starts both afresh for another product line, so nothing typed for one ends up in the other */}
+              <ProductLineSettingsView key={currentProductLineId} />
+              <DeleteProductLine key={`delete-${currentProductLineId}`} />
             </div>
-            {/* The key starts both afresh for another product line, so nothing typed for one ends up in the other */}
-            <ProductLineSettingsView key={currentProductLineId} />
-            <DeleteProductLine key={`delete-${currentProductLineId}`} />
-          </div>
-        ) : (
-          <div className="px-8 pt-8 pb-8 max-w-lg">
-            <SettingsBreadcrumb />
-            <div className="border-t border-border-subtle pt-6">
+          ) : (
+            <div className="px-8 pt-8 pb-8 max-w-lg">
               <AppearanceTab />
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
