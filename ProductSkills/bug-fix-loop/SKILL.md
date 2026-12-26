@@ -39,7 +39,7 @@ After that, fix without asking for approval of each bug. Ask only when it isn't 
    - Use the product as a real person would, including reload, back, two windows, a failed save and a full product.
    - Read the code that saves, deletes, moves and combines data.
    - Let two sides change the same thing at once, such as the page and a coding agent.
-   - Send wrong or missing values to the API.
+   - Try to break it on purpose, only in your copy: damage the data file, stop the app during a save, click twice quickly, paste very long text, send wrong or missing values to the API. The user should lose nothing and see what to do next.
    - Click at random and make random changes, then check that the data is still whole.
 2. **Make it happen.** If you can't, it isn't a bug yet: write it down as a suspicion and go on.
 3. **Rate it** with the table in `ProductSkills/spec-to-build/SKILL.md`, Phase 5. Take the highest first.
