@@ -207,6 +207,16 @@ for (const [a, b] of [['m-side', 'm-free'], ['m-po1', 'm-po2'], ['m-side', 'm-po
   });
 }
 
+test('a metric put back never closes another circle', async () => {
+  await agentMoves('m-bo', 'm-side');
+  await agentMoves('m-free', 'm-side');
+  state().reparentMetric('m-side', 'm-free');
+  assert.equal(await page.flushSave(), true);
+  const { metrics } = onDisk();
+  const above = (id: string) => metrics.find((m) => m.id === id)?.parentMetricId;
+  assert.deepEqual(['m-side', 'm-free', 'm-bo'].map(above), ['m-free', 'm-bo', undefined]);
+});
+
 test('a Business Outcome of the page never ends up under a Product Outcome, and the agent keeps the rest', async () => {
   const disk = onDisk();
   disk.metrics.push({ ...disk.metrics.find((m) => m.id === 'm-free')!, id: 'm-top', name: 'On its own', parentMetricId: undefined });
@@ -218,6 +228,22 @@ test('a Business Outcome of the page never ends up under a Product Outcome, and 
   const outcome = Object.values(onDisk().entities).find((e) => e.title === 'Outcome of the page')!;
   assert.deepEqual([outcome.level, outcome.metricId, outcome.parentId], ['business_outcome', 'm-top', undefined]);
   assert.equal(onDisk().metrics.find((m) => m.id === 'm-top')?.parentMetricId, undefined);
+  assert.equal(onDisk().entities.sol2.title, 'Written by the agent');
+  await bothTreesAgree(onDisk());
+});
+
+test('a Product Outcome of the agent over a new Business Outcome of the page costs only its metric', async () => {
+  const disk = onDisk();
+  const free = disk.metrics.find((m) => m.id === 'm-free')!;
+  disk.metrics.push({ ...free, id: 'm-top', parentMetricId: undefined }, { ...free, id: 'm-low', parentMetricId: 'm-top' });
+  await start(disk);
+  await agentMoves('m-top', 'm-bo');
+  await agentAttaches('m-top', 'Outcome of the agent');
+  await agentWrites('sol2', { title: 'Written by the agent' });
+  state().createOutcomeForMetric('m-low', 'Outcome of the page');
+  assert.equal(await page.flushSave(), true);
+  const find = (title: string) => Object.values(onDisk().entities).find((e) => e.title === title)!;
+  assert.deepEqual([find('Outcome of the page').metricId, find('Outcome of the agent').metricId], ['m-low', undefined]);
   assert.equal(onDisk().entities.sol2.title, 'Written by the agent');
   await bothTreesAgree(onDisk());
 });

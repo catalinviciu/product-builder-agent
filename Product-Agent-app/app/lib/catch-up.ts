@@ -3,8 +3,8 @@
  * this page: a coding agent, or the app in another tab. No file access, so the
  * page can use it.
  */
-import { activeOutcomeForMetric, getMetric, outcomesForMetric, syncOutcomeParentage } from "./metrics";
-import { CLOSED_OUTCOME_STATUSES, type ProductLine } from "./schemas";
+import { activeOutcomeForMetric, getMetric, outcomeForMetric, outcomesForMetric, syncOutcomeParentage } from "./metrics";
+import { CLOSED_OUTCOME_STATUSES, type Entity, type ProductLine } from "./schemas";
 import type { Clash, ListedClash } from "./sharing/clashes";
 import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
@@ -58,53 +58,67 @@ function giveWay(clashes: Clash[], here: ProductLine, there: ProductLine): Produ
   const misfits = clashes.filter((clash) => clash.needsChange && clash.place.id);
   if (misfits.length === 0) return there;
   const out = structuredClone(there);
-  const placeAsOnPage = (ids: string[]) => {
-    for (const id of ids) {
-      const metric = getMetric(out, id);
-      const onPage = getMetric(here, id);
-      if (metric && onPage) metric.parentMetricId = onPage.parentMetricId;
-    }
-    // The outcomes move along with their metrics
-    for (const id of ids) syncOutcomeParentage(out, id);
-  };
   for (const { place } of misfits) {
+    if (place.field === "loop" || place.field === "level") placeMetricsAs(here, out);
+    if (place.kind !== "metric" || place.field !== "outcomes") continue;
     const id = place.id!;
-    if (place.kind === "metric" && place.field === "loop") {
-      placeAsOnPage(id.split("+"));
-    } else if (place.kind === "metric" && place.field === "outcomes") {
-      const working = activeOutcomeForMetric(here, id);
-      for (const outcome of outcomesForMetric(out, id)) {
-        if (outcome.id === working?.id || CLOSED_OUTCOME_STATUSES.has(outcome.status)) continue;
-        const onPage = here.entities[outcome.id];
-        if (onPage?.metricId === id) Object.assign(outcome, { status: onPage.status, statusHistory: onPage.statusHistory });
-        else outcome.metricId = undefined;
-      }
-      syncOutcomeParentage(out, id);
-    } else if (place.kind === "item" && place.field === "level") {
-      const metricId = here.entities[id]?.metricId;
-      if (!metricId) {
-        if (out.entities[id]) out.entities[id].metricId = undefined;
-        continue;
-      }
-      const above = metricsAbove(here, metricId);
-      placeAsOnPage([...new Set([metricId, ...above, ...metricsAbove(out, metricId)])]);
-      for (const outcome of above.flatMap((up) => outcomesForMetric(out, up))) {
-        if (outcome.level === "product_outcome" && !here.entities[outcome.id]?.metricId) outcome.metricId = undefined;
-      }
+    const working = activeOutcomeForMetric(here, id);
+    for (const outcome of outcomesForMetric(out, id)) {
+      if (outcome.id === working?.id || CLOSED_OUTCOME_STATUSES.has(outcome.status)) continue;
+      const onPage = here.entities[outcome.id];
+      if (onPage?.metricId === id) Object.assign(outcome, { status: onPage.status, statusHistory: onPage.statusHistory });
+      else outcome.metricId = undefined;
     }
+    syncOutcomeParentage(out, id);
   }
   return out;
 }
 
-/** The metrics over this one, nearest first. */
-function metricsAbove(pl: ProductLine, metricId: string): string[] {
-  const found: string[] = [];
-  let up = getMetric(pl, metricId)?.parentMetricId;
-  while (up && up !== metricId && !found.includes(up)) {
-    found.push(up);
-    up = getMetric(pl, up)?.parentMetricId;
+/**
+ * Puts every metric where the page has it. Putting back only some of them can
+ * close another circle, and then the Metric Tree has nothing to draw.
+ */
+function placeMetricsAs(here: ProductLine, out: ProductLine): void {
+  for (const metric of out.metrics) {
+    const onPage = getMetric(here, metric.id);
+    if (onPage) metric.parentMetricId = onPage.parentMetricId;
   }
-  return found;
+  let misfit = misplacedOutcome(here, out);
+  while (misfit) {
+    misfit.metricId = undefined;
+    misfit = misplacedOutcome(here, out);
+  }
+  for (const metric of out.metrics) syncOutcomeParentage(out, metric.id);
+}
+
+/**
+ * An outcome of the other side that puts a Business Outcome under a Product
+ * Outcome, now that the metrics are back. On the page itself they all fit.
+ */
+function misplacedOutcome(here: ProductLine, out: ProductLine): Entity | undefined {
+  for (const id of Object.keys({ ...here.entities, ...out.entities })) {
+    const onPage = here.entities[id]?.metricId;
+    const metricId = onPage ?? out.entities[id]?.metricId;
+    if (!metricId || (here.entities[id] ?? out.entities[id]).level !== "business_outcome") continue;
+    const above = outcomeAbove(here, out, metricId);
+    if (above?.level !== "product_outcome") continue;
+    const misfit = out.entities[onPage ? above.id : id];
+    if (misfit?.metricId) return misfit;
+  }
+  return undefined;
+}
+
+/** The nearest outcome over a metric once both sides are together. */
+function outcomeAbove(here: ProductLine, out: ProductLine, metricId: string): Entity | undefined {
+  const seen = new Set<string>();
+  let id: string | undefined = metricId;
+  while (id && !seen.has(id)) {
+    seen.add(id);
+    id = (getMetric(here, id) ?? getMetric(out, id))?.parentMetricId;
+    const outcome = id && (outcomeForMetric(here, id) ?? outcomeForMetric(out, id));
+    if (outcome) return outcome;
+  }
+  return undefined;
 }
 
 function combineOne(before: ProductLine, here: ProductLine, there: ProductLine, out: CaughtUp): ProductLine {
