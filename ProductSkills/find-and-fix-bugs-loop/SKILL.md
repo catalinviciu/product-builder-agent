@@ -1,5 +1,5 @@
 ---
-name: bug-fix-loop
+name: find-and-fix-bugs-loop
 description: Finds and fixes bugs in a working product in a loop. Looks for them by using the product, reading the code and making random changes, makes each bug happen before fixing it, saves a test for it, and repeats until the time is up or nothing serious is left. Fixes high and medium bugs and lists the low ones. An agent that didn't write the code checks the fixes. Ends with pull or merge requests and a report. Use when the builder asks to search a product for bugs and fix them. Do NOT use for one known bug - just fix it - or to improve the design - use ui-improvement-loop.
 metadata:
   author: Cata Viciu

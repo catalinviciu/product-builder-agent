@@ -1,6 +1,6 @@
 ---
 name: ui-improvement-loop
-description: Improves the UI and UX of a working product in a loop. Uses the product as its persona would, picks the most confusing thing, improves it, compares before and after, and repeats until the time is up or nothing is worth changing. Each change gets a mini spec. An agent that didn't write the code decides what is good enough to keep. Ends with pull or merge requests and a report. Use when the builder asks to review and improve the UI, the UX or the usability of a product on its own. Do NOT use to build a story or a new feature - use spec-to-build - or to look for bugs - use bug-fix-loop.
+description: Improves the UI and UX of a working product in a loop. Uses the product as its persona would, picks the most confusing thing, improves it, compares before and after, and repeats until the time is up or nothing is worth changing. Each change gets a mini spec. An agent that didn't write the code decides what is good enough to keep. Ends with pull or merge requests and a report. Use when the builder asks to review and improve the UI, the UX or the usability of a product on its own. Do NOT use to build a story or a new feature - use spec-to-build - or to look for bugs - use find-and-fix-bugs-loop.
 metadata:
   author: Cata Viciu
   version: 1.0.0
@@ -42,7 +42,7 @@ After that, work without asking for approval of each change. Ask only when a cha
 5. **Try it** in the browser, and check the pages that share the code. Bring it back or fix it if anything got worse.
 6. **Commit it** on its own, so it can be dropped on its own.
 
-If you find a bug on the way, write it down for `bug-fix-loop`. Fix it here only if your own change caused it.
+If you find a bug on the way, write it down for `find-and-fix-bugs-loop`. Fix it here only if your own change caused it.
 
 # 4. CHECK EVERY 10 CHANGES OR SO
 

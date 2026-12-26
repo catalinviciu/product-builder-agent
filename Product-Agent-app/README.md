@@ -200,7 +200,7 @@ The `ProductSkills/` folder contains AI agent skills — behavioral instructions
 | **codebase-detector** | Scans your codebase and detects the design system and analytics platform, then saves them to the product line settings |
 | **interview-evidence-opportunity-documentation** | Routes evidence from an interview snapshot onto the opportunities under a product outcome, for and against |
 | **ui-improvement-loop** | Uses your product as its persona would and improves the most confusing things one by one, without adding features |
-| **bug-fix-loop** | Looks for bugs, makes each one happen, fixes it and saves a test for it, highest risk first |
+| **find-and-fix-bugs-loop** | Looks for bugs, makes each one happen, fixes it and saves a test for it, highest risk first |
 | **pm-context** | Explains the Opportunity Solution Tree and the rules for staying in problem space vs. solution space |
 | **writing** | Writes clear, concise prose free of AI tells; the other skills load it before writing anything |
 
