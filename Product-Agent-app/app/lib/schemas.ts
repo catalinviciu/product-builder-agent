@@ -221,6 +221,12 @@ export function todayIso(): string {
   return getPeriodDate(new Date(), "daily");
 }
 
+/** A saved date for people to read, such as "Dec 10, 2026". Takes a day or a full timestamp. */
+export function formatDay(iso: string): string {
+  const date = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
+  return isNaN(date.getTime()) ? iso : date.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" });
+}
+
 /** 1-4, from a date's month. */
 export function getQuarter(date: Date): number {
   return Math.floor(date.getMonth() / 3) + 1;

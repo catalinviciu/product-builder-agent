@@ -172,7 +172,10 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
   const [status, setStatus] = useState<StoryStepStatus>(step?.status ?? "in_product");
   const [description, setDescription] = useState(step?.description ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
+  // Opened from "Activity": the new activity comes first, and it needs a step to show on the map
+  const startsActivity = !step && activityName === null;
   const targetActivity = activity === NEW_ACTIVITY ? newActivity.trim() : activity;
   const activityOptions = {
     ...Object.fromEntries(activityNames.map((n) => [n, n])),
@@ -201,14 +204,26 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
 
   return (
     <EditorForm
-      title={step ? "Edit step" : "New step"}
+      title={step ? "Edit step" : startsActivity ? "New activity" : "New step"}
       canSave={name.trim() !== "" && targetActivity !== ""}
       error={error}
       onSave={handleSave}
       onCancel={onClose}
     >
+      {startsActivity && (
+        <label className="flex flex-col gap-1">
+          <span className={LABEL_CLASS}>Activity</span>
+          <input
+            type="text"
+            value={newActivity}
+            onChange={(e) => setNewActivity(e.target.value)}
+            placeholder="Such as Checkout"
+            className={FIELD_INPUT_CLASS}
+          />
+        </label>
+      )}
       <label className="flex flex-col gap-1">
-        <span className={LABEL_CLASS}>Step</span>
+        <span className={LABEL_CLASS}>{startsActivity ? "First step" : "Step"}</span>
         <input
           type="text"
           value={name}
@@ -218,24 +233,26 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
         />
       </label>
 
-      <div className="flex flex-col gap-1">
-        <span className={LABEL_CLASS}>Activity</span>
-        <FieldDropdown value={activity} onChange={setActivity} options={activityOptions} />
-        {activity === NEW_ACTIVITY && (
-          <input
-            type="text"
-            aria-label="New activity name"
-            value={newActivity}
-            onChange={(e) => setNewActivity(e.target.value)}
-            placeholder="Activity name"
-            className={FIELD_INPUT_CLASS}
-          />
-        )}
-      </div>
+      {!startsActivity && (
+        <div className="flex flex-col gap-1">
+          <span className={LABEL_CLASS}>Activity</span>
+          <FieldDropdown value={activity} onChange={setActivity} options={activityOptions} />
+          {activity === NEW_ACTIVITY && (
+            <input
+              type="text"
+              aria-label="New activity name"
+              value={newActivity}
+              onChange={(e) => setNewActivity(e.target.value)}
+              placeholder="Activity name"
+              className={FIELD_INPUT_CLASS}
+            />
+          )}
+        </div>
+      )}
 
       {storyCount === 0 && (
         <div className="flex flex-col gap-1">
-          <span className={LABEL_CLASS}>Status</span>
+          <span className={LABEL_CLASS}>How it happens today</span>
           <FieldDropdown value={status} onChange={(v) => setStatus(v as StoryStepStatus)} options={STATUS_OPTIONS} />
         </div>
       )}
@@ -243,7 +260,27 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
         <DescriptionField value={description} onChange={setDescription} />
       )}
 
-      {existing && step && (
+      {confirmDelete && (
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="mr-auto">Delete this step?</span>
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="cursor-pointer px-2 py-1.5 rounded-md text-destructive hover:bg-destructive-surface transition-colors focus-visible:outline-2 focus-visible:outline-border-focus"
+          >
+            Delete
+          </button>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => setConfirmDelete(false)}
+            className="cursor-pointer px-2 py-1.5 rounded-md hover:text-foreground hover:bg-surface-hover transition-colors focus-visible:outline-2 focus-visible:outline-border-focus"
+          >
+            Keep
+          </button>
+        </div>
+      )}
+      {existing && step && !confirmDelete && (
         <div className="flex items-center gap-0.5">
           <MoveButtons
             what="step"
@@ -262,7 +299,7 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
             aria-label="Delete step"
             title="Delete step"
             disabled={storyCount > 0}
-            onClick={handleDelete}
+            onClick={() => setConfirmDelete(true)}
             className={cn(ICON_BUTTON_CLASS, "ml-auto text-destructive hover:text-destructive disabled:hover:text-destructive")}
           >
             <Trash2 size={14} />

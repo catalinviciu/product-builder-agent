@@ -7,7 +7,7 @@ import {
   useXAxisScale, useYAxisScale, usePlotArea,
 } from "recharts";
 import { cn } from "@/lib/utils";
-import { todayIso } from "@/app/lib/schemas";
+import { formatDay, todayIso } from "@/app/lib/schemas";
 
 // ── Public types & constants ────────────────────────────────────────────
 
@@ -284,7 +284,7 @@ function SolutionTooltip({ hoverInfo, containerRef }: {
       }}
     >
       <div style={{ color: SOLUTION_MARKER_COLOR, fontWeight: 600, marginBottom: 3, fontSize: 9 }}>
-        {marker.date}
+        Done {formatDay(marker.date)}
       </div>
       {marker.titles.map((title, i) => (
         <div key={i} style={{
@@ -314,7 +314,7 @@ function ChartTooltip({ active, payload, label, formatValue }: {
   const fmtVal = formatValue ? formatValue(payload[0].value) : payload[0].value;
   return (
     <div className="bg-popover border border-border-default rounded-lg shadow-md px-2.5 py-1.5 text-xs">
-      <div className="text-muted-foreground">{label}</div>
+      <div className="text-muted-foreground">{label && formatDay(label)}</div>
       <div className="font-semibold text-foreground">{fmtVal}</div>
     </div>
   );
@@ -402,13 +402,14 @@ function MetricChart({
           <XAxis dataKey="date" hide />
           <YAxis hide domain={[yMin, yMax]} />
           <RechartsTooltip content={<ChartTooltip formatValue={formatValue} />} cursor={{ stroke: color.stroke, strokeOpacity: 0.2 }} />
+          {/* Label on the left: at the right end, the line for today would run through it near the deadline */}
           {target !== undefined && (
             <ReferenceLine
               y={target}
               stroke={CHART_LABEL_COLOR}
               strokeDasharray="4 3"
               strokeWidth={1}
-              label={{ value: `Target: ${formatValue ? formatValue(target) : target}`, position: "insideBottomRight", fontSize: 10, fill: CHART_LABEL_COLOR }}
+              label={{ value: `Target: ${formatValue ? formatValue(target) : target}`, position: "insideBottomLeft", fontSize: 10, fill: CHART_LABEL_COLOR }}
             />
           )}
           {showToday && (

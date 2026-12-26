@@ -439,7 +439,7 @@
               ]
             },
             {
-              "action": "Delete the entity (only when it has no children)",
+              "action": "Delete the entity, or see why it can't be deleted while it still has children",
               "components": [
                 "EntityView"
               ]
@@ -599,7 +599,7 @@
               ]
             },
             {
-              "action": "Delete the entity (only when it has no children)",
+              "action": "Delete the entity, or see why it can't be deleted while it still has children",
               "components": [
                 "EntityView"
               ]
@@ -791,7 +791,7 @@
               ]
             },
             {
-              "action": "Delete the entity (only when it has no children)",
+              "action": "Delete the entity, or see why it can't be deleted while it still has children",
               "components": [
                 "EntityView"
               ]
@@ -903,7 +903,7 @@
               ]
             },
             {
-              "action": "Delete the entity (only when it has no children)",
+              "action": "Delete the entity, or see why it can't be deleted while it still has children",
               "components": [
                 "EntityView"
               ]
@@ -1010,7 +1010,7 @@
               ]
             },
             {
-              "action": "Open the map in full screen for more room, and leave with the button or Escape",
+              "action": "Open the map in full screen for more room, with the solution named at the top, and leave with the button or Escape",
               "components": [
                 "StoriesTab",
                 "StoryMapToolbar",
@@ -1106,7 +1106,7 @@
               ]
             },
             {
-              "action": "Click 'Refine story' in the slide-over footer to copy a single prompt that fills the story definition and AC for a manually-added story",
+              "action": "See that a story added by hand still needs refining, and click 'Refine story' to copy a single prompt that fills in its definition and acceptance criteria",
               "components": [
                 "StoryDetailSlideOver",
                 "buildRefineStoryPrompt",
@@ -1213,7 +1213,7 @@
               ]
             },
             {
-              "action": "Delete the entity (only when it has no children)",
+              "action": "Delete the entity, or see why it can't be deleted while it still has children",
               "components": [
                 "EntityView"
               ]
@@ -1306,7 +1306,7 @@
               ]
             },
             {
-              "action": "Delete the entity (only when it has no children)",
+              "action": "Delete the entity, or see why it can't be deleted while it still has children",
               "components": [
                 "EntityView"
               ]
@@ -1650,7 +1650,7 @@
           "title": "Browse the entity tree",
           "stories": [
             {
-              "action": "Navigate to any entity by clicking it in the sidebar tree",
+              "action": "Navigate to any entity by clicking it in the sidebar tree; finished ones are left out unless open",
               "components": [
                 "SectionNav"
               ]
