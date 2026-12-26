@@ -173,6 +173,8 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
   const [description, setDescription] = useState(step?.description ?? "");
   const [error, setError] = useState<string | null>(null);
 
+  // Opened from "Activity": the new activity comes first, and it needs a step to show on the map
+  const startsActivity = !step && activityName === null;
   const targetActivity = activity === NEW_ACTIVITY ? newActivity.trim() : activity;
   const activityOptions = {
     ...Object.fromEntries(activityNames.map((n) => [n, n])),
@@ -201,14 +203,26 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
 
   return (
     <EditorForm
-      title={step ? "Edit step" : "New step"}
+      title={step ? "Edit step" : startsActivity ? "New activity" : "New step"}
       canSave={name.trim() !== "" && targetActivity !== ""}
       error={error}
       onSave={handleSave}
       onCancel={onClose}
     >
+      {startsActivity && (
+        <label className="flex flex-col gap-1">
+          <span className={LABEL_CLASS}>Activity</span>
+          <input
+            type="text"
+            value={newActivity}
+            onChange={(e) => setNewActivity(e.target.value)}
+            placeholder="Such as Checkout"
+            className={FIELD_INPUT_CLASS}
+          />
+        </label>
+      )}
       <label className="flex flex-col gap-1">
-        <span className={LABEL_CLASS}>Step</span>
+        <span className={LABEL_CLASS}>{startsActivity ? "First step" : "Step"}</span>
         <input
           type="text"
           value={name}
@@ -218,24 +232,26 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
         />
       </label>
 
-      <div className="flex flex-col gap-1">
-        <span className={LABEL_CLASS}>Activity</span>
-        <FieldDropdown value={activity} onChange={setActivity} options={activityOptions} />
-        {activity === NEW_ACTIVITY && (
-          <input
-            type="text"
-            aria-label="New activity name"
-            value={newActivity}
-            onChange={(e) => setNewActivity(e.target.value)}
-            placeholder="Activity name"
-            className={FIELD_INPUT_CLASS}
-          />
-        )}
-      </div>
+      {!startsActivity && (
+        <div className="flex flex-col gap-1">
+          <span className={LABEL_CLASS}>Activity</span>
+          <FieldDropdown value={activity} onChange={setActivity} options={activityOptions} />
+          {activity === NEW_ACTIVITY && (
+            <input
+              type="text"
+              aria-label="New activity name"
+              value={newActivity}
+              onChange={(e) => setNewActivity(e.target.value)}
+              placeholder="Activity name"
+              className={FIELD_INPUT_CLASS}
+            />
+          )}
+        </div>
+      )}
 
       {storyCount === 0 && (
         <div className="flex flex-col gap-1">
-          <span className={LABEL_CLASS}>Status</span>
+          <span className={LABEL_CLASS}>How it happens today</span>
           <FieldDropdown value={status} onChange={(v) => setStatus(v as StoryStepStatus)} options={STATUS_OPTIONS} />
         </div>
       )}
