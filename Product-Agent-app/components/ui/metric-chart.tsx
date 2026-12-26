@@ -402,13 +402,14 @@ function MetricChart({
           <XAxis dataKey="date" hide />
           <YAxis hide domain={[yMin, yMax]} />
           <RechartsTooltip content={<ChartTooltip formatValue={formatValue} />} cursor={{ stroke: color.stroke, strokeOpacity: 0.2 }} />
+          {/* Label on the left: at the right end, the line for today would run through it near the deadline */}
           {target !== undefined && (
             <ReferenceLine
               y={target}
               stroke={CHART_LABEL_COLOR}
               strokeDasharray="4 3"
               strokeWidth={1}
-              label={{ value: `Target: ${formatValue ? formatValue(target) : target}`, position: "insideBottomRight", fontSize: 10, fill: CHART_LABEL_COLOR }}
+              label={{ value: `Target: ${formatValue ? formatValue(target) : target}`, position: "insideBottomLeft", fontSize: 10, fill: CHART_LABEL_COLOR }}
             />
           )}
           {showToday && (
