@@ -28,9 +28,11 @@ export interface SharingInfo {
    * number it holds when it saves, so a page with an old copy is recognised.
    */
   revision: number;
-  /** Page for creating the request of the last push. Gone once that version is approved. */
+  /** Page for creating the request of the last push. Gone once it was opened or closed, or that version was approved. The next push has it again. */
   requestUrl?: string;
-  /** The box about the last push. Gone once the request page was opened, the box was closed or that version was approved. */
+  /** Number of the push that `requestUrl` is for, so a click in an old tab doesn't close that of a newer push. */
+  requestSeq?: number;
+  /** The box about the last push. Gone together with `requestUrl`. */
   pushed?: PushedBox;
   /** The last push can still be taken out of the tree, for when its request was declined. */
   canGoBack?: true;

@@ -90,7 +90,7 @@ export interface AppStore {
   dismissNewerNote: (id: string) => void;
   /** The person copied the prompt that sums up the last push. From then on they can create the request. */
   markSummaryPromptCopied: (id: string) => void;
-  /** Closes the box about the last push. The link for creating the request stays. */
+  /** Closes the box about the last push and the link for creating its request. The next push offers them again. */
   closePushedBox: (id: string) => void;
   addSharedProductLine: (linked: LinkedProductLine) => void;
   /** Links a product line that is already here, then starts its first push. Returns why it wasn't linked, or null. */
@@ -635,13 +635,18 @@ async function recountClashes(id: string) {
 
 /** Shown straight away. The server remembers it for after a reload. */
 function changePushed(id: string, change: "copied" | "closed") {
-  const { pushed } = useAppStore.getState().sharing[id] ?? {};
-  if (!pushed) return;
+  const { pushed, requestSeq } = useAppStore.getState().sharing[id] ?? {};
+  const seq = pushed?.seq ?? requestSeq;
+  if (seq === undefined) return;
   useAppStore.setState((draft) => {
-    if (change === "copied") draft.sharing[id].pushed!.promptCopied = true;
-    else delete draft.sharing[id].pushed;
+    const info = draft.sharing[id];
+    if (change === "closed") {
+      delete info.pushed;
+      delete info.requestUrl;
+      delete info.requestSeq;
+    } else if (info.pushed) info.pushed.promptCopied = true;
   });
-  void changePushedBox(id, pushed.seq, change);
+  void changePushedBox(id, seq, change);
 }
 
 /** Pull, going back and finishing either one: the same steps around a different request. */

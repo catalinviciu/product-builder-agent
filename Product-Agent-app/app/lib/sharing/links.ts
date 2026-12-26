@@ -23,6 +23,8 @@ export interface Version {
 export interface SentVersion extends Version {
   branch: string;
   requestUrl?: string;
+  /** The person opened the page for creating the request, or closed the offer. */
+  isRequestDone?: true;
   /** The box about this push, until it's closed. */
   box?: PushedBox;
   /** It had no changes, because the person had undone them. */
@@ -31,7 +33,7 @@ export interface SentVersion extends Version {
   isClosed?: boolean;
 }
 
-export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "pushed" | "canGoBack" | "isUnpulled"> {
+export interface LinkRecord extends Omit<SharingInfo, "requestUrl" | "requestSeq" | "pushed" | "canGoBack" | "isUnpulled"> {
   seq: number;
   /** The approved version the local copy started from. Null until there is one. */
   base: Version | null;
@@ -86,9 +88,9 @@ export const isUnpulled = ({ linkedRevision, revision }: LinkRecord) => linkedRe
 export function sharingInfo(record: LinkRecord): SharingInfo {
   const { repoUrl, repoName, webUrl, host, revision } = record;
   const last = waitingPush(record);
-  const { requestUrl, box } = last ?? {};
+  const { requestUrl, box, isRequestDone } = last ?? {};
   return {
-    repoUrl, repoName, webUrl, host, revision, ...(requestUrl ? { requestUrl } : {}), ...(box ? { pushed: box } : {}),
+    repoUrl, repoName, webUrl, host, revision, ...(last && requestUrl && !isRequestDone ? { requestUrl, requestSeq: last.seq } : {}), ...(box ? { pushed: box } : {}),
     ...(record.base && last && !last.isEmpty ? { canGoBack: true } : {}),
     ...(isUnpulled(record) ? { isUnpulled: true } : {}),
   };
