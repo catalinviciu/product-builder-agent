@@ -94,7 +94,7 @@
 |  | Record a metric data point and view progress in the interactive area chart with hover tooltips | `MetricCard` · `MetricChart` · `RecordValueForm` · `MetricRecordForm` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
-|  | Delete the entity (only when it has no children) | `EntityView` |
+|  | Delete the entity, or see why it can't be deleted while it still has children | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
 | **Track signals** | Switch to the Signals tab on a Business Outcome to see the metrics feeding its own | `EntityView` · `SignalsTab` |
 |  | Add a signal inline; it becomes a child metric under this outcome's metric in the metric tree | `SignalsTab` |
@@ -119,7 +119,7 @@
 |  | View solution completion markers on the metric chart showing when child solutions were marked done | `MetricCard` · `MetricChart` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
-|  | Delete the entity (only when it has no children) | `EntityView` |
+|  | Delete the entity, or see why it can't be deleted while it still has children | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
 | **Assign Personas** | Assign a primary persona via the Persona Picker | `EntityView` · `PersonaPicker` |
 |  | Add or remove secondary personas via the multi-select picker | `EntityView` · `SecondaryPersonaPicker` |
@@ -147,7 +147,7 @@
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
-|  | Delete the entity (only when it has no children) | `EntityView` |
+|  | Delete the entity, or see why it can't be deleted while it still has children | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
 |  | Copy an opportunity writing prompt to capture or refine the opportunity via the AI skill | `EntityView` · `AIActionsMenu` |
 | **Add Solution children** | Add a child Solution from the children section | `EntityView` · `Add Child Button` |
@@ -166,7 +166,7 @@
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
-|  | Delete the entity (only when it has no children) | `EntityView` |
+|  | Delete the entity, or see why it can't be deleted while it still has children | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
 | **Add Assumption children** | Add a child Assumption from the children section | `EntityView` · `Add Child Button` |
 
@@ -184,7 +184,7 @@
 |  | Switch between persona-specific backbones via the persona strip when a solution covers multiple personas | `StoriesTab` · `PersonaStrip` · `listPersonasWithStories` |
 |  | See a story count next to each iteration label to size the slice at a glance | `PattonMap` |
 |  | Scroll a wide map sideways from a scroll bar at the top that stays in view while moving down a deep map; the slice names stay in place | `PattonMap` · `ScrollMirror` |
-|  | Open the map in full screen for more room, and leave with the button or Escape | `StoriesTab` · `StoryMapToolbar` · `PattonMap` |
+|  | Open the map in full screen for more room, with the solution named at the top, and leave with the button or Escape | `StoriesTab` · `StoryMapToolbar` · `PattonMap` |
 | **Open a story's details** | Open a story card from the Patton map to see its full details — id, title, iteration kind + label, activity → task crumb, acceptance criteria, and analytics events | `PattonMapCard` · `StoryDetailSlideOver` · `DashboardLayout` |
 |  | Mark a story as done from the story detail slide-over so the Patton map card reflects shipped progress with a green check | `StoryDetailSlideOver` · `PattonMapCard` · `setStoryDone` |
 |  | Navigate to the previous or next story in map reading order (WS → ENH → GA, left-to-right within each row) using ← / → buttons in the footer or ArrowLeft / ArrowRight keyboard shortcuts, staying within the active persona | `StoryDetailSlideOver` · `navigateStoryDetail` · `orderStoriesForTraversal` |
@@ -194,7 +194,7 @@
 |  | See muted helper text instead of the button when the open story has no acceptance criteria, so only ready stories can be handed off | `StoryDetailSlideOver` |
 | **Add acceptance criteria + analytics events to stories** | Click the toolbar 'Add acceptance criteria' button — if an analytics platform is configured, copies the AC writer prompt with the platform's event-tracking syntax resolved from product-line settings; otherwise redirects to Settings with a banner listing the missing analytics-platform field | `StoryMapToolbar` · `StoriesTab` · `buildUserStoryAcWriterPrompt` · `settings-redirect` · `openSettingsWithRedirect` |
 |  | [system] AC writer skill writes structured acceptance_criteria + analytics_events into solution.stories[] in store.json (replaces previous MD-file output) | `ProductSkills/user-story-ac-writer/SKILL.md` |
-|  | Click 'Refine story' in the slide-over footer to copy a single prompt that fills the story definition and AC for a manually-added story | `StoryDetailSlideOver` · `buildRefineStoryPrompt` · `Toaster` |
+|  | See that a story added by hand still needs refining, and click 'Refine story' to copy a single prompt that fills in its definition and acceptance criteria | `StoryDetailSlideOver` · `buildRefineStoryPrompt` · `Toaster` |
 
 
 ### Activity 9: Validate Assumptions
@@ -212,7 +212,7 @@
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
-|  | Delete the entity (only when it has no children) | `EntityView` |
+|  | Delete the entity, or see why it can't be deleted while it still has children | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
 | **Add Test children** | Create a new Test under the assumption (auto-generates Define Test and Pass/Fail Criteria blocks) | `EntityView` · `Add Child Button` |
 | **Classify the Test** | Assign a test type (Prototype Test, One-Question Survey, Data Mining, or Research Spike) via the type picker | `EntityView` · `TestTypePicker` |
@@ -223,7 +223,7 @@
 |  | See the first line of each folded section, or that it is not filled in yet, and edit or delete a content block | `EntityView` · `Block Toolbar` · `MarkdownToolbar` |
 |  | Change the status from a menu that says what each status means | `EntityView` · `Status Picker` |
 |  | Copy the context anchor for AI reference | `AIActionsMenu` · `EntityView` |
-|  | Delete the entity (only when it has no children) | `EntityView` |
+|  | Delete the entity, or see why it can't be deleted while it still has children | `EntityView` |
 |  | Mark entity as dropped, cascading the status to all children | `EntityView` · `Status Picker` |
 
 
@@ -280,7 +280,7 @@
 | Step | Story | Components |
 |:-----|:------|:-----------|
 | **Open Overview** | Navigate to the product line overview by selecting Discovery Tree in the sidebar view toggle | `SectionNav` · `ViewModeToggle` |
-| **Browse the entity tree** | Navigate to any entity by clicking it in the sidebar tree | `SectionNav` |
+| **Browse the entity tree** | Navigate to any entity by clicking it in the sidebar tree; finished ones are left out unless open | `SectionNav` |
 | **Use breadcrumbs** | Jump to any ancestor entity using the breadcrumb trail | `EntityBreadcrumb` |
 | **Switch product line** | Switch to a different product line via the Product Line Selector | `Product Line Selector` |
 | **Toggle sidebar** | Collapse or expand the sidebar to control workspace layout | `DashboardLayout` · `Sidebar Toggle` |
