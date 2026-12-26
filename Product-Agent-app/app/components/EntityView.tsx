@@ -393,16 +393,17 @@ export function EntityView() {
             }
           }} />
           <AIActionsMenu entity={entity} entities={entities} productLine={productLine} />
-          {entity.children.length === 0 && (
-            <button
-              onClick={() => setConfirmDeleteEntity(true)}
-              title={`Delete this ${levelMeta.label}`}
-              aria-label={`Delete this ${levelMeta.label}`}
-              className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors"
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
+          <button
+            onClick={() => setConfirmDeleteEntity(true)}
+            disabled={entity.children.length > 0}
+            title={entity.children.length > 0
+              ? `To delete this ${levelMeta.label}, first delete what's below it. To put it aside, set its status to Archived or Dropped.`
+              : `Delete this ${levelMeta.label}`}
+            aria-label={`Delete this ${levelMeta.label}`}
+            className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-muted-foreground"
+          >
+            <Trash2 size={14} />
+          </button>
         </div>
 
         <ConfirmDialog
