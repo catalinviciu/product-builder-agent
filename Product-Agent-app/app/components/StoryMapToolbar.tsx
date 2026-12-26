@@ -29,14 +29,18 @@ export function StoryMapToolbar({ entityId, solutionTitle, stories, onSlice, ful
     (s) => !!s.narrative && !s.acceptanceCriteria,
   ).length;
   const hasAnyMissingAc = slicedStoriesWithoutAcCount > 0;
+  const unrefinedCount = stories.filter((s) => !s.narrative && !s.acceptanceCriteria && !s.done).length;
+  const alsoRefine = unrefinedCount > 0 ? ` ${unrefinedCount} more ${unrefinedCount === 1 ? "needs" : "need"} refining first.` : "";
 
   const title = `${stories.length} ${stories.length === 1 ? "story" : "stories"}`;
   const subtitle = stories.length === 0
     ? "Only steps so far. Slice the user journey, or add a story to a step."
     : hasAnyMissingAc
     ? stories.some((s) => s.acceptanceCriteria)
-      ? `${slicedStoriesWithoutAcCount} of ${stories.length} still ${slicedStoriesWithoutAcCount === 1 ? "needs" : "need"} acceptance criteria.`
-      : "No acceptance criteria yet. Add them before you plan & implement."
+      ? `${slicedStoriesWithoutAcCount} of ${stories.length} still ${slicedStoriesWithoutAcCount === 1 ? "needs" : "need"} acceptance criteria.${alsoRefine}`
+      : `No acceptance criteria yet. Add them before you plan & implement.${alsoRefine}`
+    : unrefinedCount > 0
+    ? `${unrefinedCount === 1 ? "1 story is" : `${unrefinedCount} stories are`} only a title so far. Open ${unrefinedCount === 1 ? "it" : "each one"} and pick Refine story.`
     : "Pick a scope to plan & implement: whole map, an iteration row, or a single story.";
 
   async function handleCopy() {
