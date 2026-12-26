@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, data: created });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    const status = /not found|cannot have/.test(msg) ? 400 : 500;
+    const status = /not found|cannot have|must be business_outcome/.test(msg) ? 400 : 500;
     return NextResponse.json({ ok: false, error: msg }, { status });
   }
 }

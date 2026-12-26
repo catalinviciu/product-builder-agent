@@ -89,3 +89,14 @@ test('a status changed by a coding agent is added to the history', () => {
   access.patchEntity(entity, { status: 'done', title: 'Same status' });
   assert.equal(entity.statusHistory!.length, 2);
 });
+
+test('a paused metric stays in the metric tree while something active sits under it', async () => {
+  const { focusFamilyIds, getMetric, metricIdsInTree } = await import('../app/lib/metrics');
+  const pl = sample();
+  const pause = (id: string) => { getMetric(pl, id)!.status = 'paused'; };
+  pause('m-bo');
+  assert.deepEqual([...metricIdsInTree(pl)].sort(), ['m-bo', 'm-free', 'm-po1', 'm-po2', 'm-side']);
+  assert.deepEqual([...focusFamilyIds(pl, 'm-po1')].sort(), ['m-bo', 'm-po1']);
+  ['m-free', 'm-po1', 'm-po2'].forEach(pause);
+  assert.deepEqual([...metricIdsInTree(pl)], ['m-side']);
+});

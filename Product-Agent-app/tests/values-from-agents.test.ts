@@ -57,8 +57,8 @@ test('an unknown status, an empty title and a score outside 1 to 10 are turned d
 });
 
 test('the main persona leaves the secondary ones', async () => {
-  await entity.PATCH(send('PATCH', { personaId: 'a', secondaryPersonaIds: ['a', 'b'] }), ctx({ id: 'sol2' }));
-  assert.deepEqual(saved().entities.sol2.secondaryPersonaIds, ['b']);
+  await entity.PATCH(send('PATCH', { personaId: 'p1', secondaryPersonaIds: ['p1', 'p2'] }), ctx({ id: 'sol2' }));
+  assert.deepEqual(saved().entities.sol2.secondaryPersonaIds, ['p2']);
 });
 
 test('a story that is done keeps the day it was finished when it is marked done again', async () => {
@@ -74,4 +74,24 @@ test('a story that is done keeps the day it was finished when it is marked done 
   assert.equal(await mark(true), day);
   assert.equal(await mark(false), undefined);
   assert.notEqual(await mark(true), undefined);
+});
+
+test('a persona that does not exist is never linked to an item', async () => {
+  for (const patch of [{ personaId: 'nobody' }, { secondaryPersonaIds: ['p2', 'nobody'] }]) {
+    await turnedDown(entity.PATCH(send('PATCH', patch), ctx({ id: 'opp1' })));
+    await turnedDown(entities.POST(send('POST', { productLineId: 'shop', level: 'opportunity', title: 'New', parentId: 'po1', ...patch })));
+  }
+  assert.equal((await entity.PATCH(send('PATCH', { personaId: 'p2' }), ctx({ id: 'opp1' }))).status, 200);
+  assert.equal(saved().entities.opp1.personaId, 'p2');
+});
+
+test('an item that already has an unknown persona can still be edited', async () => {
+  const pl = saved();
+  pl.entities.opp1.personaId = 'nobody';
+  box.writeStore(pl);
+  assert.equal((await entity.PATCH(send('PATCH', { title: 'Edited', personaId: 'nobody' }), ctx({ id: 'opp1' }))).status, 200);
+});
+
+test('an item that needs a parent is turned down without one', async () => {
+  await turnedDown(entities.POST(send('POST', { productLineId: 'shop', level: 'opportunity', title: 'New' })));
 });

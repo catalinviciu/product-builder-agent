@@ -53,28 +53,34 @@ export function getMetricDescendantIds(pl: ProductLine, metricId: string): Set<s
   return out;
 }
 
+/** The metrics the tree shows: the active ones, and a paused one while something active sits under it. */
+export function metricIdsInTree(pl: ProductLine): Set<string> {
+  const byId = new Map((pl.metrics ?? []).map((m) => [m.id, m]));
+  const out = new Set<string>();
+  for (const metric of byId.values()) {
+    if (metric.status !== "active") continue;
+    for (let m: Metric | undefined = metric; m && !out.has(m.id); m = m.parentMetricId ? byId.get(m.parentMetricId) : undefined) {
+      out.add(m.id);
+    }
+  }
+  return out;
+}
+
 /**
  * The metrics that stay full size when the tree is focused on one metric:
  * the metric itself, its parent, and its direct children. Everything else in
  * the tree shrinks to a tile, which is what gives the family room to sit
  * together on one screen.
  */
-export function focusFamilyIds(pl: ProductLine, metricId: string | null): Set<string> {
+export function focusFamilyIds(pl: ProductLine, metricId: string | null, inTree = metricIdsInTree(pl)): Set<string> {
   const out = new Set<string>();
   if (!metricId) return out;
 
   const metric = getMetric(pl, metricId);
   if (!metric) return out;
 
-  if (metric.status === "active") out.add(metric.id);
-
-  if (metric.parentMetricId) {
-    const parent = getMetric(pl, metric.parentMetricId);
-    if (parent && parent.status === "active") out.add(parent.id);
-  }
-
-  for (const child of getChildMetrics(pl, metricId)) {
-    if (child.status === "active") out.add(child.id);
+  for (const id of [metric.id, metric.parentMetricId, ...getChildMetrics(pl, metricId).map((m) => m.id)]) {
+    if (id && inTree.has(id)) out.add(id);
   }
 
   return out;
@@ -98,14 +104,9 @@ export function defaultExpandedMetricIds(pl: ProductLine, metricId: string | nul
   return out;
 }
 
-/** How many active metrics sit under this one, at any depth. */
-export function activeDescendantCount(pl: ProductLine, metricId: string): number {
-  const ids = getMetricDescendantIds(pl, metricId);
-  let n = 0;
-  for (const m of pl.metrics ?? []) {
-    if (ids.has(m.id) && m.status === "active") n += 1;
-  }
-  return n;
+/** How many of the metrics the tree shows sit under this one, at any depth. */
+export function descendantCountInTree(pl: ProductLine, metricId: string, inTree: Set<string>): number {
+  return [...getMetricDescendantIds(pl, metricId)].filter((id) => inTree.has(id)).length;
 }
 
 /**

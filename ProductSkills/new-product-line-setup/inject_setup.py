@@ -134,11 +134,11 @@ def build_metric(entity_id: str, spec: dict, metric_type: str, today: str,
         "valueFormat": spec.get("valueFormat", "number"),
         "dataSeries": [],
         "createdAt": today,
-        "initialValue": spec.get("initialValue", 0),
-        "numericTarget": spec.get("numericTarget", 0),
-        "startDate": spec.get("startDate", ""),
-        "endDate": spec.get("endDate", ""),
     }
+    # What wasn't given is left out: a target of 0 would show up as a real one.
+    for field in ("initialValue", "numericTarget", "startDate", "endDate"):
+        if spec.get(field) not in (None, ""):
+            metric[field] = spec[field]
     if parent_metric_id:
         metric["parentMetricId"] = parent_metric_id
     return metric
@@ -208,7 +208,7 @@ def main():
         "id": bo_id,
         "level": "business_outcome",
         "title": bo_spec["title"],
-        "icon": "TrendingUp",
+        "icon": "Target",
         "description": bo_spec["description"],
         "status": "draft",
         "children": [],

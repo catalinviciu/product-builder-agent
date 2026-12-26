@@ -43,7 +43,7 @@ level: "business_outcome"
 title: ≤120 chars — the outcome statement (e.g. "Get 3 paying customers by Q3")
 description: ≤800 chars — what measurable business result this product must drive
 status: "draft"
-icon: "TrendingUp"
+icon: "Target"
 metric: { name: string, metricType: "business"|"product", frequency: "daily"|"weekly"|"monthly"|"quarterly", valueFormat: "number"|"currency_usd"|"currency_eur"|"currency_gbp"|"percentage", initialValue: number, numericTarget: number, startDate: "YYYY-MM-DD", endDate: "YYYY-MM-DD" }
   — not a block. A BO/PO arrives from pa_create_entity with a metric already attached; configure that one with pa_update_metric.
 blocks:
@@ -370,7 +370,7 @@ The Next.js app polls for changes every 3s — the builder will see the new enti
 8. **Gate before injection:** Do not proceed to Phase 4 until you have no remaining clarifying questions and can populate all fields — titles, descriptions, blocks, and metrics — with quality context. If you're not there yet, keep asking.
 9. **Early exit — always create Structured Tracking, highlight gaps.** If the builder forces creation before metric refinement is complete:
    - Always fill the outcome's metric in with `pa_update_metric`.
-   - Use sensible defaults for missing fields: `frequency: "monthly"`, `valueFormat: "number"`, `initialValue: 0`, `numericTarget: 0`, `startDate: today's date`. Leave `endDate` out entirely rather than sending an empty string — it must be a real date or absent.
+   - Use sensible defaults for missing fields: `frequency: "monthly"`, `valueFormat: "number"`, `initialValue: 0`, `startDate: today's date`. Leave `numericTarget` and `endDate` out when you don't have them: a target of 0 would show up as a real one, and `endDate` must be a real date or absent.
    - After injection, print a clear warning listing which fields used defaults and need refinement:
      > "Heads up — I created your metrics in tracking format, but these need your input: **[list of defaulted fields]**. The metrics won't chart properly until you set a target and end date. Open them in Product Agent to refine."
 10. **Never read `Product-Agent-app/data/store.json` directly.** All reads and writes go through MCP tools.

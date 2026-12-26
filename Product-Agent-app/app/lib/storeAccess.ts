@@ -225,6 +225,21 @@ const ICON_BY_LEVEL: Record<EntityLevel, string> = {
   test: "FlaskConical",
 };
 
+/** Refuses a persona the product line doesn't have. One the item already had is left alone. */
+export function checkPersonas(
+  pl: ProductLine,
+  next: Pick<Partial<Entity>, "personaId" | "secondaryPersonaIds">,
+  current?: Entity,
+): void {
+  const known = new Set([
+    ...(pl.personas ?? []).map((p) => p.id),
+    current?.personaId,
+    ...(current?.secondaryPersonaIds ?? []),
+  ]);
+  const missing = [next.personaId, ...(next.secondaryPersonaIds ?? [])].find((id) => id && !known.has(id));
+  if (missing) throw new Error(`Persona not found: ${missing}`);
+}
+
 export function createEntityIn(store: Store, input: CreateEntityInput): Entity {
   const pl = store[input.productLineId];
   if (!pl) throw new Error(`Product line not found: ${input.productLineId}`);
@@ -237,6 +252,7 @@ export function createEntityIn(store: Store, input: CreateEntityInput): Entity {
   }
   const validationError = validateParentChild(parentLevel, input.level);
   if (validationError) throw new Error(validationError);
+  checkPersonas(pl, input);
 
   const id = randomUUID();
   const today = todayIso();

@@ -34,7 +34,8 @@ export async function GET() {
       if (err instanceof Error && "code" in err && (err as NodeJS.ErrnoException).code === "ENOENT") {
         return NextResponse.json({ exists: true, data: PRODUCT_LINES, sharing: {} });
       }
-      return NextResponse.json({ exists: false });
+      const damaged = err instanceof SyntaxError;
+      return NextResponse.json({ exists: false, ...(damaged ? { damaged } : {}) });
     }
   });
 }

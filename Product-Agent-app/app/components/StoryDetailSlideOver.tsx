@@ -336,8 +336,11 @@ export function StoryDetailSlideOver() {
   const searchParams = useSearchParams();
   useEffect(() => {
     const urlStoryId = searchParams.get("story");
-    if (!urlStoryId || urlStoryId === storyId) return;
-    const found = findLinkedStory(productLines, productLine.id, urlStoryId, searchParams.get("solution"));
+    if (!urlStoryId) return;
+    // Story numbers start again in each solution
+    const urlSolutionId = searchParams.get("solution");
+    if (urlStoryId === storyId && (!urlSolutionId || urlSolutionId === solutionId)) return;
+    const found = findLinkedStory(productLines, productLine.id, urlStoryId, urlSolutionId);
     if (!found) {
       // Story not found — strip the param silently
       const url = new URL(window.location.href);

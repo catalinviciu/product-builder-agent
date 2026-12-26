@@ -38,6 +38,7 @@ export function DashboardLayout() {
   const hasProductLine = useAppStore(
     (s) => Boolean(s.productLines[s.currentProductLineId] ?? Object.values(s.productLines)[0])
   );
+  const isDataFileDamaged = useAppStore((s) => s.isDataFileDamaged);
   const isMobile = useIsMobile();
   const { pageRef, onScroll } = usePageScroll();
   const openLinkedId = useAppStore((s) => (s.isHydrated && s.sharing[s.currentProductLineId] ? s.currentProductLineId : null));
@@ -67,6 +68,26 @@ export function DashboardLayout() {
     return (
       <div className="h-screen flex items-center justify-center bg-background">
         <p className="text-muted-foreground text-sm animate-pulse">Loading…</p>
+      </div>
+    );
+  }
+
+  if (!hasProductLine && isDataFileDamaged) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-background px-6">
+        <div className="max-w-md space-y-3 text-sm text-muted-foreground [&_code]:font-mono [&_code]:text-xs [&_code]:text-foreground">
+          <p className="text-foreground font-medium">Your data file is damaged</p>
+          <p>
+            Product Agent can&apos;t read <code>data/store.json</code>, so it left the file as it is. Your latest
+            backups are in <code>data/.backups</code>. Both are inside the <code>Product-Agent-app</code> folder.
+          </p>
+          <p>To go back to a backup:</p>
+          <ol className="list-decimal pl-5 space-y-1">
+            <li>Rename <code>store.json</code>, so you keep it.</li>
+            <li>Copy the newest backup into <code>data</code> and name it <code>store.json</code>.</li>
+            <li>Refresh this page.</li>
+          </ol>
+        </div>
       </div>
     );
   }

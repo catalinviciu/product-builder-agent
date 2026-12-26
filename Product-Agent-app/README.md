@@ -199,10 +199,12 @@ The `ProductSkills/` folder contains AI agent skills — behavioral instructions
 | **code-to-story-map-archeologist** | Reverse-engineers a Jeff Patton style story map from an existing codebase, for one workflow between a start and an end point |
 | **codebase-detector** | Scans your codebase and detects the design system and analytics platform, then saves them to the product line settings |
 | **interview-evidence-opportunity-documentation** | Routes evidence from an interview snapshot onto the opportunities under a product outcome, for and against |
+| **ui-improvement-loop** | Uses your product as its persona would and improves the most confusing things one by one, without adding features |
+| **find-and-fix-bugs-loop** | Looks for bugs, makes each one happen, fixes it and saves a test for it, highest risk first |
 | **pm-context** | Explains the Opportunity Solution Tree and the rules for staying in problem space vs. solution space |
 | **writing** | Writes clear, concise prose free of AI tells; the other skills load it before writing anything |
 
-These skills are invoked through the AI Actions menu in the UI — you don't need to reference them manually.
+The two loops start when you ask your AI agent for them. The other skills are invoked through the AI Actions menu in the UI — you don't need to reference them manually.
 
 ## Stopping the Server
 

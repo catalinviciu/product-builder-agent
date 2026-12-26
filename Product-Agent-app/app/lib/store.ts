@@ -100,6 +100,8 @@ export interface AppStore {
   currentProductLineId: string;
   currentEntityId: string | null;
   isHydrated: boolean;
+  /** store.json is there but can't be read as data. */
+  isDataFileDamaged: boolean;
   sidebarOpen: boolean;
   viewMode: "discovery" | "metric-tree";
   /**
@@ -859,6 +861,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   currentProductLineId: DEFAULT_PRODUCT_LINE_ID,
   currentEntityId: null,
   isHydrated: false,
+  isDataFileDamaged: false,
   sidebarOpen: true,
   viewMode: "discovery" as "discovery" | "metric-tree",
   focusedMetricId: null as string | null,
@@ -1086,6 +1089,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
           for (const id of Object.keys(clashLists)) void recountClashes(id);
           return;
         }
+        if (json.damaged) set({ isDataFileDamaged: true });
         break;
       } catch {
         if (attempt < maxRetries) {
