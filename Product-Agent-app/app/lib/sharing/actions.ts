@@ -351,13 +351,18 @@ async function compareWithApproved(copy: RepoCopy, approvedBlob: string | null, 
   }
 }
 
-/** The person copied the prompt about a push, or is done with its box. */
+/** The person copied the prompt about a push, or is done with its box and with creating its request. */
 export async function changePushedBox(productLineId: unknown, seq: unknown, change: unknown): Promise<{ sharing: SharingInfo }> {
   const record = await updateRecord(String(productLineId), ({ sent }) => {
     const last = sent.at(-1);
-    if (!last?.box || last.seq !== seq) return false;
-    if (change === "copied") last.box.promptCopied = true;
-    else delete last.box;
+    if (!last || last.seq !== seq) return false;
+    if (change === "copied") {
+      if (!last.box) return false;
+      last.box.promptCopied = true;
+    } else {
+      delete last.box;
+      last.isRequestDone = true;
+    }
   });
   return { sharing: sharingInfo(record) };
 }

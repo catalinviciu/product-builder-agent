@@ -6,6 +6,13 @@ import { box, links, nothing, start, store, title } from '../pull-steps';
 
 const button = (name: string) => ({ name, exact: true });
 
+async function waitFor(isTrue: () => unknown) {
+  for (let i = 0; !isTrue(); i += 1) {
+    assert(i < 100, `never became true: ${isTrue}`);
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
 test('a push offers the prompt first, and then the request', async () => {
   start(title('opp1', 'Mine'), null);
   const { page, events, errors, copied, reload } = await openApp();
@@ -20,6 +27,52 @@ test('a push offers the prompt first, and then the request', async () => {
 
   await reload();
   await page.getByText('Prompt copied. When you have the summary').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('the button and the link for creating the request go away once they are used or closed', async () => {
+  const requestUrl = 'https://gitlab.example/new';
+  start(title('opp1', 'Mine'), null);
+  const { page, errors, opened, reload } = await openApp();
+  const create = page.getByText('Create the request', { exact: true });
+  const push = page.getByRole('button', button('Push'));
+  /** The test repo has no page for creating a request, so this adds one. */
+  const pushWithPage = async (keepsBox: boolean) => {
+    await push.click();
+    await page.getByRole('button', button('Copy prompt')).waitFor();
+    const linked = links();
+    linked.shop.sent.at(-1).requestUrl = requestUrl;
+    if (!keepsBox) delete linked.shop.sent.at(-1).box;
+    box.writeLinks(linked);
+    await reload();
+    if (keepsBox) await page.getByRole('button', button('Copy prompt')).click();
+    await create.waitFor();
+  };
+  const staysAway = async () => {
+    await create.waitFor({ state: 'detached' });
+    await waitFor(() => links().shop.sent.at(-1).isRequestDone);
+    await reload();
+    await page.getByRole('button', button('Go back to the approved version')).waitFor();
+    assert.equal(await create.count(), 0);
+  };
+
+  await pushWithPage(true);
+  await create.click();
+  assert.deepEqual(await opened(), [requestUrl]);
+  await staysAway();
+
+  await pushWithPage(true);
+  await page.getByRole('button', button('Dismiss')).click();
+  await staysAway();
+
+  await pushWithPage(false);
+  const [tab] = await Promise.all([page.waitForEvent('popup'), create.click()]);
+  await tab.close();
+  await staysAway();
+
+  await pushWithPage(false);
+  await page.getByRole('button', button('Dismiss')).click();
+  await staysAway();
   assert.deepEqual(errors, []);
 });
 

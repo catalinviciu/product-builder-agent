@@ -66,6 +66,12 @@ test('a push says how many changes it has, and keeps the approved and the pushed
   assert.equal((await box.changePushedBox('shop', pushed.seq, 'copied')).sharing.pushed?.promptCopied, true);
   assert.equal((await box.changePushedBox('shop', pushed.seq, 'closed')).sharing.pushed, undefined);
 
+  // Back on the same branch with the box, for someone who left the page without creating the request
+  const branch = links().shop.sent.at(-1).branch;
+  change(title('opp1', 'Mine'));
+  const again = boxOf(await box.push('shop', false));
+  assert.deepEqual([links().shop.sent.at(-1).branch, again.isSameBranch, again.changes], [branch, true, 3]);
+
   // Back to the approved version, and nothing was sent that still waits
   const linked = links();
   linked.shop.sent = [];
@@ -89,6 +95,26 @@ test('a product line that was never approved is new, and a push without the file
   const reply = await box.push('shop', false);
   rmSync(box.file('sharing/compare'));
   assert.deepEqual([reply.outcome, reply.sharing.pushed], ['pushed', undefined]);
+});
+
+test('the link for creating the request goes away once it was used, and the next push has it again', async () => {
+  const requestUrl = 'https://gitlab.example/new';
+  const offer = () => { const { requestUrl: url, requestSeq, canGoBack } = box.sharingInfo(links().shop); return [url, requestSeq, !!canGoBack]; };
+  const addPage = () => { const linked = links(); linked.shop.sent.at(-1).requestUrl = requestUrl; box.writeLinks(linked); };
+  start(title('opp1', 'Mine'), null);
+  const { seq } = boxOf(await box.push('shop', false));
+  addPage();
+  assert.deepEqual(offer(), [requestUrl, seq, true]);
+  // The same without a box, such as when an older version of the app closed it
+  const linked = links();
+  delete linked.shop.sent.at(-1).box;
+  box.writeLinks(linked);
+  await box.changePushedBox('shop', seq - 1, 'closed');
+  assert.deepEqual(offer(), [requestUrl, seq, true], 'a click in an old tab changes nothing');
+  await box.changePushedBox('shop', seq, 'closed');
+  assert.deepEqual(offer(), [undefined, undefined, true], 'going back after a decline stays');
+  await box.push('shop', false);
+  assert.deepEqual(offer(), [requestUrl, seq + 1, true]);
 });
 
 // ── The prompt ────────────────────────────────────────────────────────────

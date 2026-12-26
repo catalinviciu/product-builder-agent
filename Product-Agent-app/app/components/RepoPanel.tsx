@@ -250,6 +250,7 @@ export function RepoPanel() {
   const starting = useAppStore((s) => (s.startConfirm?.id === s.currentProductLineId ? s.startConfirm : null));
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
+  const closePushedBox = useAppStore((s) => s.closePushedBox);
   const goBack = useAppStore((s) => s.goBack);
   const cancelStart = useAppStore((s) => s.cancelStart);
   const finishing = useAppStore((s) => (s.finishConfirm?.id === s.currentProductLineId ? s.finishConfirm : null));
@@ -297,15 +298,19 @@ export function RepoPanel() {
       <NewerNote id={id} />
       <PushedNote id={id} name={name} sharing={sharing} busy={!!busy} />
       {sharing.requestUrl && !sharing.pushed && (
-        <a
-          href={sharing.requestUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn("flex items-center gap-1.5 rounded-md text-xs text-foreground underline underline-offset-2", FOCUS_CLASS)}
-        >
-          <ExternalLink size={12} className="shrink-0" />
-          {requestLinkLabel(sharing.host)}
-        </a>
+        <div className="flex items-center justify-between gap-2">
+          <a
+            href={sharing.requestUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => closePushedBox(id)}
+            className={cn("flex items-center gap-1.5 rounded-md text-xs text-foreground underline underline-offset-2", FOCUS_CLASS)}
+          >
+            <ExternalLink size={12} className="shrink-0" />
+            {requestLinkLabel(sharing.host)}
+          </a>
+          <DismissButton onClick={() => closePushedBox(id)} />
+        </div>
       )}
       {sharing.canGoBack && !sharing.pushed && (
         <button onClick={() => goBack(id)} title="Takes what you pushed out of your tree and keeps what you changed since" disabled={!!busy} className={cn(LINK_CLASS, "disabled:opacity-40 disabled:cursor-not-allowed")}>

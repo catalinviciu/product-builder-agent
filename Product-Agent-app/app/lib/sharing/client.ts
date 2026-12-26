@@ -40,7 +40,7 @@ export const pushToRepo = (productLineId: string, startRepo: boolean) =>
 export const checkNewerInRepo = (productLineId: string) =>
   post<NewerReply>("newer", { productLineId });
 
-/** `seq` says which push the box is about. */
+/** `seq` says which push the box, or the link for creating the request, is about. */
 export const changePushedBox = (productLineId: string, seq: number, change: "copied" | "closed") =>
   post<{ sharing: SharingInfo }>("pushed-box", { productLineId, seq, change });
 

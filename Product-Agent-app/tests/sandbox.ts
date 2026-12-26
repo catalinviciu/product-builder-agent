@@ -70,7 +70,7 @@ export async function openSandbox() {
   writeLinks({ [marker]: {} });
   const wrongFolder = 'The app would use files outside the temporary folder, so no test ran. Import ./sandbox before any app code.';
   const { readStore } = await import('../app/lib/storeAccess');
-  const { readLinks } = await import('../app/lib/sharing/links');
+  const { readLinks, sharingInfo } = await import('../app/lib/sharing/links');
   assert.deepEqual(Object.keys(await readStore()), [marker], wrongFolder);
   assert.deepEqual(Object.keys(await readLinks()), [marker], wrongFolder);
   const { changePushedBox, check, checkNewer, finishPull, goBack, open, pull, push, recount, share } = await import('../app/lib/sharing/actions');
@@ -78,7 +78,7 @@ export async function openSandbox() {
   const server = await serveRepos(root);
 
   return {
-    file, writeStore, writeLinks, pull, push, finishPull, changePushedBox, check, checkNewer, goBack, open, recount, share,
+    file, writeStore, writeLinks, pull, push, finishPull, changePushedBox, check, checkNewer, goBack, open, recount, share, sharingInfo,
     url: `http://localhost:${(server.address() as AddressInfo).port}/acme/shop.git`,
     connection,
     storeText: () => readFileSync(file('store.json'), 'utf-8'),
