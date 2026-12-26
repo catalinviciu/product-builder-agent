@@ -3,7 +3,9 @@
  * this page: a coding agent, or the app in another tab. No file access, so the
  * page can use it.
  */
-import type { ProductLine } from "./schemas";
+import { activeOutcomeForMetric, getMetric, outcomesForMetric } from "./metrics";
+import { CLOSED_OUTCOME_STATUSES, type ProductLine } from "./schemas";
+import type { Clash, ListedClash } from "./sharing/clashes";
 import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
 import { pickFields, same } from "./sharing/three-way";
@@ -45,14 +47,48 @@ export function catchUp(base: Lines, mine: Lines, file: Lines, skip: ReadonlySet
   return out;
 }
 
+/**
+ * Two changes that are fine one by one can be impossible together: an outcome
+ * from each side on one metric, or metrics moved under each other. The page's
+ * change stays, and the other one gives way in just that place. Its outcome stays in
+ * the tree without the metric.
+ */
+function giveWay(clashes: Clash[], here: ProductLine, there: ProductLine): ProductLine {
+  const misfits = clashes.filter((clash) => clash.needsChange && clash.place.kind === "metric" && clash.place.id);
+  if (misfits.length === 0) return there;
+  const out = structuredClone(there);
+  for (const { place } of misfits) {
+    if (place.field === "loop") {
+      for (const id of place.id!.split("+")) {
+        const metric = getMetric(out, id);
+        const onPage = getMetric(here, id);
+        if (metric && onPage) metric.parentMetricId = onPage.parentMetricId;
+      }
+    } else if (place.field === "outcomes") {
+      const working = activeOutcomeForMetric(here, place.id!);
+      for (const outcome of outcomesForMetric(out, place.id!)) {
+        if (outcome.id === working?.id || CLOSED_OUTCOME_STATUSES.has(outcome.status)) continue;
+        const onPage = here.entities[outcome.id];
+        if (onPage?.metricId === place.id) outcome.status = onPage.status;
+        else outcome.metricId = undefined;
+      }
+    }
+  }
+  return out;
+}
+
 function combineOne(before: ProductLine, here: ProductLine, there: ProductLine, out: CaughtUp): ProductLine {
   try {
     let result = combine(before, here, there);
-    if (!result.ok) {
-      out.kept.push(here.name);
+    if (!result.ok) out.kept.push(here.name);
+    // Settling one clash can bring up another, so this takes a few rounds
+    const listed = new Map<string, Pick<ListedClash, "mineHash">>();
+    let theirs = there;
+    for (let round = 0; !result.ok && round < 5; round++) {
       // Counting every clash as seen keeps this page's version of just those things
-      const listed = new Map(result.clashes.map((clash) => [clash.key, { mineHash: undefined }]));
-      result = combine(before, here, there, { listed, theirs: there });
+      for (const clash of result.clashes) listed.set(clash.key, { mineHash: undefined });
+      theirs = giveWay(result.clashes, here, theirs);
+      result = combine(before, here, theirs, { listed, theirs });
     }
     if (result.ok) {
       out.renumbered.push(...result.renumbered);

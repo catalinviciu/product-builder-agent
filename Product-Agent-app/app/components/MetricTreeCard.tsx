@@ -469,6 +469,11 @@ export function MetricTreeCard({
             <span className="text-[10px] text-muted-foreground bg-surface-2 border border-border-subtle px-1.5 py-0.5 rounded">
               {METRIC_TYPE_LABELS[metric.metricType]}
             </span>
+            {metric.status === "paused" && (
+              <span className="text-[10px] text-muted-foreground bg-surface-2 border border-border-subtle px-1.5 py-0.5 rounded">
+                Paused
+              </span>
+            )}
           </div>
         </>
       )}
@@ -476,11 +481,11 @@ export function MetricTreeCard({
       <ConfirmDialog
         open={confirmDelete}
         title="Delete metric"
-        message={
-          getChildMetricCount(productLine, metric.id) > 0
-            ? `"${metric.name}" has input metrics under it. They will move up to take its place, keeping their own history.`
-            : `"${metric.name}" and its recorded history will be removed. Any outcome on it stays, without a metric.`
-        }
+        message={[
+          `"${metric.name}" and its recorded history will be removed.`,
+          getChildMetricCount(productLine, metric.id) > 0 && "The metrics under it move up to take its place, keeping their own history.",
+          (outcome || pastOutcomes.length > 0) && "Any outcome on it stays, without a metric.",
+        ].filter(Boolean).join(" ")}
         confirmLabel="Delete"
         destructive
         onConfirm={() => { setConfirmDelete(false); removeMetric(metric.id); }}

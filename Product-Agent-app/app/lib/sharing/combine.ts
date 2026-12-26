@@ -620,8 +620,8 @@ function combineOnce(
     codePath: mine.codePath,
   };
 
-  // A story written under a name the other one changed
-  for (const { id, name } of base.personas ?? []) {
+  // A story written under a name the other one changed, or under one that wasn't kept
+  for (const { id, name } of [base, mine, theirs].flatMap((version) => version.personas ?? [])) {
     const now = productLine.personas?.find((p) => p.id === id);
     if (now) renameInStories(productLine, name, now.name);
   }

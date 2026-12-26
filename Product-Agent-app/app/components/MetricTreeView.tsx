@@ -16,7 +16,8 @@ import {
   pastMetricToOutcomes,
   focusFamilyIds,
   defaultExpandedMetricIds,
-  activeDescendantCount,
+  descendantCountInTree,
+  metricIdsInTree,
 } from "@/app/lib/metrics";
 import { readTreeFocus } from "@/app/lib/tree-focus-memory";
 import { MetricTreeCard } from "./MetricTreeCard";
@@ -53,6 +54,7 @@ interface SubtreeProps {
   productLine: ProductLine;
   byMetric: Record<string, Entity>;
   pastByMetric: Record<string, Entity[]>;
+  inTree: Set<string>;
   family: Set<string>;
   focusedId: string | null;
   isExpanded: (metricId: string) => boolean;
@@ -118,17 +120,18 @@ function MetricSubtree({
   productLine,
   byMetric,
   pastByMetric,
+  inTree,
   family,
   focusedId,
   isExpanded,
   onToggle,
 }: SubtreeProps) {
   const children = getChildMetrics(productLine, metric.id)
-    .filter((m) => m.status === "active")
+    .filter((m) => inTree.has(m.id))
     .sort(makeMetricSort(byMetric));
 
   const expanded = isExpanded(metric.id);
-  const hiddenCount = expanded ? 0 : activeDescendantCount(productLine, metric.id);
+  const hiddenCount = expanded ? 0 : descendantCountInTree(productLine, metric.id, inTree);
 
   return (
     <div className="flex flex-col items-center">
@@ -163,6 +166,7 @@ function MetricSubtree({
               productLine={productLine}
               byMetric={byMetric}
               pastByMetric={pastByMetric}
+              inTree={inTree}
               family={family}
               focusedId={focusedId}
               isExpanded={isExpanded}
@@ -198,7 +202,7 @@ function drawLines(
   while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
 
   for (const metric of productLine.metrics ?? []) {
-    if (!metric.parentMetricId || metric.status !== "active") continue;
+    if (!metric.parentMetricId) continue;
 
     const parentEl = document.getElementById(`metric-tree-node-${metric.parentMetricId}`);
     const childEl = document.getElementById(`metric-tree-node-${metric.id}`);
@@ -379,9 +383,10 @@ export function MetricTreeView() {
   const byMetric = useMemo(() => activeMetricToOutcome(productLine), [productLine]);
   const pastByMetric = useMemo(() => pastMetricToOutcomes(productLine), [productLine]);
 
+  const inTree = useMemo(() => metricIdsInTree(productLine), [productLine]);
   const roots = useMemo(
-    () => getRootMetrics(productLine).filter((m) => m.status === "active").sort(makeMetricSort(byMetric)),
-    [productLine, byMetric],
+    () => getRootMetrics(productLine).filter((m) => inTree.has(m.id)).sort(makeMetricSort(byMetric)),
+    [productLine, byMetric, inTree],
   );
 
   // Looking-glass focus: one metric (plus its parent and direct children) stays
@@ -391,8 +396,8 @@ export function MetricTreeView() {
   const setTreeFocus = useAppStore((s) => s.setTreeFocus);
   const clearTreeFocus = useAppStore((s) => s.clearTreeFocus);
   const family = useMemo(
-    () => focusFamilyIds(productLine, treeFocusMetricId),
-    [productLine, treeFocusMetricId],
+    () => focusFamilyIds(productLine, treeFocusMetricId, inTree),
+    [productLine, treeFocusMetricId, inTree],
   );
 
   // Folding: the focus and its ancestors are open, everything else is closed
@@ -463,7 +468,7 @@ export function MetricTreeView() {
 
   // The tree is always focused on something. When there is no focus yet
   // (fresh load, or a click on the canvas cleared it) resolve one: the
-  // remembered metric if it still exists and is active, else the first root.
+  // remembered metric if the tree still shows it, else the first root.
   useEffect(() => {
     if (roots.length === 0) return;
     // A focus can go stale: the metric was deleted, archived, or belonged to a
@@ -472,15 +477,15 @@ export function MetricTreeView() {
     const current = treeFocusMetricId
       ? productLine.metrics?.find((m) => m.id === treeFocusMetricId)
       : undefined;
-    if (current && current.status === "active") return;
+    if (current && inTree.has(current.id)) return;
     const remembered = readTreeFocus(productLine.id);
     const rememberedMetric = remembered
       ? productLine.metrics?.find((m) => m.id === remembered)
       : undefined;
     const resolvedId =
-      rememberedMetric && rememberedMetric.status === "active" ? rememberedMetric.id : roots[0]?.id;
+      rememberedMetric && inTree.has(rememberedMetric.id) ? rememberedMetric.id : roots[0]?.id;
     if (resolvedId) setTreeFocus(resolvedId);
-  }, [productLine, treeFocusMetricId, roots, setTreeFocus]);
+  }, [productLine, treeFocusMetricId, roots, inTree, setTreeFocus]);
 
   // Cards animate their width over 250ms when the focus changes. drawLines
   // reads live rects so its own maths needs no change, but it has to run every
@@ -653,6 +658,7 @@ export function MetricTreeView() {
                       productLine={productLine}
                       byMetric={byMetric}
                       pastByMetric={pastByMetric}
+                      inTree={inTree}
                       family={family}
                       focusedId={treeFocusMetricId}
                       isExpanded={isExpanded}

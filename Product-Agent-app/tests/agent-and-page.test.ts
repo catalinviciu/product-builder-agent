@@ -145,3 +145,56 @@ test('a product line made after a failed load leaves the others alone', async ()
   assert.equal(await fresh.flushSave(), true);
   assert.deepEqual(Object.keys(JSON.parse(box.storeText())).sort(), ['new', 'shop']);
 });
+
+const agentAttaches = async (metricId: string, title: string) => {
+  const route = await import('../app/api/store/product-line/[id]/metric/[metricId]/outcome/route');
+  const reply = await route.POST(
+    new Request('http://localhost', { method: 'POST', body: JSON.stringify({ title }) }),
+    { params: Promise.resolve({ id: 'shop', metricId }) },
+  );
+  assert.equal(reply.status, 200);
+};
+
+test('an outcome from both sides on one metric costs neither side its other changes', async () => {
+  await agentAttaches('m-free', 'Outcome of the agent');
+  await agentWrites('sol2', { title: 'Written by the agent' });
+  state().createOutcomeForMetric('m-free', 'Outcome of the page');
+  assert.equal(await page.flushSave(), true);
+  for (const pl of [onDisk(), onPage()]) {
+    const all = Object.values(pl.entities);
+    assert.equal(pl.entities.sol2.title, 'Written by the agent');
+    assert.equal(all.find((e) => e.title === 'Outcome of the page')?.metricId, 'm-free');
+    // Still in the tree, for the person to give another metric
+    const other = all.find((e) => e.title === 'Outcome of the agent');
+    assert.ok(other && !other.metricId);
+    assert.ok(pl.entities[other.parentId!].children.includes(other.id));
+  }
+  assert.equal(toasts.length, 1);
+});
+
+test('metrics moved under each other keep the place the page gave them', async () => {
+  const route = await import('../app/api/store/product-line/[id]/metric/[metricId]/reparent/route');
+  const reply = await route.POST(
+    new Request('http://localhost', { method: 'POST', body: JSON.stringify({ parentMetricId: 'm-side' }) }),
+    { params: Promise.resolve({ id: 'shop', metricId: 'm-free' }) },
+  );
+  assert.equal(reply.status, 200);
+  await agentWrites('sol2', { title: 'Written by the agent' });
+  state().reparentMetric('m-side', 'm-free');
+  assert.equal(await page.flushSave(), true);
+  const parent = (id: string) => onDisk().metrics.find((m) => m.id === id)?.parentMetricId;
+  assert.deepEqual([parent('m-side'), parent('m-free')], ['m-free', 'm-bo']);
+  assert.equal(onDisk().entities.sol2.title, 'Written by the agent');
+});
+
+test('a story under a persona name that was not kept follows the persona', async () => {
+  const disk = onDisk();
+  disk.personas![0].name = 'Named by the agent';
+  for (const e of Object.values(disk.entities)) for (const s of e.stories ?? []) s.persona = 'Named by the agent';
+  disk.entities.sol2.stories = [{ ...story('story-1', 'New'), persona: 'Named by the agent' }];
+  box.writeStore(disk);
+  state().updatePersona('p1', { name: 'Named on the page' });
+  assert.equal(await page.flushSave(), true);
+  const names = Object.values(onDisk().entities).flatMap((e) => e.stories ?? []).map((s) => s.persona);
+  assert.deepEqual([...new Set(names)], ['Named on the page']);
+});
