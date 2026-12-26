@@ -36,12 +36,15 @@ before(async () => {
 });
 after(() => { globalThis.fetch = realFetch; return box?.close(); });
 
-beforeEach(async () => {
-  box.writeLinks({});
-  box.writeStore(sample());
+async function start(pl: ProductLine) {
+  box.writeStore(pl);
   await state().hydrate();
   assert.equal(await page.flushSave(), true);
   toasts.length = 0;
+}
+beforeEach(async () => {
+  box.writeLinks({});
+  await start(sample());
 });
 
 const state = () => page.useAppStore.getState();
@@ -172,19 +175,51 @@ test('an outcome from both sides on one metric costs neither side its other chan
   assert.equal(toasts.length, 1);
 });
 
-test('metrics moved under each other keep the place the page gave them', async () => {
+const agentMoves = async (metricId: string, parentMetricId: string) => {
   const route = await import('../app/api/store/product-line/[id]/metric/[metricId]/reparent/route');
   const reply = await route.POST(
-    new Request('http://localhost', { method: 'POST', body: JSON.stringify({ parentMetricId: 'm-side' }) }),
-    { params: Promise.resolve({ id: 'shop', metricId: 'm-free' }) },
+    new Request('http://localhost', { method: 'POST', body: JSON.stringify({ parentMetricId }) }),
+    { params: Promise.resolve({ id: 'shop', metricId }) },
   );
   assert.equal(reply.status, 200);
+};
+
+/** Every outcome sits under the outcome of the nearest metric above its own. */
+async function bothTreesAgree(pl: ProductLine) {
+  const { nearestOutcomeAncestor } = await import('../app/lib/metrics');
+  for (const e of Object.values(pl.entities)) {
+    if (e.metricId) assert.equal(e.parentId, nearestOutcomeAncestor(pl, e.metricId)?.id, e.id);
+  }
+}
+
+// Without outcomes on them, with one on each, and with one on just one of the two
+for (const [a, b] of [['m-side', 'm-free'], ['m-po1', 'm-po2'], ['m-side', 'm-po2'], ['m-po2', 'm-side']]) {
+  test(`${a} and ${b} moved under each other keep the place the page gave them`, async () => {
+    const parent = (pl: ProductLine, id: string) => pl.metrics.find((m) => m.id === id)?.parentMetricId;
+    const before = parent(onDisk(), b);
+    await agentMoves(b, a);
+    await agentWrites('sol2', { title: 'Written by the agent' });
+    state().reparentMetric(a, b);
+    assert.equal(await page.flushSave(), true);
+    assert.deepEqual([parent(onDisk(), a), parent(onDisk(), b)], [b, before]);
+    assert.equal(onDisk().entities.sol2.title, 'Written by the agent');
+    await bothTreesAgree(onDisk());
+  });
+}
+
+test('a Business Outcome of the page never ends up under a Product Outcome, and the agent keeps the rest', async () => {
+  const disk = onDisk();
+  disk.metrics.push({ ...disk.metrics.find((m) => m.id === 'm-free')!, id: 'm-top', name: 'On its own', parentMetricId: undefined });
+  await start(disk);
+  await agentMoves('m-top', 'm-po1');
   await agentWrites('sol2', { title: 'Written by the agent' });
-  state().reparentMetric('m-side', 'm-free');
+  state().createOutcomeForMetric('m-top', 'Outcome of the page');
   assert.equal(await page.flushSave(), true);
-  const parent = (id: string) => onDisk().metrics.find((m) => m.id === id)?.parentMetricId;
-  assert.deepEqual([parent('m-side'), parent('m-free')], ['m-free', 'm-bo']);
+  const outcome = Object.values(onDisk().entities).find((e) => e.title === 'Outcome of the page')!;
+  assert.deepEqual([outcome.level, outcome.metricId, outcome.parentId], ['business_outcome', 'm-top', undefined]);
+  assert.equal(onDisk().metrics.find((m) => m.id === 'm-top')?.parentMetricId, undefined);
   assert.equal(onDisk().entities.sol2.title, 'Written by the agent');
+  await bothTreesAgree(onDisk());
 });
 
 test('a story under a persona name that was not kept follows the persona', async () => {

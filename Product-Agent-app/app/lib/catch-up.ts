@@ -3,7 +3,7 @@
  * this page: a coding agent, or the app in another tab. No file access, so the
  * page can use it.
  */
-import { activeOutcomeForMetric, getMetric, outcomesForMetric } from "./metrics";
+import { activeOutcomeForMetric, getMetric, outcomesForMetric, syncOutcomeParentage } from "./metrics";
 import { CLOSED_OUTCOME_STATUSES, type ProductLine } from "./schemas";
 import type { Clash, ListedClash } from "./sharing/clashes";
 import { combine } from "./sharing/combine";
@@ -49,32 +49,62 @@ export function catchUp(base: Lines, mine: Lines, file: Lines, skip: ReadonlySet
 
 /**
  * Two changes that are fine one by one can be impossible together: an outcome
- * from each side on one metric, or metrics moved under each other. The page's
- * change stays, and the other one gives way in just that place. Its outcome stays in
- * the tree without the metric.
+ * from each side on one metric, metrics moved under each other, or a Business
+ * Outcome that ends up under a Product Outcome. The page's change stays, and the
+ * other one gives way in just that place. An outcome that gives way stays in the
+ * tree without the metric.
  */
 function giveWay(clashes: Clash[], here: ProductLine, there: ProductLine): ProductLine {
-  const misfits = clashes.filter((clash) => clash.needsChange && clash.place.kind === "metric" && clash.place.id);
+  const misfits = clashes.filter((clash) => clash.needsChange && clash.place.id);
   if (misfits.length === 0) return there;
   const out = structuredClone(there);
+  const placeAsOnPage = (ids: string[]) => {
+    for (const id of ids) {
+      const metric = getMetric(out, id);
+      const onPage = getMetric(here, id);
+      if (metric && onPage) metric.parentMetricId = onPage.parentMetricId;
+    }
+    // The outcomes move along with their metrics
+    for (const id of ids) syncOutcomeParentage(out, id);
+  };
   for (const { place } of misfits) {
-    if (place.field === "loop") {
-      for (const id of place.id!.split("+")) {
-        const metric = getMetric(out, id);
-        const onPage = getMetric(here, id);
-        if (metric && onPage) metric.parentMetricId = onPage.parentMetricId;
-      }
-    } else if (place.field === "outcomes") {
-      const working = activeOutcomeForMetric(here, place.id!);
-      for (const outcome of outcomesForMetric(out, place.id!)) {
+    const id = place.id!;
+    if (place.kind === "metric" && place.field === "loop") {
+      placeAsOnPage(id.split("+"));
+    } else if (place.kind === "metric" && place.field === "outcomes") {
+      const working = activeOutcomeForMetric(here, id);
+      for (const outcome of outcomesForMetric(out, id)) {
         if (outcome.id === working?.id || CLOSED_OUTCOME_STATUSES.has(outcome.status)) continue;
         const onPage = here.entities[outcome.id];
-        if (onPage?.metricId === place.id) outcome.status = onPage.status;
+        if (onPage?.metricId === id) Object.assign(outcome, { status: onPage.status, statusHistory: onPage.statusHistory });
         else outcome.metricId = undefined;
+      }
+      syncOutcomeParentage(out, id);
+    } else if (place.kind === "item" && place.field === "level") {
+      const metricId = here.entities[id]?.metricId;
+      if (!metricId) {
+        if (out.entities[id]) out.entities[id].metricId = undefined;
+        continue;
+      }
+      const above = metricsAbove(here, metricId);
+      placeAsOnPage([...new Set([metricId, ...above, ...metricsAbove(out, metricId)])]);
+      for (const outcome of above.flatMap((up) => outcomesForMetric(out, up))) {
+        if (outcome.level === "product_outcome" && !here.entities[outcome.id]?.metricId) outcome.metricId = undefined;
       }
     }
   }
   return out;
+}
+
+/** The metrics over this one, nearest first. */
+function metricsAbove(pl: ProductLine, metricId: string): string[] {
+  const found: string[] = [];
+  let up = getMetric(pl, metricId)?.parentMetricId;
+  while (up && up !== metricId && !found.includes(up)) {
+    found.push(up);
+    up = getMetric(pl, up)?.parentMetricId;
+  }
+  return found;
 }
 
 function combineOne(before: ProductLine, here: ProductLine, there: ProductLine, out: CaughtUp): ProductLine {
