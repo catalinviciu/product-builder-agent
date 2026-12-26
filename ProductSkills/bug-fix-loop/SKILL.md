@@ -21,7 +21,7 @@ Ask the builder in one message, with a suggestion for each:
 - **Where:** the whole product or certain parts.
 - **Which bugs to fix:** suggest high and medium, and only list the low ones.
 - **When to stop:** a date.
-- **What must not get worse:** suggest speed, existing behaviour and saved data.
+- **Guardrails:** what must not get worse. If the builder names none, use these: the product stays as fast as it is now, and no existing functionality or data breaks.
 - **Codebase.**
 
 After that, fix without asking for approval of each bug. Ask only when it isn't clear what the product should do, or when the fix would add a feature or change how the product works.
@@ -71,5 +71,6 @@ Stop when the time is up, or when two rounds in a row, looking in different ways
 
 1. Never merge. The builder does that.
 2. Never report a bug as fixed without a test or a browser check that failed before the fix.
-3. Never weaken a test to make it pass.
-4. In a public repository, leave out private product data. Give security problems that aren't fixed only to the builder.
+3. Never keep a change that breaks a guardrail. Fix it or take it out.
+4. Never weaken a test to make it pass.
+5. In a public repository, leave out private product data. Give security problems that aren't fixed only to the builder.

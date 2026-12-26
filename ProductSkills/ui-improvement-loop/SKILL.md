@@ -21,7 +21,7 @@ Ask the builder in one message, with a suggestion for each:
 - **Who uses it, and for what:** for example, a product manager from their first run to daily work.
 - **Where:** the whole product or certain pages.
 - **When to stop:** a date or a number of changes.
-- **What must not get worse:** suggest speed, existing behaviour and saved data.
+- **Guardrails:** what must not get worse. If the builder names none, use these: the product stays as fast as it is now, and no existing functionality or data breaks.
 - **Codebase and design system.**
 
 After that, work without asking for approval of each change. Ask only when a change would add a feature, add a new design system component, or change how the product works.
@@ -64,5 +64,6 @@ Stop when the time is up, or when two reviews in a row find nothing worth changi
 
 1. Never merge. The builder does that.
 2. Never judge your own change as the final word. If no other agent is available, say so in the report.
-3. Never weaken a test to make it pass.
-4. In a public repository, leave out private product data.
+3. Never keep a change that breaks a guardrail. Fix it or take it out.
+4. Never weaken a test to make it pass.
+5. In a public repository, leave out private product data.
