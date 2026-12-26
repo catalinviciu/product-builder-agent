@@ -172,6 +172,7 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
   const [status, setStatus] = useState<StoryStepStatus>(step?.status ?? "in_product");
   const [description, setDescription] = useState(step?.description ?? "");
   const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Opened from "Activity": the new activity comes first, and it needs a step to show on the map
   const startsActivity = !step && activityName === null;
@@ -259,7 +260,27 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
         <DescriptionField value={description} onChange={setDescription} />
       )}
 
-      {existing && step && (
+      {confirmDelete && (
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <span className="mr-auto">Delete this step?</span>
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="cursor-pointer px-2 py-1.5 rounded-md text-destructive hover:bg-destructive-surface transition-colors focus-visible:outline-2 focus-visible:outline-border-focus"
+          >
+            Delete
+          </button>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => setConfirmDelete(false)}
+            className="cursor-pointer px-2 py-1.5 rounded-md hover:text-foreground hover:bg-surface-hover transition-colors focus-visible:outline-2 focus-visible:outline-border-focus"
+          >
+            Keep
+          </button>
+        </div>
+      )}
+      {existing && step && !confirmDelete && (
         <div className="flex items-center gap-0.5">
           <MoveButtons
             what="step"
@@ -278,7 +299,7 @@ function StepForm({ solutionId, activityNames, activityName, persona, existing, 
             aria-label="Delete step"
             title="Delete step"
             disabled={storyCount > 0}
-            onClick={handleDelete}
+            onClick={() => setConfirmDelete(true)}
             className={cn(ICON_BUTTON_CLASS, "ml-auto text-destructive hover:text-destructive disabled:hover:text-destructive")}
           >
             <Trash2 size={14} />
