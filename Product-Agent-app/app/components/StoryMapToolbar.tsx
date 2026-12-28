@@ -12,6 +12,7 @@ import { trackEvent } from "@/app/lib/analytics";
 
 interface StoryMapToolbarProps {
   entityId: string;
+  solutionTitle: string;
   stories: Story[];
   /** Copies the slicer prompt. Offered while the map has steps but no stories. */
   onSlice: () => void;
@@ -19,7 +20,7 @@ interface StoryMapToolbarProps {
   onToggleFullScreen: () => void;
 }
 
-export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onToggleFullScreen }: StoryMapToolbarProps) {
+export function StoryMapToolbar({ entityId, solutionTitle, stories, onSlice, fullScreen, onToggleFullScreen }: StoryMapToolbarProps) {
   const productLine = useProductLine();
   const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
   // Only sliced stories (with narrative) are eligible for the AC writer.
@@ -28,14 +29,18 @@ export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onTogg
     (s) => !!s.narrative && !s.acceptanceCriteria,
   ).length;
   const hasAnyMissingAc = slicedStoriesWithoutAcCount > 0;
+  const unrefinedCount = stories.filter((s) => !s.narrative && !s.acceptanceCriteria && !s.done).length;
+  const alsoRefine = unrefinedCount > 0 ? ` ${unrefinedCount} more ${unrefinedCount === 1 ? "needs" : "need"} refining first.` : "";
 
   const title = `${stories.length} ${stories.length === 1 ? "story" : "stories"}`;
   const subtitle = stories.length === 0
     ? "Only steps so far. Slice the user journey, or add a story to a step."
     : hasAnyMissingAc
     ? stories.some((s) => s.acceptanceCriteria)
-      ? `${slicedStoriesWithoutAcCount} of ${stories.length} still ${slicedStoriesWithoutAcCount === 1 ? "needs" : "need"} acceptance criteria.`
-      : "No acceptance criteria yet. Add them before you plan & implement."
+      ? `${slicedStoriesWithoutAcCount} of ${stories.length} still ${slicedStoriesWithoutAcCount === 1 ? "needs" : "need"} acceptance criteria.${alsoRefine}`
+      : `No acceptance criteria yet. Add them before you plan & implement.${alsoRefine}`
+    : unrefinedCount > 0
+    ? `${unrefinedCount === 1 ? "1 story is" : `${unrefinedCount} stories are`} only a title so far. Open ${unrefinedCount === 1 ? "it" : "each one"} and pick Refine story.`
     : "Pick a scope to plan & implement: whole map, an iteration row, or a single story.";
 
   async function handleCopy() {
@@ -59,9 +64,10 @@ export function StoryMapToolbar({ entityId, stories, onSlice, fullScreen, onTogg
 
   return (
     <div id="story-map-header" tabIndex={-1} className="rounded-xl border border-border-subtle bg-surface-1 px-3.5 py-3 flex items-center gap-3 flex-wrap">
-      <div className="flex flex-col gap-0.5 mr-auto">
-        <span className="text-[13px] font-semibold text-foreground">{title}</span>
-        <span className="text-[11px] text-muted-foreground">{subtitle}</span>
+      <div className="flex flex-col gap-0.5 mr-auto min-w-0">
+        {/* Full screen covers the page's own title, so the solution is named here */}
+        <span className="text-[13px] font-semibold text-foreground wrap-anywhere">{fullScreen ? solutionTitle : title}</span>
+        <span className="text-[11px] text-muted-foreground">{fullScreen ? `${title}. ${subtitle}` : subtitle}</span>
       </div>
       {stories.length === 0 && (
         <button

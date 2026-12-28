@@ -11,6 +11,7 @@ import type { Entity, EntityStatus, EntityStore } from "@/app/lib/schemas";
 import { LEVEL_META, CHILD_LEVEL, PERSONA_LEVELS, MULTI_PERSONA_LEVELS, ASSUMPTION_TYPE_META, TEST_TYPE_META, getIceScoreColor } from "@/app/lib/schemas";
 import { LEVEL_ICON_MAP } from "@/app/lib/icons";
 import { useAppStore } from "@/app/lib/store";
+import { isAbove } from "@/app/lib/hooks/usePageScroll";
 import { getEntity, getRootEntities, getEntityPreview, cn, buildRootAnchor, buildBlockAnchor, buildWipBriefingPrompt, buildNewProductLineSetupPrompt } from "@/app/lib/utils";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { EntityBreadcrumb } from "./EntityBreadcrumb";
@@ -317,6 +318,8 @@ function countBelow(entities: EntityStore, entity: Entity): number {
 
 export function EntityView() {
   const { currentEntityId, updateEntity, deleteEntity, dropEntityCascade, setEntityStatus, updateBlock, removeBlock, addBlock } = useAppStore();
+  const entityTab = useAppStore((s) => s.entityTab);
+  const setEntityTab = useAppStore((s) => s.setEntityTab);
   const productLine = useProductLine();
   const { entities } = productLine;
   const [expanded, setExpanded] = useState(true);
@@ -324,7 +327,6 @@ export function EntityView() {
   const [titleDraft, setTitleDraft] = useState("");
   const [confirmDeleteEntity, setConfirmDeleteEntity] = useState(false);
   const [confirmDrop, setConfirmDrop] = useState(false);
-  const [activeTab, setActiveTab] = useState<"discovery" | "signals" | "stories">("discovery");
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
@@ -332,11 +334,12 @@ export function EntityView() {
     if (editingTitle && titleInputRef.current) titleInputRef.current.focus();
   }, [editingTitle]);
 
-  // Reset confirmations and tab when entity changes
+  // Reset confirmations when entity changes. The open tab is forgotten too, except while something below that item is open.
   useEffect(() => {
     setConfirmDeleteEntity(false);
     setConfirmDrop(false);
-    setActiveTab("discovery");
+    const { entityTab: open, clearEntityTab } = useAppStore.getState();
+    if (open && open.entityId !== currentEntityId && !isAbove(open.entityId, currentEntityId)) clearEntityTab();
   }, [currentEntityId]);
 
   if (!currentEntityId) return <RootView key={productLine.id} />;
@@ -348,6 +351,7 @@ export function EntityView() {
   const IconComponent = LEVEL_ICON_MAP[levelMeta.icon];
   const hasBlocks = entity.blocks.length > 0;
   const tier = levelMeta.tier;
+  const activeTab = entityTab?.entityId === entity.id ? entityTab.tab : "discovery";
 
   // Outcomes extend a metric; the signals tab lists that metric's direct children.
   const isOutcome = entity.level === "business_outcome" || entity.level === "product_outcome";
@@ -389,16 +393,17 @@ export function EntityView() {
             }
           }} />
           <AIActionsMenu entity={entity} entities={entities} productLine={productLine} />
-          {entity.children.length === 0 && (
-            <button
-              onClick={() => setConfirmDeleteEntity(true)}
-              title={`Delete this ${levelMeta.label}`}
-              aria-label={`Delete this ${levelMeta.label}`}
-              className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors"
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
+          <button
+            onClick={() => setConfirmDeleteEntity(true)}
+            disabled={entity.children.length > 0}
+            title={entity.children.length > 0
+              ? `To delete this ${levelMeta.label}, first delete what's below it. To put it aside, set its status to Archived or Dropped.`
+              : `Delete this ${levelMeta.label}`}
+            aria-label={`Delete this ${levelMeta.label}`}
+            className="cursor-pointer p-1 rounded text-muted-foreground hover:text-destructive transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-muted-foreground"
+          >
+            <Trash2 size={14} />
+          </button>
         </div>
 
         <ConfirmDialog
@@ -548,7 +553,7 @@ export function EntityView() {
                   return (
                     <button
                       key={key}
-                      onClick={(e) => { e.stopPropagation(); setActiveTab(key); }}
+                      onClick={(e) => { e.stopPropagation(); setEntityTab(entity.id, key); }}
                       className={cn(
                         "cursor-pointer text-[13px] font-medium py-2.5 px-5 flex items-center gap-1.5 relative border-b-2 -mb-px transition-colors",
                         isActive
@@ -576,7 +581,7 @@ export function EntityView() {
                   return (
                     <button
                       key={key}
-                      onClick={(e) => { e.stopPropagation(); setActiveTab(key); }}
+                      onClick={(e) => { e.stopPropagation(); setEntityTab(entity.id, key); }}
                       className={cn(
                         "cursor-pointer text-[13px] font-medium py-2.5 px-5 flex items-center gap-1.5 relative border-b-2 -mb-px transition-colors",
                         isActive

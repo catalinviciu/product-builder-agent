@@ -68,6 +68,7 @@ export function StoriesTab({ entity }: StoriesTabProps) {
       >
         <StoryMapToolbar
           entityId={entity.id}
+          solutionTitle={entity.title}
           stories={stories}
           onSlice={handleCopy}
           fullScreen={fullScreen}

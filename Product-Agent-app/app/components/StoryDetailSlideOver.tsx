@@ -112,16 +112,8 @@ function AcceptanceCriteria({ content }: { content: string }) {
   );
 }
 
-function formatDoneAt(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString();
-  } catch {
-    return iso;
-  }
-}
-
 // ── Footer sub-component (isolated to satisfy TypeScript non-null story) ──
-import type { Story, ProductLine } from "@/app/lib/schemas";
+import { formatDay, type Story, type ProductLine } from "@/app/lib/schemas";
 
 interface FooterProps {
   story: Story;
@@ -277,16 +269,17 @@ function StoryDetailFooter({ story, solutionId, prev, next, navigateStoryDetail,
           ) : (
             <button
               onClick={handleWriteAc}
+              title="Copies a prompt for your coding agent"
               className="cursor-pointer inline-flex items-center justify-center gap-2 bg-surface-3 hover:bg-surface-hover active:bg-surface-active text-foreground rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--border-focus)]"
             >
-              Write AC
+              <Copy size={14} className="shrink-0" /> Add acceptance criteria
             </button>
           )}
         </div>
       </div>
       {isDone && story.doneAt && (
         <span className="text-[11px] text-muted-foreground text-center">
-          Done · {formatDoneAt(story.doneAt)}
+          Done · {formatDay(story.doneAt)}
         </span>
       )}
     </div>
@@ -561,7 +554,9 @@ export function StoryDetailSlideOver() {
                   <AcceptanceCriteria content={story.acceptanceCriteria} />
                 ) : (
                   <div className="text-[12px] text-muted-foreground italic px-3 py-2.5 border border-dashed border-border-default rounded-md bg-surface-1">
-                    No acceptance criteria yet
+                    {story.narrative
+                      ? "No acceptance criteria yet"
+                      : "This story is only a title so far. Refine story copies a prompt, and your coding agent writes the rest with you: who it is for, the scope and the acceptance criteria."}
                   </div>
                 )}
               </section>

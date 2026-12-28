@@ -116,7 +116,7 @@ function ProductLineSelector() {
   );
 }
 
-const HIDDEN_STATUSES = new Set(["done", "archived", "dropped"]);
+const FINISHED_STATUSES = new Set(["done", "archived", "dropped"]);
 const STATUS_SORT_ORDER: Record<string, number> = { commit: 0, explore: 1, draft: 2 };
 
 export function SectionNav() {
@@ -134,6 +134,11 @@ export function SectionNav() {
     }
     return ids;
   }, [currentEntityId, entities]);
+
+  /** Finished items stay out of the sidebar, except the open one and the items above it, so you see where you are. */
+  function isShown(entity: Entity | undefined): entity is Entity {
+    return !!entity && (!FINISHED_STATUSES.has(entity.status) || expandedIds.has(entity.id));
+  }
 
   function renderEntity(entity: Entity, depth: number): React.ReactNode {
     const isActive = currentEntityId === entity.id;
@@ -182,7 +187,7 @@ export function SectionNav() {
 
         {hasChildren && isExpanded && entity.children
           .map((childId) => entities[childId])
-          .filter((child): child is Entity => !!child && !HIDDEN_STATUSES.has(child.status))
+          .filter(isShown)
           .sort((a, b) => (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99))
           .map((child) => renderEntity(child, depth + 1))}
       </div>
@@ -223,7 +228,7 @@ export function SectionNav() {
       {/* Entity tree — only shown in discovery mode */}
       {viewMode === "discovery" && tree.rootChildren
         .map((id) => entities[id])
-        .filter((entity): entity is Entity => !!entity && !HIDDEN_STATUSES.has(entity.status))
+        .filter(isShown)
         .sort((a, b) => (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99))
         .map((entity) => renderEntity(entity, 0))}
 

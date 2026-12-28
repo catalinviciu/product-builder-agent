@@ -261,7 +261,6 @@ export function EntityGridView({
                             preview={cardProps.preview}
                             status={child.status}
                             badge={cardProps.badge}
-                            hideStatus
                             draggable
                             personaName={cardProps.personaName}
                             personaDescription={cardProps.personaDescription}

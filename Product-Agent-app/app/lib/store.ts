@@ -57,6 +57,8 @@ export interface RepoNote {
   link?: { url: string; label: string };
 }
 
+export type EntityTab = "discovery" | "signals" | "stories";
+
 export interface AppStore {
   // Data
   productLines: Record<string, ProductLine>;
@@ -129,6 +131,10 @@ export interface AppStore {
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
   setViewMode: (mode: "discovery" | "metric-tree") => void;
+  /** Tab open on an item's page. Every other item starts on Details. UI-only, never persisted. */
+  entityTab: { entityId: string; tab: EntityTab } | null;
+  setEntityTab: (entityId: string, tab: EntityTab) => void;
+  clearEntityTab: () => void;
   settingsOpen: boolean;
   settingsTab: "product-line" | "appearance";
   openSettings: (source: "header-link") => void;
@@ -903,10 +909,13 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     draft.focusedMetricId = null;
     draft.currentEntityId = null;
   }),
+  entityTab: null,
+  setEntityTab: (entityId, tab) => set({ entityTab: { entityId, tab } }),
+  clearEntityTab: () => set({ entityTab: null }),
   settingsOpen: false,
   settingsTab: "product-line",
   openSettings: (source) => {
-    set({ settingsOpen: true, settingsTab: "product-line", currentEntityId: null });
+    set({ settingsOpen: true, settingsTab: "product-line" });
     analyticsEmitter.emit("SettingsPageOpened", { source, productLineId: get().currentProductLineId });
   },
   closeSettings: () => set({ settingsOpen: false, settingsRedirect: null }),
@@ -922,15 +931,10 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     }
     draft.settingsOpen = true;
     draft.settingsTab = "product-line";
-    draft.currentEntityId = null;
+    draft.currentEntityId = redirect.returnEntityId;
     draft.settingsRedirect = redirect;
   }),
-  exitSettingsRedirect: () => set((draft) => {
-    const returnId = draft.settingsRedirect?.returnEntityId ?? null;
-    draft.settingsRedirect = null;
-    draft.settingsOpen = false;
-    draft.currentEntityId = returnId;
-  }),
+  exitSettingsRedirect: () => set({ settingsOpen: false, settingsRedirect: null }),
   personaPanelOpen: false,
   personaPanelId: null,
   openPersonaPanel: (id) => set({ personaPanelOpen: true, personaPanelId: id ?? null }),
@@ -938,7 +942,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   storyDetailOpen: false,
   storyDetailSolutionId: null,
   storyDetailStoryId: null,
-  openStoryDetail: (solutionId, storyId) => set({ storyDetailOpen: true, storyDetailSolutionId: solutionId, storyDetailStoryId: storyId }),
+  openStoryDetail: (solutionId, storyId) => set({ storyDetailOpen: true, storyDetailSolutionId: solutionId, storyDetailStoryId: storyId, entityTab: { entityId: solutionId, tab: "stories" } }),
   closeStoryDetail: () => set({ storyDetailOpen: false, storyDetailSolutionId: null, storyDetailStoryId: null }),
   navigateStoryDetail: (storyId) => set({ storyDetailStoryId: storyId }),
   setStoryDone: (solutionId, storyId, done) => {
