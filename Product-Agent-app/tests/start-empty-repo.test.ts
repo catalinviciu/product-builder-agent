@@ -51,3 +51,17 @@ test('starting an empty repo puts the hash in the file, which tells later what w
   assert.equal((await box.push('shop', true)).outcome, 'started');
   assert.equal(JSON.parse(box.repo.read('main', 'shop'))[FIELD], links().shop.sent[0].hash);
 });
+
+for (const branch of ['main', 'master']) {
+  test(`an empty repo with ${branch} as default and rules for names and messages takes the start and the next push`, async () => {
+    linkToEmptyRepo();
+    box.repo.setDefaultBranch(branch);
+    box.repo.limitNames();
+    const reply = await box.push('shop', true);
+    assert(reply.outcome === 'started');
+    assert.deepEqual([reply.branch, box.repo.branches()], [branch, [branch]]);
+    change(title('opp1', 'Edited'));
+    assert.equal((await box.push('shop', false)).outcome, 'pushed');
+    assert.equal(box.repo.branches().length, 2);
+  });
+}
