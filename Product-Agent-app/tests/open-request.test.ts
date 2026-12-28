@@ -59,10 +59,13 @@ test('a second push goes to the same branch, also after someone else\'s version 
 test('a repo with rules for branch names and commit messages takes a first and a second push', async () => {
   start((pl) => { pl.name = 'Small\ntools'; }, null);
   box.repo.limitNames();
+  box.repo.approve('other', '{}');
   await push();
   change(title('opp1', 'Second'));
   await push();
   assert.equal(on(lastBranch()).opp1.title, 'Second');
+  assert.equal(box.repo.read(lastBranch(), 'other'), '{}');
+  assert.deepEqual(box.repo.filesChangedOn(lastBranch()), ['product-agent/shop.json']);
 });
 
 test('after the merge, the next push has a new branch, whatever kind of merge it was', async () => {
