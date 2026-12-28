@@ -56,11 +56,13 @@ test('a second push goes to the same branch, also after someone else\'s version 
   assert.deepEqual(box.repo.filesChangedOn(branch), ['product-agent/shop.json']);
 });
 
-test('a repo that only accepts the usual branch names, such as feature/..., takes a push', async () => {
-  start(title('opp1', 'First'), null);
-  box.repo.limitBranchNames();
+test('a repo with rules for branch names and commit messages takes a first and a second push', async () => {
+  start((pl) => { pl.name = 'Small\ntools'; }, null);
+  box.repo.limitNames();
   await push();
-  assert.equal(on(lastBranch()).opp1.title, 'First');
+  change(title('opp1', 'Second'));
+  await push();
+  assert.equal(on(lastBranch()).opp1.title, 'Second');
 });
 
 test('after the merge, the next push has a new branch, whatever kind of merge it was', async () => {

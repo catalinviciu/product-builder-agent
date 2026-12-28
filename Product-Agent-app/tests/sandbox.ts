@@ -118,11 +118,17 @@ function openRepo(gitDir: string) {
       // This hook, unlike `update`, also makes Git throw away what was sent
       writeFileSync(path.join(gitDir, 'hooks', 'pre-receive'), '#!/bin/sh\n! grep -q " refs/heads/main$"\n', { mode: 0o755 });
     },
-    /** From now on, only branch names that company GitLab servers often ask for are accepted. */
-    limitBranchNames() {
+    /** From now on, a push needs a branch name and commit messages the way company GitLab servers often ask for them. */
+    limitNames() {
       mkdirSync(path.join(gitDir, 'hooks'), { recursive: true });
-      const names = 'main|master|develop|(build|chore|ci|docs|feat|feature|fix|perf|refactor|revert|style|test|release|hotfix|bugfix|renovate)/.+';
-      writeFileSync(path.join(gitDir, 'hooks', 'pre-receive'), `#!/bin/sh\n! grep -qvE " refs/heads/(${names})$"\n`, { mode: 0o755 });
+      const message = '(feat|fix|chore|docs|ci|test|refactor|perf|style|build|revert)\\([A-Za-z0-9_]+\\): .+';
+      writeFileSync(path.join(gitDir, 'hooks', 'pre-receive'), `#!/bin/sh
+while read -r old new ref; do
+  echo "$ref" | grep -qE "^refs/heads/(main|(feature|bugfix|hotfix|release)/.+)$" || exit 1
+  git log --format=%s "$new" --not --all | grep -qvE "^${message}$" && exit 1
+done
+exit 0
+`, { mode: 0o755 });
     },
     /** Approves a version of the file and returns its Git blob id. */
     approve: (id: string, content: string) => commit('main', id, content),

@@ -262,10 +262,10 @@ async function runPush(link: RepoLink, id: string, startRepo: boolean): Promise<
   if (isApproved && !same) return { outcome: "nothing-to-send", sharing: sharingInfo(record) };
 
   const blob = await writeBlob(copy, serializeSharedFile(pl, record.base ? undefined : hash));
-  const commit = await commitFile(copy, sharedPath(id), blob, pl.name, same?.parents);
+  const commit = await commitFile(copy, sharedPath(id), blob, commitMessage(pl.name), same?.parents);
   const branch = same ? last!.branch : newBranchName(record, id);
   const printed = await noteTried(record, { blob, hash, branch }, id, () => pushBranch(copy, commit, branch));
-  const page = requestPage(link, copy.branch, branch, pl.name, printed);
+  const page = requestPage(link, copy.branch, branch, commitMessage(pl.name), printed);
   // Some servers name the page only for a new branch
   const { host, requestUrl } = same && !page.requestUrl ? { host: record.host, requestUrl: last!.requestUrl } : page;
 
@@ -372,7 +372,7 @@ async function startEmptyRepo(copy: RepoCopy, record: LinkRecord, pl: ProductLin
   const { link, branch } = copy;
   const { id } = pl;
   const blob = await writeBlob(copy, serializeSharedFile(pl, record.base ? undefined : hash));
-  const commit = await commitFile(copy, sharedPath(id), blob, pl.name);
+  const commit = await commitFile(copy, sharedPath(id), blob, commitMessage(pl.name));
   // Noted before the push, so a version that arrives while the answer gets lost is still known as our own
   await updateRecord(id, (r) => {
     r.seq += 1;
@@ -397,9 +397,15 @@ async function startEmptyRepo(copy: RepoCopy, record: LinkRecord, pl: ProductLin
   return { outcome: "started", branch, sharing: sharingInfo(updated) };
 }
 
+/**
+ * Company servers often only accept messages like this, with just letters, numbers and underscores in the brackets.
+ * It's the title of the request too, because a squash merge makes that a commit message.
+ */
+const commitMessage = (name: string) => `docs(product_agent): update ${name.replace(/\s+/g, " ").trim()}`;
+
 function newBranchName(record: LinkRecord, id: string): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
-  // Company servers often only accept branches that start with a word such as feature/
+  // Company servers often only accept a few first words, such as feature/
   const name = `feature/product-agent-${id}-${stamp}`;
   // Two pushes within the same second must not share a branch
   const taken = record.sent.filter((s) => s.branch === name || s.branch.startsWith(`${name}-`)).length;
