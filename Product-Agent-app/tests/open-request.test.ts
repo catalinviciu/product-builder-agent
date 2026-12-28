@@ -56,6 +56,13 @@ test('a second push goes to the same branch, also after someone else\'s version 
   assert.deepEqual(box.repo.filesChangedOn(branch), ['product-agent/shop.json']);
 });
 
+test('a repo that only accepts the usual branch names, such as feature/..., takes a push', async () => {
+  start(title('opp1', 'First'), null);
+  box.repo.limitBranchNames();
+  await push();
+  assert.equal(on(lastBranch()).opp1.title, 'First');
+});
+
 test('after the merge, the next push has a new branch, whatever kind of merge it was', async () => {
   for (const merge of ['merge', 'squash'] as const) {
     const branch = pushOnce();

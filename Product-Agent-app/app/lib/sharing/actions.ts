@@ -399,7 +399,8 @@ async function startEmptyRepo(copy: RepoCopy, record: LinkRecord, pl: ProductLin
 
 function newBranchName(record: LinkRecord, id: string): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
-  const name = `product-agent/${id}-${stamp}`;
+  // Company servers often only accept branches that start with a word such as feature/
+  const name = `feature/product-agent-${id}-${stamp}`;
   // Two pushes within the same second must not share a branch
   const taken = record.sent.filter((s) => s.branch === name || s.branch.startsWith(`${name}-`)).length;
   return taken ? `${name}-${taken + 1}` : name;
