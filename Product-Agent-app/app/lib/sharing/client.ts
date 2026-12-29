@@ -36,9 +36,9 @@ export const openFromRepo = (repoUrl: string, productLineId: string) =>
 export const pushToRepo = (productLineId: string, startRepo: boolean) =>
   post<PushReply>("push", { productLineId, startRepo });
 
-/** Looks for a newer approved version. Changes nothing. */
-export const checkNewerInRepo = (productLineId: string) =>
-  post<NewerReply>("newer", { productLineId });
+/** Looks for a newer approved version, and if the last push was merged. Never changes the product line. */
+export const checkNewerInRepo = (productLineId: string, hasClashes: boolean) =>
+  post<NewerReply>("newer", { productLineId, hasClashes });
 
 /** `seq` says which push the box, or the link for creating the request, is about. */
 export const changePushedBox = (productLineId: string, seq: number, change: "copied" | "closed") =>

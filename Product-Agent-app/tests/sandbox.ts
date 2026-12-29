@@ -143,8 +143,11 @@ exit 0
       const tree = git(['rev-parse', `${branch}^{tree}`]);
       git(['update-ref', 'refs/heads/main', git(['commit-tree', tree, '-p', 'main', '-p', branch, '-m', 'Merge'])]);
     },
+    /** Merges a branch into main when both changed the file. `content` is what the file is afterwards. */
+    mergeInto: (branch: string, content: string) => commit('main', 'shop', content, 'main', branch),
     deleteBranch: (branch: string) => { git(['update-ref', '-d', `refs/heads/${branch}`]); },
     tip: (branch: string) => git(['rev-parse', branch]),
+    tips: (...branches: string[]) => git(['rev-parse', ...branches]).split('\n'),
     /** What a request for this branch shows. */
     filesChangedOn: (branch: string) => git(['diff', '--name-only', `main...${branch}`]).split('\n'),
     branches: () => git(['for-each-ref', '--format=%(refname:short)', 'refs/heads']).split('\n'),

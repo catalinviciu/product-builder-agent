@@ -22,6 +22,10 @@ export interface Version {
 
 export interface SentVersion extends Version {
   branch: string;
+  /** The commit that was pushed. Older records don't have it. */
+  commit?: string;
+  /** The approved commit of the repo at that time, so what was approved later can be told apart. Older records don't have it. */
+  approvedCommit?: string;
   requestUrl?: string;
   /** The person opened the page for creating the request, or closed the offer. */
   isRequestDone?: true;

@@ -29,7 +29,9 @@ const pushOnce = () => startPushed(title('opp1', 'First'));
 test('the quick set-up of these tests leaves the same as a real push', async () => {
   const look = () => {
     const [last] = links().shop.sent;
-    const sent = { ...last, branch: '', box: undefined };
+    // Each commit has its own time and message
+    assert.deepEqual([last.commit, last.approvedCommit], box.repo.tips(last.branch, 'main'));
+    const sent = { ...last, branch: '', commit: '', approvedCommit: '', box: undefined };
     return { store: store(), link: { ...links().shop, sent }, kept: readFileSync(box.file('sharing/sent/shop.json'), 'utf-8'), on: box.repo.read(last.branch, 'shop') };
   };
   start(title('opp1', 'First'), null);

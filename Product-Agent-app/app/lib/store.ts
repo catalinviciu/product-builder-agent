@@ -37,6 +37,7 @@ import {
   REVISIONS_HEADER,
   SEEN_HEADER,
   type LinkedProductLine,
+  type NewerReply,
   type PullReply,
   type RepoHost,
   type SaveReply,
@@ -90,8 +91,11 @@ export interface AppStore {
   /** Only hides the box. The next Pull shows it again. */
   hideClashes: (id: string) => void;
   dismissRepoNote: (id: string) => void;
-  /** Looks for a newer approved version in the background. */
-  checkForNewer: (id: string) => Promise<void>;
+  /**
+   * Looks for a newer approved version in the background, and if the last push was merged. `isReturn` is for when the
+   * person comes back to the page: then it only looks while something about a push is still offered.
+   */
+  checkForNewer: (id: string, isReturn?: boolean) => Promise<void>;
   dismissNewerNote: (id: string) => void;
   /** The person copied the prompt that sums up the last push. From then on they can create the request. */
   markSummaryPromptCopied: (id: string) => void;
@@ -580,8 +584,11 @@ function setRepoNote(id: string, note: RepoNote) {
   useAppStore.setState({ repoNotes: { ...useAppStore.getState().repoNotes, [id]: note } });
 }
 
-/** The running check of each product line. A Push or Pull ends it, because that gives the answer itself. */
+/** The running check of each product line. A Push or Pull ends it, because that gives the answer itself. So does closing the offers of a push. */
 const newerChecks = new Map<string, symbol>();
+
+/** Product lines whose note about a newer version the person closed, until they open it again, push or pull. */
+const dismissedNewer = new Set<string>();
 
 function setNewerNote(id: string, note?: NewerNote) {
   useAppStore.setState((draft) => {
@@ -601,6 +608,7 @@ function setFailedNote(id: string, error: string) {
 async function runRepoAction(id: string, kind: "push" | "pull", action: () => Promise<void>) {
   if (useAppStore.getState().repoBusy[id]) return;
   newerChecks.delete(id);
+  dismissedNewer.delete(id);
   useAppStore.setState((draft) => {
     draft.repoBusy[id] = kind;
     delete draft.repoNotes[id];
@@ -656,6 +664,7 @@ function changePushed(id: string, change: "copied" | "closed") {
   const { pushed, requestSeq } = useAppStore.getState().sharing[id] ?? {};
   const seq = pushed?.seq ?? requestSeq;
   if (seq === undefined) return;
+  newerChecks.delete(id);
   useAppStore.setState((draft) => {
     const info = draft.sharing[id];
     if (change === "closed") {
@@ -847,17 +856,27 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   markClashPromptCopied: (id) => changeClashBox(id, { promptCopied: true }),
   hideClashes: (id) => changeClashBox(id, { isHidden: true }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
-  checkForNewer: async (id) => {
+  checkForNewer: async (id, isReturn = false) => {
+    const { revision, requestUrl, pushed, canGoBack } = get().sharing[id] ?? {};
+    if (get().repoBusy[id] || (isReturn && !requestUrl && !pushed && !canGoBack)) return;
+    if (!isReturn) dismissedNewer.delete(id);
     const check = Symbol();
     newerChecks.set(id, check);
-    const revision = get().sharing[id]?.revision;
-    const reply = await checkNewerInRepo(id);
+    const reply = await checkNewerInRepo(id, !!get().clashLists[id]);
     if (newerChecks.get(id) !== check || get().sharing[id]?.revision !== revision) return;
     // Any other failure, such as no network, is no news
-    const outcome = reply.ok ? reply.data.outcome : "nothing-newer";
+    if (!reply.ok && isReturn) return;
+    const { outcome, sharing, isMerged }: NewerReply = reply.ok ? reply.data : { outcome: "nothing-newer" };
+    // With another revision, another browser pulled. Taking that version in is up to the next load.
+    if (sharing && sharing.revision === revision) set((draft) => { draft.sharing[id] = sharing; });
+    if (isMerged) dismissedNewer.delete(id);
+    if (dismissedNewer.has(id)) return;
     setNewerNote(id, outcome === "nothing-newer" ? undefined : outcome);
   },
-  dismissNewerNote: (id) => setNewerNote(id),
+  dismissNewerNote: (id) => {
+    dismissedNewer.add(id);
+    setNewerNote(id);
+  },
   markSummaryPromptCopied: (id) => changePushed(id, "copied"),
   closePushedBox: (id) => changePushed(id, "closed"),
 

@@ -10,12 +10,14 @@ import { serializeSharedFile } from '../app/lib/sharing/shared-file';
 import type { NewerReply, SharingApiReply, SharingInfo } from '../app/lib/sharing/types';
 import { sample, type Edit } from './product-line';
 
-/** The outcome, after making sure that looking changed nothing. */
+/** The outcome, after making sure that looking changed nothing, except for noting that a request was merged. */
 async function found(): Promise<string> {
   const onDisk = () => [box.storeText(), readFileSync(box.file('sharing/links.json'), 'utf-8')];
   const before = onDisk();
-  const { outcome } = await box.checkNewer('shop');
-  assert.deepEqual(onDisk(), before);
+  const { outcome, isMerged } = await box.checkNewer('shop');
+  const after = onDisk();
+  assert.equal(after[0], before[0]);
+  if (!isMerged) assert.equal(after[1], before[1]);
   return outcome;
 }
 /** Approves what is on main with one more edit. */

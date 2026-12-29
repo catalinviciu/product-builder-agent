@@ -72,8 +72,8 @@ for (const what of ['is missing', 'is damaged'] as const) {
 
 test('the quick set-up of these tests leaves the same as real pushes', async () => {
   const edits = [nothing, addSolution('new1')];
-  // The box for the page is left out: no test about pulling needs it
-  const look = () => ({ store: store(), ...links().shop, revision: 0, sent: links().shop.sent.map((s: object) => ({ ...s, branch: '', box: undefined })) });
+  // The box for the page and the commits are left out: no test about pulling needs them
+  const look = () => ({ store: store(), ...links().shop, revision: 0, sent: links().shop.sent.map((s: object) => ({ ...s, branch: '', box: undefined, commit: undefined, approvedCommit: undefined })) });
   const real = { files: await pushBeforeApproval(edits), left: look() };
   const quick = { files: asIfPushed(edits), left: look() };
   assert.deepEqual(quick, real);

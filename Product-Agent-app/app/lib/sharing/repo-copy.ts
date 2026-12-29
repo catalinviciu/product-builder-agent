@@ -7,7 +7,7 @@ import path from "path";
 import { createHash, randomUUID } from "crypto";
 import { SharingError } from "./errors";
 import { runGit, type GitOptions } from "./git";
-import { withLock } from "./locks";
+import { lastInLine, withLock } from "./locks";
 import type { RepoLink } from "./repo-url";
 
 const REPOS_DIR = path.join(process.cwd(), "data", "sharing", "repos");
@@ -31,6 +31,9 @@ export interface RepoCopy {
 export function withRepoLock<T>(link: RepoLink, fn: () => Promise<T>): Promise<T> {
   return withLock(`repo:${link.url}`, fn);
 }
+
+/** Stays the same until another push, pull or other action on this repo starts. */
+export const lastRepoAction = (link: RepoLink) => lastInLine(`repo:${link.url}`);
 
 function repoDir(name: string): string {
   return path.join(REPOS_DIR, `${name}.git`);
@@ -149,13 +152,30 @@ export async function approvedBlob(copy: RepoCopy, productLineId: string): Promi
   return (await listSharedFiles(copy)).find((f) => f.name === file)?.blob ?? null;
 }
 
-/** Every version this file has had on the approved branch, newest first. */
-export async function approvedHistory(copy: RepoCopy, file: string): Promise<string[]> {
+export const approvedCommit = (copy: RepoCopy) => text(copy, ["rev-parse", APPROVED]);
+
+/** Whether this commit is part of what's approved, as it is after a merge commit. */
+export function isInApproved(copy: RepoCopy, commit: string): Promise<boolean> {
+  // One that isn't in the copy wasn't merged, so Git doesn't have to ask the repo for it
+  return git(copy, ["merge-base", "--is-ancestor", commit, APPROVED], { env: { GIT_ALLOW_PROTOCOL: "none" } }).then(() => true, () => false);
+}
+
+/** Every version this file has had on the approved branch, newest first, with those on branches that were merged into it. */
+export const approvedHistory = (copy: RepoCopy, file: string) => fileHistory(copy, file, [APPROVED]);
+
+/**
+ * Only the versions that were the approved one, newest first. With `after`, only those that came after that commit.
+ * Someone's merged branch can hold an older version, and that one wasn't approved again.
+ */
+export const approvedVersions = (copy: RepoCopy, file: string, after?: string) =>
+  fileHistory(copy, file, ["--first-parent", after ? `${after}..${APPROVED}` : APPROVED]);
+
+async function fileHistory(copy: RepoCopy, file: string, commits: string[]): Promise<string[]> {
   if (copy.empty) return [];
   const { stdout } = await git(copy, [
     // A file name can have characters that Git would read as a pattern
     "--literal-pathspecs", "log", "--raw", "--no-abbrev", "--no-renames", "--full-history", "--topo-order", "-m", "--format=",
-    APPROVED, "--", file,
+    ...commits, "--", file,
   ]);
   return stdout
     .toString("utf-8")
@@ -177,25 +197,33 @@ export interface PushedBranch {
   tip: string;
   /** Everything on it is approved, as it is after a merge. */
   isMerged: boolean;
-  /** Files it changes, with their blob ids. */
-  files: { path: string; blob: string }[];
+  /** Files it changes, with their blob ids. `before` is the one it started from, all zeros for a new file. */
+  files: { path: string; blob: string; before: string }[];
   /** What the next commit on it needs as parents, so it also has everything that was approved since. */
   parents: string[];
 }
 
-/** The branch of an earlier push, as it is in the repo now. Null when it was deleted, or has nothing in common with what's approved. */
-export async function readPushedBranch(copy: RepoCopy, branch: string): Promise<PushedBranch | null> {
+/** The newest commit on the branch of an earlier push. Null when the repo doesn't have that branch anymore. */
+export async function pushedTip(copy: RepoCopy, branch: string): Promise<string | null> {
   // With a star, Git doesn't mind when the branch is gone, and removes the old one here
   await git(copy, ["fetch", "--no-tags", "--prune", "--filter=blob:none", "--progress", "origin", `+refs/heads/${branch}*:refs/pa/pushed/${branch}*`]);
-  const tip = await text(copy, ["for-each-ref", "--format=%(objectname)", `refs/pa/pushed/${branch}`]);
-  if (!tip) return null;
-  const approved = await text(copy, ["rev-parse", APPROVED]);
+  return (await text(copy, ["for-each-ref", "--format=%(objectname)", `refs/pa/pushed/${branch}`])) || null;
+}
+
+/** The branch of an earlier push, as it is in the repo now. Null when it was deleted, or has nothing in common with what's approved. */
+export async function readPushedBranch(copy: RepoCopy, branch: string): Promise<PushedBranch | null> {
+  const tip = await pushedTip(copy, branch);
+  return tip ? compareBranch(copy, tip) : null;
+}
+
+export async function compareBranch(copy: RepoCopy, tip: string): Promise<PushedBranch | null> {
+  const approved = await approvedCommit(copy);
   const shared = await text(copy, ["merge-base", APPROVED, tip]).catch(() => null);
   if (!shared) return null;
   const { stdout } = await git(copy, ["diff-tree", "-r", "-z", "--no-renames", "--no-abbrev", shared, tip]);
   // Each change is ":<modes> <old blob> <new blob> <status>", and then the path
   const parts = stdout.toString("utf-8").split("\0").filter(Boolean);
-  const files = parts.flatMap((part, i) => (i % 2 === 0 ? [{ blob: part.split(" ")[3], path: parts[i + 1] }] : []));
+  const files = parts.flatMap((part, i) => (i % 2 === 0 ? [{ before: part.split(" ")[2], blob: part.split(" ")[3], path: parts[i + 1] }] : []));
   return { tip, isMerged: shared === tip, files, parents: shared === approved ? [tip] : [tip, approved] };
 }
 
