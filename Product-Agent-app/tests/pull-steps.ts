@@ -74,7 +74,8 @@ export function startPushed(edit: Edit) {
   const content = serializeSharedFile(mine);
   const blob = box.repo.commit(branch, 'shop', content);
   linked.shop.seq = 2;
-  linked.shop.sent.push({ blob, hash: localHash(mine), seq: 2, branch, isClosed: false });
+  const [commit, approvedCommit] = box.repo.tips(branch, 'main');
+  linked.shop.sent.push({ blob, hash: localHash(mine), seq: 2, branch, commit, approvedCommit, isClosed: false });
   box.writeLinks(linked);
   mkdirSync(box.file('sharing/sent'), { recursive: true });
   writeFileSync(box.file('sharing/sent/shop.json'), JSON.stringify({ blob, content }));
@@ -116,7 +117,10 @@ export async function pushBeforeApproval(edits: Edit[]): Promise<string[]> {
   return sent;
 }
 
-/** Leaves the same as `pushBeforeApproval` without pushing, for tests about what comes after. pushed-hash.test.ts compares the two. */
+/**
+ * Leaves the same as `pushBeforeApproval` without pushing, for tests about what comes after. pushed-hash.test.ts
+ * compares the two. Only the commits are missing, as they are in older records.
+ */
 export function asIfPushed(edits: Edit[]): string[] {
   linkToEmptyRepo();
   box.repo.approve('other', '{}');

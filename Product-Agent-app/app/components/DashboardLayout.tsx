@@ -45,7 +45,16 @@ export function DashboardLayout() {
   const checkForNewer = useAppStore((s) => s.checkForNewer);
 
   useEffect(() => {
-    if (openLinkedId) void checkForNewer(openLinkedId);
+    if (!openLinkedId) return;
+    void checkForNewer(openLinkedId);
+    // The person can have merged the request in another tab or window
+    const onReturn = () => { if (document.visibilityState === "visible") void checkForNewer(openLinkedId, true); };
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
   }, [openLinkedId, checkForNewer]);
 
   useEffect(() => {

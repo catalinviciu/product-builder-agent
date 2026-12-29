@@ -162,7 +162,14 @@ export type PullReply =
     };
 
 /** Of the check when a linked product line is opened. */
-export type NewerReply = { outcome: "newer" | "nothing-newer" | "sign-in" };
+export interface NewerReply {
+  /** `needs-update`: this app is too old for the approved version. */
+  outcome: "newer" | "nothing-newer" | "needs-update" | "sign-in";
+  /** Without the link for the last push when its request was merged. Missing when the repo couldn't be read. */
+  sharing?: SharingInfo;
+  /** This check found out that the request was merged. */
+  isMerged?: true;
+}
 
 /** Every /api/sharing/* route answers with this shape. */
 export type SharingApiReply<T> = { ok: true; data: T } | { ok: false; error: string };

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openApp } from './app';
-import { box, links, nothing, start, store, title } from '../pull-steps';
+import { box, links, nothing, start, startPushed, store, title } from '../pull-steps';
 
 const button = (name: string) => ({ name, exact: true });
 
@@ -74,6 +74,60 @@ test('the button and the link for creating the request go away once they are use
   await page.getByRole('button', button('Dismiss')).click();
   await staysAway();
   assert.deepEqual(errors, []);
+});
+
+test('after the merge, coming back to the app takes the link away without a reload', async () => {
+  const branch = startPushed(title('opp1', 'Mine'));
+  const linked = links();
+  linked.shop.sent[0].requestUrl = 'https://gitlab.example/new';
+  box.writeLinks(linked);
+  const { page, errors } = await openApp();
+  const create = page.getByText('Create the request', { exact: true });
+  const goBack = page.getByRole('button', button('Go back to the approved version'));
+  await create.waitFor();
+  await page.evaluate(() => { Object.assign(window, { isSamePage: true }); });
+
+  const comeBack = async () => {
+    const answer = page.waitForResponse((r) => r.url().endsWith('/api/sharing/newer'));
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await answer;
+  };
+  await comeBack();
+  assert.deepEqual([await create.count(), await goBack.count()], [1, 1]);
+
+  box.repo.merge(branch);
+  const pl = JSON.parse(box.repo.read('main', 'shop'));
+  title('opp2', 'Theirs')(pl);
+  box.repo.approve('shop', JSON.stringify(pl));
+  await comeBack();
+  await create.waitFor({ state: 'detached' });
+  await goBack.waitFor({ state: 'detached' });
+  await page.getByText('A newer version is approved. Pull it before you start editing.').waitFor();
+  assert.equal(store().entities.opp2.title, 'I miss offers');
+  assert.equal(await page.evaluate(() => 'isSamePage' in window), true);
+  assert.deepEqual(errors, []);
+});
+
+test('an approved version from a newer app says to update, on opening, pulling and picking it', async () => {
+  start(title('opp1', 'Mine'), null);
+  const file = JSON.parse(box.repo.read('main', 'shop'));
+  box.repo.approve('shop', JSON.stringify({ ...file, schemaVersion: 99 }));
+  box.repo.approve('other', JSON.stringify({ ...file, id: 'other', name: 'Other shop', schemaVersion: 99 }));
+  const { page } = await openApp();
+  const message = page.getByText('The approved version needs the latest version of the Product Agent app. Ask your coding agent to install it.');
+  await message.waitFor();
+  await page.getByRole('button', button('Pull')).click();
+  await page.getByRole('alert').filter({ has: message }).waitFor();
+  assert.deepEqual([await message.count(), store().entities.opp1.title], [1, 'Mine']);
+  await page.getByRole('button', button('Dismiss')).click();
+
+  await page.getByRole('button', { name: /^Product line Shop/i }).click();
+  await page.getByRole('button', button('Open shared product line')).click();
+  await page.getByLabel('Repo link').fill(box.url);
+  await page.getByRole('button', button('Find product lines')).click();
+  await page.getByText('Other shop').click();
+  await message.waitFor();
+  assert.deepEqual(Object.keys(JSON.parse(box.storeText())), ['shop']);
 });
 
 test('a pull shows the approved version without a reload', async () => {

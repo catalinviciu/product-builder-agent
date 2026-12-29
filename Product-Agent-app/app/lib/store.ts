@@ -30,12 +30,14 @@ import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
+import { NEEDS_UPDATE } from "./sharing/errors";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
 import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, recountInRepo, shareInRepo } from "./sharing/client";
 import {
   REVISIONS_HEADER,
   SEEN_HEADER,
   type LinkedProductLine,
+  type NewerReply,
   type PullReply,
   type RepoHost,
   type SaveReply,
@@ -57,6 +59,8 @@ export interface RepoNote {
   link?: { url: string; label: string };
 }
 
+type NewerNote = "newer" | "needs-update" | "sign-in";
+
 export type EntityTab = "discovery" | "signals" | "stories";
 
 export interface AppStore {
@@ -68,7 +72,7 @@ export interface AppStore {
   repoBusy: Record<string, "push" | "pull">;
   repoNotes: Record<string, RepoNote>;
   /** What the check found when the product line was opened. Nothing for one that is up to date. */
-  newerNotes: Record<string, "newer" | "sign-in">;
+  newerNotes: Record<string, NewerNote>;
   /** Clashes of the last Pull, until the pull is finished. Also kept in localStorage. */
   clashLists: Record<string, ClashBoxState>;
   /** Product line whose pull would keep the person's version of this many clashes, waiting for them to confirm. */
@@ -87,8 +91,11 @@ export interface AppStore {
   /** Only hides the box. The next Pull shows it again. */
   hideClashes: (id: string) => void;
   dismissRepoNote: (id: string) => void;
-  /** Looks for a newer approved version in the background. */
-  checkForNewer: (id: string) => Promise<void>;
+  /**
+   * Looks for a newer approved version in the background, and if the last push was merged. `isReturn` is for when the
+   * person comes back to the page: then it only looks while something about a push is still offered.
+   */
+  checkForNewer: (id: string, isReturn?: boolean) => Promise<void>;
   dismissNewerNote: (id: string) => void;
   /** The person copied the prompt that sums up the last push. From then on they can create the request. */
   markSummaryPromptCopied: (id: string) => void;
@@ -577,20 +584,31 @@ function setRepoNote(id: string, note: RepoNote) {
   useAppStore.setState({ repoNotes: { ...useAppStore.getState().repoNotes, [id]: note } });
 }
 
-/** The running check of each product line. A Push or Pull ends it, because that gives the answer itself. */
+/** The running check of each product line. A Push or Pull ends it, because that gives the answer itself. So does closing the offers of a push. */
 const newerChecks = new Map<string, symbol>();
 
-function setNewerNote(id: string, note?: "newer" | "sign-in") {
+/** Product lines whose note about a newer version the person closed, until they open it again, push or pull. */
+const dismissedNewer = new Set<string>();
+
+function setNewerNote(id: string, note?: NewerNote) {
   useAppStore.setState((draft) => {
     if (note) draft.newerNotes[id] = note;
     else delete draft.newerNotes[id];
   });
 }
 
+/** Why a Push or Pull didn't work. */
+function setFailedNote(id: string, error: string) {
+  // The note about a newer version says to pull it, and this app can't
+  if (error === NEEDS_UPDATE) setNewerNote(id);
+  setRepoNote(id, { tone: "error", text: error });
+}
+
 /** Runs one Push or Pull per product line at a time. */
 async function runRepoAction(id: string, kind: "push" | "pull", action: () => Promise<void>) {
   if (useAppStore.getState().repoBusy[id]) return;
   newerChecks.delete(id);
+  dismissedNewer.delete(id);
   useAppStore.setState((draft) => {
     draft.repoBusy[id] = kind;
     delete draft.repoNotes[id];
@@ -646,6 +664,7 @@ function changePushed(id: string, change: "copied" | "closed") {
   const { pushed, requestSeq } = useAppStore.getState().sharing[id] ?? {};
   const seq = pushed?.seq ?? requestSeq;
   if (seq === undefined) return;
+  newerChecks.delete(id);
   useAppStore.setState((draft) => {
     const info = draft.sharing[id];
     if (change === "closed") {
@@ -672,7 +691,7 @@ async function runPull(
   const start = pullStarts.get(id)!;
   pullStarts.delete(id);
   if (!reply.ok) {
-    setRepoNote(id, { tone: "error", text: reply.error });
+    setFailedNote(id, reply.error);
     return;
   }
   const { data } = reply;
@@ -791,7 +810,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     }
     const reply = await pushToRepo(id, startRepo);
     if (!reply.ok) {
-      setRepoNote(id, { tone: "error", text: reply.error });
+      setFailedNote(id, reply.error);
       return;
     }
     setNewerNote(id);
@@ -837,17 +856,27 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   markClashPromptCopied: (id) => changeClashBox(id, { promptCopied: true }),
   hideClashes: (id) => changeClashBox(id, { isHidden: true }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
-  checkForNewer: async (id) => {
+  checkForNewer: async (id, isReturn = false) => {
+    const { revision, requestUrl, pushed, canGoBack } = get().sharing[id] ?? {};
+    if (get().repoBusy[id] || (isReturn && !requestUrl && !pushed && !canGoBack)) return;
+    if (!isReturn) dismissedNewer.delete(id);
     const check = Symbol();
     newerChecks.set(id, check);
-    const revision = get().sharing[id]?.revision;
-    const reply = await checkNewerInRepo(id);
+    const reply = await checkNewerInRepo(id, !!get().clashLists[id]);
     if (newerChecks.get(id) !== check || get().sharing[id]?.revision !== revision) return;
     // Any other failure, such as no network, is no news
-    const outcome = reply.ok ? reply.data.outcome : "nothing-newer";
+    if (!reply.ok && isReturn) return;
+    const { outcome, sharing, isMerged }: NewerReply = reply.ok ? reply.data : { outcome: "nothing-newer" };
+    // With another revision, another browser pulled. Taking that version in is up to the next load.
+    if (sharing && sharing.revision === revision) set((draft) => { draft.sharing[id] = sharing; });
+    if (isMerged) dismissedNewer.delete(id);
+    if (dismissedNewer.has(id)) return;
     setNewerNote(id, outcome === "nothing-newer" ? undefined : outcome);
   },
-  dismissNewerNote: (id) => setNewerNote(id),
+  dismissNewerNote: (id) => {
+    dismissedNewer.add(id);
+    setNewerNote(id);
+  },
   markSummaryPromptCopied: (id) => changePushed(id, "copied"),
   closePushedBox: (id) => changePushed(id, "closed"),
 

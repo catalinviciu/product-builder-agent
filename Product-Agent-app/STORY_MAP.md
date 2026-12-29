@@ -52,6 +52,8 @@
 
 | Step | Story | Components |
 |:-----|:------|:-----------|
+| **Get Product Agent on your computer** | Have your coding agent set up Product Agent and check your access to the shared repo | `README.md` |
+|  | Have your coding agent start or update Product Agent, with your product lines kept | `README.md` |
 | **Link a product line to a repo** | Share a product line that is already in the app: link it to a repo and send its first version, with a copy saved first | `RepoPanel` · `ShareProductLineDialog` |
 |  | Get a warning before linking a new or existing product line to a repo that is public, or that can't be checked | `ShareProductLineDialog` · `NewProductLineForm` · `PublicRepoBox` |
 | **Open a shared product line** | Find the approved product lines in a repo from its link and open one in the app | `Product Line Selector` · `OpenSharedProductLineForm` |
@@ -59,8 +61,9 @@
 |  | Push again while the request waits, so the same request has every change | `RepoPanel` |
 |  | Confirm the first push to an empty repo, which goes straight to its default branch without approval | `RepoPanel` · `ConfirmDialog` |
 |  | Copy a prompt after a push, so a coding agent shows what changed and writes a summary for the reviewer | `RepoPanel` |
-|  | Create the request from the app once the prompt is copied, and return to its page later | `RepoPanel` |
+|  | Create the request from the app once the prompt is copied, and stop seeing its button once it's used, closed or merged | `RepoPanel` |
 | **Pull the approved version** | See that a newer version is approved when opening a linked product line | `RepoPanel` |
+|  | Get told to update Product Agent when the approved version was saved by a newer app | `RepoPanel` · `OpenSharedProductLineForm` |
 |  | Go back to the approved version after a decline, with everything changed after the push kept | `RepoPanel` |
 |  | Get the latest approved version of a linked product line, with own unsent changes kept | `RepoPanel` |
 |  | See how many changes clash when two people changed the same thing, and copy a prompt to settle them with a coding agent | `RepoPanel` |

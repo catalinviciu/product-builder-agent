@@ -6,6 +6,7 @@ import { requestName, useAppStore, type RepoNote } from "@/app/lib/store";
 import type { ClashBoxState } from "@/app/lib/sharing/clash-memory";
 import { buildClashPrompt } from "@/app/lib/sharing/clash-prompt";
 import { isAboutDeleted } from "@/app/lib/sharing/clashes";
+import { NEEDS_UPDATE } from "@/app/lib/sharing/errors";
 import { buildSummaryPrompt } from "@/app/lib/sharing/summary-prompt";
 import type { PushedBox, SharingInfo } from "@/app/lib/sharing/types";
 import { cn } from "@/app/lib/utils";
@@ -66,12 +67,14 @@ function NewerNote({ id }: { id: string }) {
   // The box about the clashes is about a newer version already
   const hasClashes = useAppStore((s) => !!s.clashLists[id] && !s.clashLists[id].isHidden);
   const dismissNewerNote = useAppStore((s) => s.dismissNewerNote);
-  if (!newer || hasClashes) return null;
+  if (!newer || (hasClashes && newer !== "needs-update")) return null;
   return (
     <div role="status" className={cn(NOTE_BOX_CLASS, NOTE_CLASS.warning)}>
       <p className="min-w-0 flex-1">
         {newer === "newer"
           ? "A newer version is approved. Pull it before you start editing."
+          : newer === "needs-update"
+          ? NEEDS_UPDATE
           : "Git isn't signed in, so the app can't check for a newer version. Open Git and sign in."}
       </p>
       <DismissButton onClick={() => dismissNewerNote(id)} />

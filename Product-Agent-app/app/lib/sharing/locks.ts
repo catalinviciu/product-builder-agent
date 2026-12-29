@@ -11,6 +11,9 @@ export function withLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/** Stays the same until something else asks for the lock of this key. */
+export const lastInLine = (key: string): unknown => state.chains.get(key);
+
 /** A second call while one runs gets the same result instead of running again. */
 export function shareInFlight<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const current = state.running.get(key) as Promise<T> | undefined;
