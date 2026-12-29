@@ -1,4 +1,6 @@
 
+To set up, start or update Product Agent, or to explain a message it shows about Git, follow the steps in [README.md](../README.md).
+
 ## User Context
 You are working with a Product Manager / Product Builder who:
 - Understands code partially, but is not a software engineer.

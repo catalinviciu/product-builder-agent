@@ -178,6 +178,23 @@
       "goal": "Let teammates read and change a product line through a GitLab or GitHub repo, with changes approved there.",
       "steps": [
         {
+          "title": "Get Product Agent on your computer",
+          "stories": [
+            {
+              "action": "Have your coding agent set up Product Agent and check your access to the shared repo",
+              "components": [
+                "README.md"
+              ]
+            },
+            {
+              "action": "Have your coding agent start or update Product Agent, with your product lines kept",
+              "components": [
+                "README.md"
+              ]
+            }
+          ]
+        },
+        {
           "title": "Link a product line to a repo",
           "stories": [
             {
@@ -238,7 +255,7 @@
               ]
             },
             {
-              "action": "Create the request from the app once the prompt is copied, and return to its page later",
+              "action": "Create the request from the app once the prompt is copied, and stop seeing its button once it's used, closed or merged",
               "components": [
                 "RepoPanel"
               ]
@@ -252,6 +269,13 @@
               "action": "See that a newer version is approved when opening a linked product line",
               "components": [
                 "RepoPanel"
+              ]
+            },
+            {
+              "action": "Get told to update Product Agent when the approved version was saved by a newer app",
+              "components": [
+                "RepoPanel",
+                "OpenSharedProductLineForm"
               ]
             },
             {

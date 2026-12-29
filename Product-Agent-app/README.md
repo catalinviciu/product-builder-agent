@@ -46,12 +46,15 @@ git --version
 
 ### 3. AI agent (optional, for the AI workflow)
 
-Product Agent works with two AI coding tools. Both are optional — you can use the app without them — but you need one to run the AI skills workflow.
+Product Agent works with these AI coding tools. They are optional — you can use the app without them — but you need one to run the AI skills workflow.
 
 - **Claude Code** — install from [docs.anthropic.com](https://docs.anthropic.com/en/docs/claude-code). See [SETUP.md](./SETUP.md) for setup.
 - **GitHub Copilot in VS Code** — requires VS Code 1.99+ with the GitHub Copilot extension. See [SETUP-COPILOT.md](./SETUP-COPILOT.md) for setup.
+- **Kiro** — open the repo folder in it. The connection to the app is in `.kiro/settings/mcp.json`.
 
 ## Getting Started
+
+Your coding agent can do these steps for you, on Windows and Mac. Give it the link of [the repo's README](../README.md) and ask it to set up Product Agent. It also starts and updates the app, and helps when Git isn't signed in.
 
 ### Step 1: Clone the repository
 
@@ -105,7 +108,7 @@ Changed only the MCP server? Run `npm run build` here too, then restart your AI 
 - **All data is stored locally** in `Product-Agent-app/data/store.json` (auto-generated on first use)
 - The app runs entirely on your machine — no external database or cloud services needed
 - Changes you make in the UI are automatically saved to the local JSON file
-- A product line can be **linked to a GitLab or GitHub repo** when you create it, or later with "Share this product line". If anyone can read the repo without signing in, the app asks you first. Push sends it to the repo for approval, says how many changes there are and gives you a prompt. Your coding agent sums up the changes for the reviewer, and then you create the request. The button for that goes away once you use or close it, and the next push offers it again. While it waits, the next push goes to the same request. Only the very first push to an empty repo goes straight to the default branch, after you confirm. When you open the product line, the app tells you if a newer version is approved. Pull brings it in and keeps your unsent changes. If a request is declined, "Go back to the approved version" takes out what you pushed and keeps what you changed after it. If you and a teammate changed the same thing, it says how many changes clash and gives you a prompt. Your coding agent settles them with you, and then you finish the pull. Teammates open it with "Open shared product line". The app uses the Git sign-in already on your computer. Product lines without a repo link stay on your machine, and settings are never sent
+- A product line can be **linked to a GitLab or GitHub repo** when you create it, or later with "Share this product line". If anyone can read the repo without signing in, the app asks you first. Push sends it to the repo for approval, says how many changes there are and gives you a prompt. Your coding agent sums up the changes for the reviewer, and then you create the request. The button for that goes away once you use or close it, or the request is merged, and the next push offers it again. The app checks that when you open the product line and when you come back to the app from another window. While it waits, the next push goes to the same request. Only the very first push to an empty repo goes straight to the default branch, after you confirm. When you open the product line, the app tells you if a newer version is approved. If that version was saved by a newer app than yours, Push and Pull stop and ask you to update the app first. Your tree stays as it is. Otherwise, Pull brings it in and keeps your unsent changes. If a request is declined, "Go back to the approved version" takes out what you pushed and keeps what you changed after it. If you and a teammate changed the same thing, it says how many changes clash and gives you a prompt. Your coding agent settles them with you, and then you finish the pull. Teammates open it with "Open shared product line". The app uses the Git sign-in already on your computer. Product lines without a repo link stay on your machine, and settings are never sent
 - The **MCP server** (`mcp-server/`) is a local bridge between your AI agent and the app — skills read and write through it instead of accessing `data/store.json` directly
 
 ## Using Product Agent with Your Codebase

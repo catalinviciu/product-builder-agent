@@ -16,6 +16,13 @@
 !/.claude/settings.json
 !/.claude/hooks/
 
+# Kiro only needs the connection to Product Agent
+!/.kiro/
+/.kiro/*
+!/.kiro/settings/
+/.kiro/settings/*
+!/.kiro/settings/mcp.json
+
 # Inside Product-Agent-app, ignore these
 Product-Agent-app/node_modules/
 Product-Agent-app/.next/
