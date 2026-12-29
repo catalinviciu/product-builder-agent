@@ -716,4 +716,11 @@ export interface ProductLine {
   schemaVersion?: number;
 }
 
+/**
+ * Raise it whenever an older app would lose something of a product line: a new item level, block type or field.
+ * Older apps then refuse to pull and push it, and ask for an update. When you raise it:
+ * - `migrateProductLineToMetrics` runs for everything below this number, so limit it to data below version 2.
+ * - `localHash` includes this number, so the hashes saved in links.json stop matching, and a product line that
+ *   nobody edited looks edited. Work them out again.
+ */
 export const CURRENT_SCHEMA_VERSION = 2;

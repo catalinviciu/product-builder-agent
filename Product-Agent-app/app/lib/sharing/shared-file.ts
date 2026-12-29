@@ -2,7 +2,7 @@
 import { createHash } from "crypto";
 import { normalizeProductLine } from "@/app/lib/normalize-product-line";
 import { migrateData } from "@/app/lib/storeAccess";
-import { DEFAULT_PRODUCT_LINE_SETTINGS, LEVEL_META, PRODUCT_LINE_STATUSES, type ProductLine } from "@/app/lib/schemas";
+import { CURRENT_SCHEMA_VERSION, DEFAULT_PRODUCT_LINE_SETTINGS, LEVEL_META, PRODUCT_LINE_STATUSES, type ProductLine } from "@/app/lib/schemas";
 
 /** Ids become file and branch names. Names in other alphabets give ids such as "--1712345". */
 export function isSafeId(id: unknown): id is string {
@@ -117,10 +117,28 @@ export function toProductLine(data: unknown, id: string): ProductLine | null {
   return productLine;
 }
 
+/** Null when it is damaged, or has newer data than this app knows. */
 export function parseSharedFile(content: string, id: string): ProductLine | null {
   try {
-    return toProductLine(JSON.parse(content), id);
+    return readNewerFile(content, id) ? null : toProductLine(JSON.parse(content), id);
   } catch {
     return null;
   }
+}
+
+/** What the list of shared product lines shows of a file with newer data than this app knows. Null for any other file. */
+export function readNewerFile(content: string, id: string): Pick<ProductLine, "name" | "description" | "status"> | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(content);
+  } catch {
+    return null;
+  }
+  if (!isObject(data) || !(Number(data.schemaVersion) > CURRENT_SCHEMA_VERSION)) return null;
+  const { name, description, status } = data;
+  return {
+    name: typeof name === "string" && name.trim() ? name : `${id}.json`,
+    description: typeof description === "string" ? description : "",
+    status: PRODUCT_LINE_STATUSES.find((s) => s === status) ?? "active",
+  };
 }

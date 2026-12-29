@@ -30,6 +30,7 @@ import { combine } from "./sharing/combine";
 import type { RenumberedStory } from "./sharing/combine-stories";
 import { withNewStoryNumbers } from "./sharing/late-edits";
 import { returnedText, type ListedClash } from "./sharing/clashes";
+import { NEEDS_UPDATE } from "./sharing/errors";
 import { readClashBox, writeClashBox, type ClashBoxState } from "./sharing/clash-memory";
 import { changePushedBox, checkNewerInRepo, finishPullFromRepo, goBackInRepo, pullFromRepo, pushToRepo, recountInRepo, shareInRepo } from "./sharing/client";
 import {
@@ -57,6 +58,8 @@ export interface RepoNote {
   link?: { url: string; label: string };
 }
 
+type NewerNote = "newer" | "needs-update" | "sign-in";
+
 export type EntityTab = "discovery" | "signals" | "stories";
 
 export interface AppStore {
@@ -68,7 +71,7 @@ export interface AppStore {
   repoBusy: Record<string, "push" | "pull">;
   repoNotes: Record<string, RepoNote>;
   /** What the check found when the product line was opened. Nothing for one that is up to date. */
-  newerNotes: Record<string, "newer" | "sign-in">;
+  newerNotes: Record<string, NewerNote>;
   /** Clashes of the last Pull, until the pull is finished. Also kept in localStorage. */
   clashLists: Record<string, ClashBoxState>;
   /** Product line whose pull would keep the person's version of this many clashes, waiting for them to confirm. */
@@ -580,11 +583,18 @@ function setRepoNote(id: string, note: RepoNote) {
 /** The running check of each product line. A Push or Pull ends it, because that gives the answer itself. */
 const newerChecks = new Map<string, symbol>();
 
-function setNewerNote(id: string, note?: "newer" | "sign-in") {
+function setNewerNote(id: string, note?: NewerNote) {
   useAppStore.setState((draft) => {
     if (note) draft.newerNotes[id] = note;
     else delete draft.newerNotes[id];
   });
+}
+
+/** Why a Push or Pull didn't work. */
+function setFailedNote(id: string, error: string) {
+  // The note about a newer version says to pull it, and this app can't
+  if (error === NEEDS_UPDATE) setNewerNote(id);
+  setRepoNote(id, { tone: "error", text: error });
 }
 
 /** Runs one Push or Pull per product line at a time. */
@@ -672,7 +682,7 @@ async function runPull(
   const start = pullStarts.get(id)!;
   pullStarts.delete(id);
   if (!reply.ok) {
-    setRepoNote(id, { tone: "error", text: reply.error });
+    setFailedNote(id, reply.error);
     return;
   }
   const { data } = reply;
@@ -791,7 +801,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
     }
     const reply = await pushToRepo(id, startRepo);
     if (!reply.ok) {
-      setRepoNote(id, { tone: "error", text: reply.error });
+      setFailedNote(id, reply.error);
       return;
     }
     setNewerNote(id);

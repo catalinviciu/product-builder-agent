@@ -10,7 +10,7 @@ import type { ListedClash } from "./clashes";
 import { BrokenTreeError } from "./combine";
 import type { RenumberedStory } from "./combine-stories";
 import { countChanges } from "./count-changes";
-import { SharingError } from "./errors";
+import { NewerDataError, SharingError } from "./errors";
 import {
   advanceBase, newLinkRecord, readLinks, sharingInfo, waitingPush, writeLinks, type LinkRecord, type Links, type SentVersion, type Version,
 } from "./links";
@@ -23,7 +23,7 @@ import { readAccess } from "./repo-access";
 import { parseRepoUrl, type RepoLink } from "./repo-url";
 import { carryForward, hasAllThatWasSent, readSentFile, withPulledNumbers, writeCompared, writeSent } from "./sent";
 import { newList, settle, type Settled, type ShownList, type Versions } from "./settle";
-import { localHash, normalizedCopy, parseSharedFile, pushedHash, serializeSharedFile, toProductLine } from "./shared-file";
+import { localHash, normalizedCopy, parseSharedFile, pushedHash, readNewerFile, serializeSharedFile, toProductLine } from "./shared-file";
 import type { CheckReply, FindReply, LinkedProductLine, NewerReply, PullReply, PushedBox, PushReply, RecountReply, RepoHost, SharingInfo } from "./types";
 
 const SAVED_COPIES = "data/saved-copies";
@@ -34,6 +34,7 @@ async function failingWith<T>(prefix: string, fn: () => Promise<T>): Promise<T> 
   try {
     return await fn();
   } catch (err) {
+    if (err instanceof NewerDataError) throw err;
     if (err instanceof SharingError) throw new SharingError(`${prefix} ${err.message}`);
     throw err;
   }
@@ -102,7 +103,8 @@ export async function find(repoUrl: unknown): Promise<FindReply> {
       for (const file of await listSharedFiles(copy)) {
         if (!file.name.endsWith(".json")) continue;
         const id = file.name.slice(0, -".json".length);
-        const pl = parseSharedFile(await readBlob(copy, file.blob), id);
+        const content = await readBlob(copy, file.blob);
+        const pl = readNewerFile(content, id) ?? parseSharedFile(content, id);
         if (!pl) {
           reply.damagedFiles.push(file.name);
           continue;
@@ -126,7 +128,9 @@ export async function open(repoUrl: unknown, productLineId: unknown): Promise<Li
       const copy = await syncRepo(link);
       const blob = await approvedBlob(copy, productLineId);
       if (!blob) throw new SharingError("The repo doesn't hold this product line.");
-      const productLine = parseSharedFile(await readBlob(copy, blob), productLineId);
+      const content = await readBlob(copy, blob);
+      if (readNewerFile(content, productLineId)) throw new NewerDataError();
+      const productLine = parseSharedFile(content, productLineId);
       if (!productLine) throw new SharingError(`Couldn't read ${productLineId}.json.`);
       const record: LinkRecord = {
         ...newLinkRecord(link),
@@ -167,10 +171,11 @@ interface Approved {
   history: string[];
 }
 
-/** Fetches, then catches up on whether something this computer sent was approved. */
+/** Fetches, then catches up on whether something this computer sent was approved. Stops first when this app is too old for the approved version. */
 async function readApproved(link: RepoLink, id: string): Promise<Approved> {
   const copy = await syncRepo(link);
   const blob = await approvedBlob(copy, id);
+  if (blob !== null && readNewerFile(await readBlob(copy, blob), id)) throw new NewerDataError();
   const history = await approvedHistory(copy, sharedPath(id));
   const record = await updateRecord(id, (r) => advanceBase(r, history));
   const approved = { copy, record, blob, history };
@@ -221,6 +226,7 @@ export async function checkNewer(productLineId: unknown): Promise<NewerReply> {
         const [blob, history] = [await approvedBlob(copy, id), await approvedHistory(copy, sharedPath(id))];
         const record = linkedRecord(await readLinks(), id);
         advanceBase(record, history);
+        if (blob !== null && readNewerFile(await readBlob(copy, blob), id)) return { outcome: "needs-update" };
         const approved = { copy, record, blob, history };
         const hasNewer = isNewer(approved) && !(await ownVersion(approved, id));
         return { outcome: hasNewer ? "newer" : "nothing-newer" };

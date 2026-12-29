@@ -162,7 +162,8 @@ export type PullReply =
     };
 
 /** Of the check when a linked product line is opened. */
-export type NewerReply = { outcome: "newer" | "nothing-newer" | "sign-in" };
+/** `needs-update`: this app is too old for the approved version. */
+export type NewerReply = { outcome: "newer" | "nothing-newer" | "needs-update" | "sign-in" };
 
 /** Every /api/sharing/* route answers with this shape. */
 export type SharingApiReply<T> = { ok: true; data: T } | { ok: false; error: string };
