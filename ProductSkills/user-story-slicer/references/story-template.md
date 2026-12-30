@@ -82,10 +82,11 @@ so that [benefit/value]
 
 ## Story Sizing Quick Reference
 
-| Size Signal | What It Means | Action |
-|---|---|---|
-| Takes < 1 day | Probably too small -- might be a sub-task | Merge with related stories |
-| Takes 1-3 days | Sweet spot for a single story | Keep as-is |
-| Takes 4-5 days | Acceptable but watch for hidden complexity | Consider splitting if unclear |
-| Takes > 1 week | Too big -- hard to estimate, risky | Must split using the 9 patterns |
-| "I don't know how big" | Not estimable -- likely poorly understood | Spike first, then split |
+AI builds quickly, so size a story by what it does for the person, not by days of work.
+
+| Size signal | Action |
+|---|---|
+| Sounds like a click in a tutorial | Too small. Merge it into the intent it serves |
+| One intent, and the persona can see the difference | Keep it |
+| Needs "and" to describe it, or covers several rules or types | Split it with the 9 patterns |
+| Nobody can say how it would work | Spike first, then split |

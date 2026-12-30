@@ -181,7 +181,8 @@
 | Step | Story | Components |
 |:-----|:------|:-----------|
 | **Slice empty user journey to populate the map** | Copy the slicer prompt from a Solution's empty Stories tab to start populating the story map | `EntityView` · `StoriesTab` · `buildUserStorySlicerPrompt` · `Toaster` |
-|  | Choose custom labels for the iteration slices (Walking Skeleton, Enhancement, GA) during the slicer interview so the story map rows reflect the team's release naming | `ProductSkills/user-story-slicer/SKILL.md` |
+|  | Answer one message at the start, then review the finished story map once: the first slice as a short story, the decisions the agent made and why, and the open questions with its assumptions | `ProductSkills/user-story-slicer/SKILL.md` · `ProductSkills/code-to-story-map-archeologist/SKILL.md` |
+|  | Accept the input metrics the agent proposes for each slice, so they are added under the product outcome's metric and get analytics events with the acceptance criteria | `ProductSkills/user-story-slicer/SKILL.md` · `ProductSkills/user-story-ac-writer/SKILL.md` |
 |  | [system] Slicer skill writes structured Story records into solution.stories[] in store.json (replaces previous MD-file output) | `ProductSkills/user-story-slicer/SKILL.md` · `schemas.ts (Story, StoryIteration)` · `store.ts (hydrate backfill)` |
 | **Add a single story to a task cell** | Click the '+' affordance in a task cell to create a new story inline without re-running the full slicer | `PattonMap` · `AddStoryCell` · `addStoryToCell` |
 | **Read the Patton story map for the active persona** | View activities, tasks, and iteration rows (one Walking Skeleton row, one or more Enhancement rows, one GA row — each with the team's chosen label) as a Patton-style grid with story cards at each task × iteration intersection | `StoriesTab` · `PattonMap` · `PattonMapCard` |

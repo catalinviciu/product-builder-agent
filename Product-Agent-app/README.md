@@ -199,8 +199,8 @@ The `ProductSkills/` folder contains AI agent skills — behavioral instructions
 | **prototype-builder** | Builds working prototypes from solution context |
 | **wip-briefing** | Reads your full discovery tree and generates a WIP health report per active product outcome |
 | **story-map-updater** | Keeps a Jeff Patton-style User Story Map in sync as features are planned and shipped |
-| **user-story-slicer** | Slices a user journey or system process into INVEST-compliant story cards |
-| **user-story-ac-writer** | Writes Gherkin acceptance criteria and analytics events per story |
+| **user-story-slicer** | Turns a solution into a story map: reads your code, maps what users do today, explores each step, slices it into releases and proposes the input metrics that drive the outcome. Asks once at the start and once at the end |
+| **user-story-ac-writer** | Writes Gherkin acceptance criteria per story, and the analytics events that measure the input metrics |
 | **vocabulary-miner** | Mines emotional vocabulary from online communities for audience research |
 | **code-to-story-map-archeologist** | Reverse-engineers a Jeff Patton style story map from an existing codebase, for one workflow between a start and an end point |
 | **codebase-detector** | Scans your codebase and detects the design system and analytics platform, then saves them to the product line settings |

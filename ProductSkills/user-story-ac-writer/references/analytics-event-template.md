@@ -53,7 +53,7 @@ Keep properties to the ones a decision would actually use. A property no one wil
 
 | Priority | Test | Example |
 |----------|------|---------|
-| Must-have | Task success or a funnel step cannot be measured without it | `AlertAttributeSelectionApplied` - the task-success signal |
+| Must-have | An input metric, task success or a funnel step cannot be measured without it | `AlertAttributeSelectionApplied` - the task-success signal |
 | Optional | Behavioural insight, not needed to measure success | An attribute-group expand - an exploration signal |
 
 Must-haves answer "did the user succeed?" Optional events answer "how did they behave on the way?"
@@ -120,9 +120,9 @@ Must-have: confirms the scope took effect, the point of the whole flow.
 Present the events as a table over the story map, one row per event, showing which story it maps to.
 
 ```markdown
-| Story | Event Name | Trigger | Properties | Priority |
-|-------|-----------|---------|------------|----------|
-| Story 1 | AlertAttributeFilterOpened | Vanessa opens the picker | trackid on Add attribute button | Must-have |
-| Story 1 | AlertAttributeSelectionApplied | Vanessa saves the selection | value = count selected | Must-have |
-| Story 3 | AlertAttributePolicySaved | Vanessa saves the policy | value = count saved | Must-have |
+| Story | Event Name | Trigger | Properties | Priority | Input metric |
+|-------|-----------|---------|------------|----------|--------------|
+| Story 1 | AlertAttributeFilterOpened | Vanessa opens the picker | trackid on Add attribute button | Must-have | Share of policies scoped by attribute |
+| Story 1 | AlertAttributeSelectionApplied | Vanessa saves the selection | value = count selected | Must-have | - |
+| Story 3 | AlertAttributePolicySaved | Vanessa saves the policy | value = count saved | Must-have | Share of policies scoped by attribute |
 ```
