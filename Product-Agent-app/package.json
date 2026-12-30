@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "echo If the desktop has no Product Agent shortcut yet, offer to create it with: npm run shortcut",
     "dev": "node ../mcp-server/scripts/ensure-built.mjs --optional && next dev",
     "build": "node ../mcp-server/scripts/ensure-built.mjs && next build",
     "start": "next start",
+    "shortcut": "node scripts/create-shortcut.mjs",
     "lint": "eslint",
     "generate:story-map": "tsx scripts/generate-story-map.ts",
     "test": "node scripts/test.mjs",
