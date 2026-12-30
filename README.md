@@ -17,7 +17,7 @@ Rules:
 
 ### 1. Look for an existing copy
 
-A copy is a folder with `Product-Agent-app` and `mcp-server` in it. Check the open folder, then `product-agent` in the home folder, and ask the teammate if they set it up before. Also check if http://localhost:3000 shows a page with the title "Product Agent". If there is a copy, don't download a second one. Start it as in "Start it on another day", then go on with step 4.
+A copy is a folder with `Product-Agent-app` and `mcp-server` in it. Check the open folder, then `product-agent` in the home folder, and ask the teammate if they set it up before. Also check if http://localhost:3000 shows a page with the title "Product Agent". If there is a copy, don't download a second one. Start it as in "Start it on another day", create the desktop shortcut as at the end of step 3, then go on with step 4.
 
 ### 2. Check Node.js and Git
 
