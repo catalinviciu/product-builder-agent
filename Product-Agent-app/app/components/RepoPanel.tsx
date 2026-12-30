@@ -250,6 +250,7 @@ export function RepoPanel() {
   const name = useAppStore((s) => s.productLines[s.currentProductLineId]?.name);
   const sharing = useAppStore((s) => s.sharing[s.currentProductLineId]);
   const busy = useAppStore((s) => s.repoBusy[s.currentProductLineId]);
+  const isChecking = useAppStore((s) => !!s.checkingMerge[s.currentProductLineId]);
   const starting = useAppStore((s) => (s.startConfirm?.id === s.currentProductLineId ? s.startConfirm : null));
   const pushProductLine = useAppStore((s) => s.pushProductLine);
   const pullProductLine = useAppStore((s) => s.pullProductLine);
@@ -300,7 +301,13 @@ export function RepoPanel() {
       </div>
       <NewerNote id={id} />
       <PushedNote id={id} name={name} sharing={sharing} busy={!!busy} />
-      {sharing.requestUrl && !sharing.pushed && (
+      {isChecking && !sharing.pushed && (
+        <p role="status" className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Loader2 size={12} className="shrink-0 animate-spin" />
+          Checking if your request was merged…
+        </p>
+      )}
+      {sharing.requestUrl && !sharing.pushed && !isChecking && (
         <div className="flex items-center justify-between gap-2">
           <a
             href={sharing.requestUrl}
@@ -315,7 +322,7 @@ export function RepoPanel() {
           <DismissButton onClick={() => closePushedBox(id)} />
         </div>
       )}
-      {sharing.canGoBack && !sharing.pushed && (
+      {sharing.canGoBack && !sharing.pushed && !isChecking && (
         <button onClick={() => goBack(id)} title="Takes what you pushed out of your tree and keeps what you changed since" disabled={!!busy} className={cn(LINK_CLASS, "disabled:opacity-40 disabled:cursor-not-allowed")}>
           Go back to the approved version
         </button>

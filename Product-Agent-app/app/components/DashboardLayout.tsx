@@ -24,6 +24,10 @@ function useIsMobile() {
   return check;
 }
 
+const MERGE_CHECK_MS = 30_000;
+/** A little over 5 minutes, so the last check at 5 minutes still runs. */
+const MERGE_WAIT_MS = 5 * 60_000 + 5_000;
+
 export function DashboardLayout() {
   const hydrate = useAppStore((s) => s.hydrate);
   const startPolling = useAppStore((s) => s.startPolling);
@@ -46,12 +50,28 @@ export function DashboardLayout() {
 
   useEffect(() => {
     if (!openLinkedId) return;
+    let timer: ReturnType<typeof setInterval>;
+    // The merge can finish while the person is already back on the page
+    const keepChecking = () => {
+      clearInterval(timer);
+      const end = Date.now() + MERGE_WAIT_MS;
+      timer = setInterval(() => {
+        if (Date.now() > end) clearInterval(timer);
+        else if (document.visibilityState === "visible") void checkForNewer(openLinkedId, "wait");
+      }, MERGE_CHECK_MS);
+    };
     void checkForNewer(openLinkedId);
+    keepChecking();
     // The person can have merged the request in another tab or window
-    const onReturn = () => { if (document.visibilityState === "visible") void checkForNewer(openLinkedId, true); };
+    const onReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      void checkForNewer(openLinkedId, "return");
+      keepChecking();
+    };
     window.addEventListener("focus", onReturn);
     document.addEventListener("visibilitychange", onReturn);
     return () => {
+      clearInterval(timer);
       window.removeEventListener("focus", onReturn);
       document.removeEventListener("visibilitychange", onReturn);
     };

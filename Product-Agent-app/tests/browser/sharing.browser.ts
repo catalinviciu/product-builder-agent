@@ -108,6 +108,82 @@ test('after the merge, coming back to the app takes the link away without a relo
   assert.deepEqual(errors, []);
 });
 
+test('while it looks for the merge it says so, and it looks again while the person stays', async () => {
+  const branch = startPushed(title('opp1', 'Mine'));
+  const linked = links();
+  linked.shop.sent[0].requestUrl = 'https://gitlab.example/new';
+  box.writeLinks(linked);
+  const { page, errors } = await openApp();
+  const create = page.getByText('Create the request', { exact: true });
+  const goBack = page.getByRole('button', button('Go back to the approved version'));
+  const checking = page.getByText('Checking if your request was merged…');
+  await goBack.waitFor();
+  await checking.waitFor({ state: 'detached' });
+
+  let asked = 0;
+  let letThrough = () => {};
+  await page.route('**/api/sharing/newer', async (route) => {
+    asked += 1;
+    await new Promise<void>((done) => { letThrough = done; });
+    await route.continue();
+  });
+  await page.clock.install();
+  const shown = async () => [await checking.count(), await create.count(), await goBack.count()];
+  const comeBack = () => page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  await comeBack();
+  await checking.waitFor();
+  assert.deepEqual(await shown(), [1, 0, 0]);
+  await waitFor(() => asked === 1);
+  letThrough();
+  await goBack.waitFor();
+  assert.deepEqual(await shown(), [0, 1, 1]);
+
+  // Looking again is silent, and stops after 5 minutes
+  for (let i = 2; i <= 11; i += 1) {
+    const answer = page.waitForResponse((r) => r.url().endsWith('/api/sharing/newer'));
+    await page.clock.runFor(30_000);
+    await waitFor(() => asked === i);
+    assert.deepEqual(await shown(), [0, 1, 1]);
+    letThrough();
+    await answer;
+  }
+  await page.clock.runFor(120_000);
+  assert.equal(asked, 11);
+
+  await comeBack();
+  await waitFor(() => asked === 12);
+  letThrough();
+  await goBack.waitFor();
+  box.repo.merge(branch);
+  await page.clock.runFor(30_000);
+  await waitFor(() => asked === 13);
+  letThrough();
+  await goBack.waitFor({ state: 'detached' });
+  assert.deepEqual(await shown(), [0, 0, 0]);
+  // Nothing is offered anymore, so it stops looking
+  await page.clock.runFor(90_000);
+  assert.equal(asked, 13);
+  assert.deepEqual(errors, []);
+});
+
+test('when the check fails, the links are there again', async () => {
+  startPushed(title('opp1', 'Mine'));
+  const { page } = await openApp();
+  const goBack = page.getByRole('button', button('Go back to the approved version'));
+  await goBack.waitFor();
+  await page.route('**/api/sharing/newer', async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.abort();
+  });
+  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+  await page.getByText('Checking if your request was merged…').waitFor();
+  await goBack.waitFor();
+  assert.equal(await page.getByText('Checking if your request was merged…').count(), 0);
+});
+
 test('an approved version from a newer app says to update, on opening, pulling and picking it', async () => {
   start(title('opp1', 'Mine'), null);
   const file = JSON.parse(box.repo.read('main', 'shop'));
