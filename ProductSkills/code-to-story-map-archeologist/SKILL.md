@@ -132,6 +132,7 @@ Ask for the output folder. Default filename: `Story Map - [Workflow Name].md`.
 `user-story-slicer` uses this skill to map what exists today before it maps what is new. In that case the builder has already given their input, so don't ask them again:
 
 - **Bounds and repos:** take the start point, end point and codebases from the calling skill. If the end point isn't clear from the code, pick the screen where the user has what they came for, and report that choice.
+- **Shipped solutions:** the calling skill may pass story maps of features that already shipped. Use them to find where to look and what to call things. They are not evidence: a step goes on the map only when the code shows it.
 - **Gates 1 and 2:** run the self-checks, fix what fails and carry on without waiting for the builder.
 - **Deeper backend trace:** stay at the default level, locate and name. Report any system step that looks like a real pipeline.
 - **Output:** return the backbone, the coarse stories with their sources, and what you could not verify to the calling skill. Don't write an MD file.

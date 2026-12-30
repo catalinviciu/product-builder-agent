@@ -30,7 +30,7 @@ You produce story cards only. Acceptance criteria belong to the `user-story-ac-w
 | Phase | What happens | Builder involved |
 |---|---|---|
 | 1. Input | Read the tree, ask one message | Yes, once |
-| 2. Today | Read the code, map what exists | No |
+| 2. Today | Read shipped solutions and the code, map what exists | No |
 | 3. Backbone | Tell the story as steps | No |
 | 4. Explore | Options, failures, work in between | No |
 | 5. Slice | In or out, per outcome | No |
@@ -48,6 +48,7 @@ When something is unknown or ambiguous, look for the answer in this order and ta
 3. The solution: description, journey, other blocks, prototype.
 4. The opportunity, its evidence and its persona.
 5. The product outcome and business outcome above it.
+6. Shipped solutions nearby, for how the product already handles the same thing.
 
 If the code and the tree disagree, the code is right about what exists today and the tree is right about what is wanted.
 
@@ -88,6 +89,7 @@ A phase that says "MUST read X" is not done until you have read X. Read only wha
 3. `pa_get_product_line(productLineId)`: `settings.codebasePath`.
 4. `pa_get_metric_tree(productLineId)`: the metric on the product outcome (`metricId`), its target and end date, and the input metrics already under it.
 5. If the solution has stories or a backbone, `pa_get_story_map(solutionId)`.
+6. `pa_get_outline({ entityId: productOutcomeId })`: the sibling opportunities and the solutions already shipped under them. Phase 2 reads these.
 
 **Persona:** use the solution's `personaId`, or the closest ancestor's. Look it up in `productLine.personas`.
 
@@ -110,13 +112,20 @@ The backbone has to be true to the product that exists. Never build it from the 
 
 **Step 1. Read the journey.** Note which parts it says exist today and which are new. Many journeys don't say.
 
-**Step 2. Check it against the code.** Open the screens, handlers, data and API calls behind the flow in every codebase the builder named. For each part of the journey, record one of: exists, exists but changes, new. Keep the file each finding came from.
+**Step 2. Read what already shipped nearby.** Shipped solutions carry story maps that show how the product works today.
+- Take the solutions with status `done` under this opportunity and under its sibling opportunities, the ones below the same product outcome.
+- Open the map of each one whose title or description touches this flow: the same screen, data, persona or moment. Use `pa_get_story_map`, which is short. Skip the rest, and log which ones you used.
+- When a step or story matters to this flow, read it in full with `pa_get_story`. Its acceptance criteria say how the feature should behave.
+- Note the names of their activities and steps, what they already let the persona do, and what they decided to leave out. Reuse a step's name when yours is the same step.
+- They tell you where to look, not what is true. A shipped feature may have changed since, so confirm it in the code.
 
-**Step 3. Map the existing journey when it is missing.** If the solution has no usable journey, or the journey doesn't separate new from existing and the flow crosses more than a couple of screens, run `ProductSkills/code-to-story-map-archeologist/SKILL.md` first. Give it the start point, the end point and the codebases, and follow its section "When another skill calls this one". Use its map as the today part of yours.
+**Step 3. Check the journey against the code.** Open the screens, handlers, data and API calls behind the flow in every codebase the builder named. For each part of the journey, record one of: exists, exists but changes, new. Keep the file each finding came from.
 
-**Step 4. Look one step either side.** Find what the user does just before the new part starts and just after it ends, in the product, by hand or in another app. The new part needs somewhere to live on the map.
+**Step 4. Map the existing journey when it is missing.** If the solution has no usable journey, or the journey doesn't separate new from existing and the flow crosses more than a couple of screens, run `ProductSkills/code-to-story-map-archeologist/SKILL.md` first. Give it the start point, the end point, the codebases and what you learned from the shipped solutions, and follow its section "When another skill calls this one". Use its map as the today part of yours.
 
-**Step 5. Settle the flow type.**
+**Step 5. Look one step either side.** Find what the user does just before the new part starts and just after it ends, in the product, by hand or in another app. The new part needs somewhere to live on the map.
+
+**Step 6. Settle the flow type.**
 - **Full journey:** a person drives the flow. It often has system steps mixed in.
 - **Platform-only:** no person drives it; the whole flow is system steps, such as ingest, transform, expose. The persona is whoever relies on the output.
 
@@ -309,7 +318,7 @@ Compare the map with the input, line by line. Fix what fails.
 
 1. **Story order.** Every pair of neighbouring steps passes the "and then" test, or is a pipeline stage.
 2. **Activities.** Each one's goal fits in a sentence without listing its steps. None has a single step unless the whole map does.
-3. **True to today.** Every step marked existing has a file or a source behind it. Nothing that exists is drawn as new.
+3. **True to today.** Every step marked existing has a file or a source behind it. Nothing that exists is drawn as new, including what nearby shipped solutions already do.
 4. **Explored.** Every new or changed step was asked what goes wrong, and every activity was asked about the work in between.
 5. **Whole slice.** Slice 1 gets the persona from the beginning to the end.
 6. **Traceable outcomes.** Every Slice outcome leads to the opportunity and the product outcome.
@@ -322,7 +331,7 @@ Compare the map with the input, line by line. Fix what fails.
 
 Give the whole map to a reviewer that hasn't seen your reasoning: a general-purpose subagent. Send it:
 
-- the input: the journey, the opportunity, the product outcome, and what you found in the code
+- the input: the journey, the opportunity, the product outcome, and what you found in the shipped solutions and the code
 - the map: backbone, slices with outcomes, stories, left out list, input metrics, decisions and open questions
 - the self-check list above, word for word
 
