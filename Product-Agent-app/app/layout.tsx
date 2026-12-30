@@ -1,22 +1,10 @@
 import type { Metadata } from "next";
-import { DM_Sans, Source_Serif_4 } from "next/font/google";
+import { preload } from "react-dom";
 import { ThemeProvider } from "next-themes";
 import { ThemePreferenceProvider } from "./lib/ThemePreferenceContext";
 import { TimeBasedTheme } from "./components/TimeBasedTheme";
+import "./fonts.css";
 import "./globals.css";
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  weight: ["300", "400", "500", "600", "700"],
-});
-
-const sourceSerif = Source_Serif_4({
-  subsets: ["latin"],
-  variable: "--font-serif",
-  weight: ["400", "600"],
-  style: ["normal", "italic"],
-});
 
 export const metadata: Metadata = {
   title: "Product Agent",
@@ -28,9 +16,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Starts loading the main font before the browser has read the styles
+  preload("/fonts/dm-sans-latin.woff2", { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${dmSans.variable} ${sourceSerif.variable} font-sans antialiased`}>
+      <body className="font-sans antialiased">
         <ThemeProvider attribute="class" defaultTheme="dark" disableTransitionOnChange>
           <ThemePreferenceProvider>
             <TimeBasedTheme />
