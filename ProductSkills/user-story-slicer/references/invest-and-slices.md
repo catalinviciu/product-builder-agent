@@ -6,7 +6,7 @@ Every story must pass INVEST (Bill Wake, 2003). This is the primary quality gate
 
 | Letter | Criterion | What it means | Anti-pattern |
 |--------|-----------|---------------|--------------|
-| **I** | Independent | Can be prioritized and delivered without depending on another story | Story A can't be tested until Story B is done |
+| **I** | Independent | Depends on as few other stories as possible. A walking skeleton has a natural order, so state each dependency and never let two stories wait for each other | Story A can't be tested until Story B is done |
 | **N** | Negotiable (Precise when AI builds) | Describes *what* the user achieves, leaving room for conversation about *how*. **When AI builds:** the story should be precise, not open-ended | Story reads like a contract with click-by-click instructions / Story is so vague AI has to guess |
 | **V** | Valuable | Delivers a visible increment of value to the user | "Create database migration" -- that's a task, not value |
 | **E** | Estimable | Team can scope the work from the description | Too vague ("improve the system") or too micro ("press Enter") |

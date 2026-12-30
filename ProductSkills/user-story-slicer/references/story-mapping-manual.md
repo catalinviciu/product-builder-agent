@@ -1,4 +1,3 @@
-# Story Mapping Reference (Token-Efficient)
 # Story Mapping Reference
 
 Based on Jeff Patton's *User Story Mapping* (O'Reilly, 2014).
@@ -48,6 +47,8 @@ A **System Step** is automated work that must run so the beneficiary gets the da
 |------|----------|---------|
 | Built new (pipeline, agent, stored proc, database) | System step, Type `System` | Yes, sliced by pipeline depth |
 | Reused unchanged (any existing system) | System step, Type `System (existing)` | None. Skip it when numbering |
+
+A step a person does, that this solution doesn't change, is typed `Existing`, `Manual` or `Other app`, and carries no stories either.
 
 Show a reused system in the backbone anyway. The flow has to be honest about what runs to produce the user's data, even when the team builds none of it. Tagging it `System (existing)` says "this runs, we are not building it".
 
