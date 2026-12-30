@@ -267,6 +267,12 @@
               "components": [
                 "RepoPanel"
               ]
+            },
+            {
+              "action": "See that the app is checking if the request was merged, and have it look again for 5 minutes while the app is on screen",
+              "components": [
+                "RepoPanel"
+              ]
             }
           ]
         },

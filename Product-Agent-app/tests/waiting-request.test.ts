@@ -246,7 +246,7 @@ test('on the page: when it looks again, and what an answer may change', async ()
     return Response.json(await new Promise((done) => { answer = done; }));
   };
   const look = async (reply: SharingApiReply<NewerReply>, isReturn = true, meanwhile = () => {}) => {
-    const done = state().checkForNewer('shop', isReturn);
+    const done = state().checkForNewer('shop', isReturn ? 'return' : 'open');
     meanwhile();
     answer(reply);
     await done;
@@ -256,10 +256,10 @@ test('on the page: when it looks again, and what an answer may change', async ()
   try {
     // Nothing about a push is offered, or a push is running: no need to look
     reset(bare);
-    await state().checkForNewer('shop', true);
+    await state().checkForNewer('shop', 'return');
     reset(offered);
     useAppStore.setState({ repoBusy: { shop: 'push' } });
-    await state().checkForNewer('shop', true);
+    await state().checkForNewer('shop', 'return');
     assert.equal(asked.length, 0);
 
     reset(offered);

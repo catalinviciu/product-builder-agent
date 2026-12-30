@@ -73,6 +73,8 @@ export interface AppStore {
   repoNotes: Record<string, RepoNote>;
   /** What the check found when the product line was opened. Nothing for one that is up to date. */
   newerNotes: Record<string, NewerNote>;
+  /** The app is finding out if the last push was merged, and the person is waiting for it. */
+  checkingMerge: Record<string, boolean>;
   /** Clashes of the last Pull, until the pull is finished. Also kept in localStorage. */
   clashLists: Record<string, ClashBoxState>;
   /** Product line whose pull would keep the person's version of this many clashes, waiting for them to confirm. */
@@ -92,10 +94,11 @@ export interface AppStore {
   hideClashes: (id: string) => void;
   dismissRepoNote: (id: string) => void;
   /**
-   * Looks for a newer approved version in the background, and if the last push was merged. `isReturn` is for when the
-   * person comes back to the page: then it only looks while something about a push is still offered.
+   * Looks for a newer approved version in the background, and if the last push was merged. `return` is for when the
+   * person comes back to the page, and `wait` for looking again while they stay on it. Those two only look while
+   * something about a push is still offered. `wait` doesn't show that it's looking.
    */
-  checkForNewer: (id: string, isReturn?: boolean) => Promise<void>;
+  checkForNewer: (id: string, reason?: "open" | "return" | "wait") => Promise<void>;
   dismissNewerNote: (id: string) => void;
   /** The person copied the prompt that sums up the last push. From then on they can create the request. */
   markSummaryPromptCopied: (id: string) => void;
@@ -590,6 +593,20 @@ const newerChecks = new Map<string, symbol>();
 /** Product lines whose note about a newer version the person closed, until they open it again, push or pull. */
 const dismissedNewer = new Set<string>();
 
+function setCheckingMerge(id: string, isChecking: boolean) {
+  if (!!useAppStore.getState().checkingMerge[id] === isChecking) return;
+  useAppStore.setState((draft) => {
+    if (isChecking) draft.checkingMerge[id] = true;
+    else delete draft.checkingMerge[id];
+  });
+}
+
+/** The answer of the running check isn't used anymore. */
+function endNewerCheck(id: string) {
+  newerChecks.delete(id);
+  setCheckingMerge(id, false);
+}
+
 function setNewerNote(id: string, note?: NewerNote) {
   useAppStore.setState((draft) => {
     if (note) draft.newerNotes[id] = note;
@@ -607,7 +624,7 @@ function setFailedNote(id: string, error: string) {
 /** Runs one Push or Pull per product line at a time. */
 async function runRepoAction(id: string, kind: "push" | "pull", action: () => Promise<void>) {
   if (useAppStore.getState().repoBusy[id]) return;
-  newerChecks.delete(id);
+  endNewerCheck(id);
   dismissedNewer.delete(id);
   useAppStore.setState((draft) => {
     draft.repoBusy[id] = kind;
@@ -664,7 +681,7 @@ function changePushed(id: string, change: "copied" | "closed") {
   const { pushed, requestSeq } = useAppStore.getState().sharing[id] ?? {};
   const seq = pushed?.seq ?? requestSeq;
   if (seq === undefined) return;
-  newerChecks.delete(id);
+  endNewerCheck(id);
   useAppStore.setState((draft) => {
     const info = draft.sharing[id];
     if (change === "closed") {
@@ -799,6 +816,7 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   repoBusy: {},
   repoNotes: {},
   newerNotes: {},
+  checkingMerge: {},
   clashLists: {},
   finishConfirm: null,
   startConfirm: null,
@@ -856,14 +874,20 @@ export const useAppStore = create<AppStore>()(subscribeWithSelector(immer((set, 
   markClashPromptCopied: (id) => changeClashBox(id, { promptCopied: true }),
   hideClashes: (id) => changeClashBox(id, { isHidden: true }),
   dismissRepoNote: (id) => set((draft) => { delete draft.repoNotes[id]; }),
-  checkForNewer: async (id, isReturn = false) => {
+  checkForNewer: async (id, reason = "open") => {
+    const isReturn = reason !== "open";
     const { revision, requestUrl, pushed, canGoBack } = get().sharing[id] ?? {};
     if (get().repoBusy[id] || (isReturn && !requestUrl && !pushed && !canGoBack)) return;
+    // The one that is running gives the answer
+    if (reason === "wait" && get().checkingMerge[id]) return;
     if (!isReturn) dismissedNewer.delete(id);
     const check = Symbol();
     newerChecks.set(id, check);
+    setCheckingMerge(id, reason !== "wait" && !!(requestUrl || canGoBack));
     const reply = await checkNewerInRepo(id, !!get().clashLists[id]);
-    if (newerChecks.get(id) !== check || get().sharing[id]?.revision !== revision) return;
+    if (newerChecks.get(id) !== check) return;
+    setCheckingMerge(id, false);
+    if (get().sharing[id]?.revision !== revision) return;
     // Any other failure, such as no network, is no news
     if (!reply.ok && isReturn) return;
     const { outcome, sharing, isMerged }: NewerReply = reply.ok ? reply.data : { outcome: "nothing-newer" };

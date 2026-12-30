@@ -63,6 +63,7 @@
 |  | Confirm the first push to an empty repo, which goes straight to its default branch without approval | `RepoPanel` · `ConfirmDialog` |
 |  | Copy a prompt after a push, so a coding agent shows what changed and writes a summary for the reviewer | `RepoPanel` |
 |  | Create the request from the app once the prompt is copied, and stop seeing its button once it's used, closed or merged | `RepoPanel` |
+|  | See that the app is checking if the request was merged, and have it look again for 5 minutes while the app is on screen | `RepoPanel` |
 | **Pull the approved version** | See that a newer version is approved when opening a linked product line | `RepoPanel` |
 |  | Get told to update Product Agent when the approved version was saved by a newer app | `RepoPanel` · `OpenSharedProductLineForm` |
 |  | Go back to the approved version after a decline, with everything changed after the push kept | `RepoPanel` |
