@@ -191,6 +191,14 @@
               "components": [
                 "README.md"
               ]
+            },
+            {
+              "action": "Start Product Agent from a desktop shortcut that the setup creates",
+              "components": [
+                "README.md",
+                "create-shortcut.mjs",
+                "start.mjs"
+              ]
             }
           ]
         },

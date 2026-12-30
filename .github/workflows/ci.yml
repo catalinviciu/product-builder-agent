@@ -78,6 +78,51 @@ jobs:
         # mcp-server/src/tools/schemas.ts to match. Never relax the
         # compile-time Exact<> assertions to make this pass.
 
+  desktop-shortcut:
+    # Creates the real shortcut and opens it the way a double-click does. On a Mac, the
+    # shortcut opens a Terminal window.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: Product-Agent-app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            Product-Agent-app/package-lock.json
+            mcp-server/package-lock.json
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Tests of the shortcut
+        run: node --import tsx --test tests/shortcut.test.ts
+
+      - name: Create the shortcut and open it
+        run: |
+          npm run shortcut
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command 'Start-Process (Join-Path ([Environment]::GetFolderPath("Desktop")) "Product Agent.lnk")'
+          else
+            open "$HOME/Desktop/Product Agent.command"
+          fi
+          for _ in $(seq 60); do
+            curl -s --max-time 60 http://localhost:3000 | grep -q '<title>Product Agent</title>' && exit 0
+            sleep 3
+          done
+          echo "The app didn't open from the shortcut."
+          exit 1
+
   mcp-auto-build-windows:
     runs-on: windows-latest
     # Teammates run the app on Windows, where starting npm from Node behaves

@@ -43,6 +43,11 @@ In Command Prompt, write `%USERPROFILE%` instead of `$HOME`. `npm install` can t
 
 If it prints another port than 3000, another program uses 3000, and you can't read the tree. Stop the app, ask the teammate to close that program, and start again. If they can't, use the app at the printed address and say that the coding agent isn't connected.
 
+Then, in `Product-Agent-app`, run `npm run shortcut`. It puts a "Product Agent" shortcut on the teammate's desktop.
+
+- If it says that there is already a shortcut that starts another copy, tell the teammate which copy that is. Leave the shortcut as it is, unless they ask you to replace it.
+- If it fails, for example because the company blocks it, say that there is no shortcut and that they can ask you to start Product Agent. Go on with the other steps.
+
 ### 4. Check access to the shared product line
 
 Ask for the link of the repo with the shared product line, and check it without letting Git ask for a sign-in:
@@ -65,18 +70,20 @@ Run `git config --global user.name` and `git config --global user.email`. If one
 ### 6. Tell the teammate
 
 - The address of the app, usually http://localhost:3000. It works while `npm run dev` runs.
+- To open Product Agent on another day: double-click "Product Agent" on the desktop. The first page can take a minute. The app runs in a window of its own, which is minimized on Windows. Closing that window stops the app. Leave this out if there is no shortcut.
 - To open the shared product line: click the product line's name at the top left, choose "Open shared product line", paste the repo link, click "Find product lines" and pick it.
 - To ask you about the tree: open the `product-agent` folder in the coding tool, while the app runs. Claude Code asks to approve the `product-agent` server. In VS Code, Copilot has to be in Agent mode. Restart the tool if it doesn't connect. If Kiro still doesn't, add the server from `.kiro/settings/mcp.json` to `.kiro/settings/mcp.json` in the home folder, as `product-agent-local` and with the full path of `server.js`.
 
 ## Start it on another day
 
-If http://localhost:3000 already shows Product Agent, give the teammate that address. Otherwise run `npm run dev` in the `Product-Agent-app` folder of their copy. If that folder has no `node_modules`, the setup wasn't finished: run `npm install` first.
+The teammate can double-click "Product Agent" on the desktop. When they ask you instead, and http://localhost:3000 already shows Product Agent, give them that address. Otherwise run `npm run dev` in the `Product-Agent-app` folder of their copy. If that folder has no `node_modules`, the setup wasn't finished: run `npm install` first.
 
 ## Update it
 
-1. Stop the app. If it runs in the teammate's own terminal, ask them to press Ctrl+C there.
+1. Stop the app. If it runs in the teammate's own terminal, ask them to press Ctrl+C there. If they opened it from the desktop, ask them to close the Product Agent window.
 2. In the copy, run `git pull --ff-only`. If only `package-lock.json` is in the way, run `git checkout -- Product-Agent-app/package-lock.json` and pull again. If anything else is, stop and show the message.
 3. In `Product-Agent-app`, run `npm install` and then `npm run dev`, and check that the address opens.
+4. If there is no "Product Agent" shortcut on the desktop, offer to create it with `npm run shortcut`.
 
 Product lines, repo links and changes that weren't pushed stay in `Product-Agent-app/data`, which the update doesn't touch.
 

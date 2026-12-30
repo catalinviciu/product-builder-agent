@@ -82,6 +82,8 @@ This also builds the MCP server, the bridge between your AI agent and the app. T
 
 > **Note:** You don't need to start the MCP server yourself. Claude Code will start the MCP server automatically when you run it in this folder. If you're using VS Code / GitHub Copilot, the server starts automatically when you open Copilot Chat in Agent mode.
 
+To start it from your desktop next time, run `npm run shortcut` once. It creates a "Product Agent" shortcut on Windows and Mac.
+
 ### Step 3: Open in your browser
 
 Go to [http://localhost:3000](http://localhost:3000)
@@ -95,6 +97,7 @@ Run these from the `Product-Agent-app/` folder:
 | Command | What it does |
 |---------|-------------|
 | `npm run dev` | Build the MCP server if it changed, then start the dev server (auto-reloads on code changes) |
+| `npm run shortcut` | Put a "Product Agent" shortcut on your desktop that starts this copy and opens it in the browser (Windows and Mac) |
 | `npm run build` | Build the MCP server if it changed, then create a production build (use to verify everything compiles) |
 | `npm start` | Serve the production build (run `npm run build` first) |
 | `npm test` | Check types, lint and the saved tests, all at once. GitHub runs it on every pull request |
