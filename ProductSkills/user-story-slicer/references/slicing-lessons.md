@@ -1,14 +1,14 @@
 # Slicing lessons from practice
 
-Worked wrong-vs-right examples. Read these when a backbone Task boundary or a story split feels borderline. Each names why the wrong version is wrong, so you can spot the same shape in new work.
+Worked wrong-vs-right examples. Read these when a backbone Step boundary or a story split feels borderline. Each names why the wrong version is wrong, so you can spot the same shape in new work.
 
 ---
 
-## Backbone: where a Task boundary lands
+## Backbone: where a Step boundary lands
 
 ### Bad: splitting reassignment history by read and write
 
-| Activity | Task | Type | Layer |
+| Activity | Step | Type | Layer |
 | --- | --- | --- | --- |
 | Correct retroactive driver attribution | Correct a historical driver assignment through an existing source | User, existing | Trigger |
 | Correct retroactive driver attribution | Propagate correction to matching video events | System | Slice 1 |
@@ -18,57 +18,52 @@ Worked wrong-vs-right examples. Read these when a backbone Task boundary or a st
 | Review reassignment history | Record the reassignment in the activity log | System | Slice 2 |
 | Review reassignment history | Review driver and change history on event details | User | Slice 2 |
 
-| Activity | Sibling Tasks | The single axis they vary on | Any Task that does not fit the axis |
-| --- | --- | --- | --- |
-| Correct retroactive driver attribution | Correct assignment; propagate event correction; recompute score; update coaching; sync reporting | Workflow phase | None |
-| Review reassignment history | Record activity; review event details | Read vs write (illegal) | Review event details is a read/display Task |
-
-The Slice 2 tasks vary by read vs write, not workflow phase, so they fail the one-axis rule. Keep activity-log creation as a System Task in the correction Activity and rely on the existing event-details view to display it; do not add a separate read/display Task.
+The Slice 2 steps split one thing into recording it and seeing it. Keep activity-log creation as a System Step in the correction Activity and rely on the existing event-details view to display it; do not add a separate read/display Step.
 
 ### Bad: overlapping state machine
 
-Splitting "Filter the livemap by selecting attribute values" into two User Tasks:
-- Task A: open panel, browse tree, select values, apply
-- Task B: modify active filters via the panel (reopen, change, apply)
+Splitting "Filter the livemap by selecting attribute values" into two User Steps:
+- Step A: open panel, browse tree, select values, apply
+- Step B: modify active filters via the panel (reopen, change, apply)
 
-Wrong because Task B is just Task A's panel working when filters already exist. Reopening with pre-checked state is the same staged-apply state machine. Two Tasks sharing one state machine is coupling, not independence.
+Wrong because Step B is just Step A's panel working when filters already exist. Reopening with pre-checked state is the same staged-apply state machine. Two Steps sharing one state machine is coupling, not independence.
 
-The merge rule: same interaction surface AND same state machine means one Task. "First-time select" and "modify existing selection" in the same panel are one Task. But "remove via a chip" is a different surface with a different pattern (immediate removal, no staged apply), so it stands alone.
+The merge rule: same interaction surface AND same state machine means one Step. "First-time select" and "modify existing selection" in the same panel are one Step. But "remove via a chip" is a different surface with a different pattern (immediate removal, no staged apply), so it stands alone.
 
-### Bad: scenario disguised as a Task
+### Bad: scenario disguised as a Step
 
-Treating "empty filter results on the map" as its own thing when it is a scenario of the search Task.
+Treating "empty filter results on the map" as its own thing when it is a scenario of the search Step.
 
-Wrong because "no matching attributes in the search tree" and "no vehicles match applied filters on the map" are different behaviours in different components. Bundling them conflates search results with map results. They belong to different Tasks, not one.
+Wrong because "no matching attributes in the search tree" and "no vehicles match applied filters on the map" are different behaviours in different components. Bundling them conflates search results with map results. They belong to different Steps, not one.
 
-### Bad: four axes pretending to be four steps
+### Bad: options drawn as steps
 
-Slicing the Activity "Associate entities to attribute values" into these sibling Tasks:
-- Associate and remove entities for a value
-- Select all / deselect all per entity type
-- See association counts per value
-- Associate driver entities to a value
-
-Wrong because each Task is sliced on a *different axis*, and a backbone splits on one axis at a time. Line them up:
-
-| Task | Axis it is really on | Legal at backbone? |
-|------|----------------------|--------------------|
-| Associate and remove entities | write / CRUD op on the assignment surface | No - one Task, split into stories |
-| Select all / deselect all | UI mechanism (a faster click) | No - a story detail or AC scenario |
-| See association counts | read / display, and on a different surface (the list) | No - a story under the list Task |
-| Associate drivers | entity type | Yes - this is the real axis |
-
-Only the last one is a genuine backbone Task. The other three are a write concern, a UI mechanism, and a read concern wearing step costumes. Reading the list top to bottom feels like a workflow ("associate, then bulk-select, then check counts, then do drivers") but it is one step viewed four ways, not four steps.
-
-**The fix - split on entity type only:**
+Slicing the Activity "Associate entities to attribute values" into these neighbouring Steps:
 - Associate vehicles to a value
 - Associate powered assets to a value
-- Associate non-powered assets to a value
 - Associate drivers to a value
+- Select all / deselect all
+- See association counts per value
 
-Then select-all and remove become stories under those Tasks (same surface, same state machine), and counts becomes a story under the list Task where the numbers render.
+Wrong because nobody lives it in that order. Read it with "and then": "she associates vehicles, and then she associates powered assets, and then she selects all". It should be "she associates vehicles, **or she might** associate drivers". "Or they might" means an option, and options go underneath the step.
 
-**How to catch it before it ships:** name the single axis your sibling Tasks vary on. If you cannot name one axis that explains all of them, you are mixing axes. Write the axis ledger, put every Task that does not fit the named axis in the last column, and if that column is not empty, the split is wrong. This is exactly what the one-axis test and the ledger in Phase 3 exist to force.
+| Card | What it really is | Where it goes |
+|------|-------------------|---------------|
+| Vehicles, powered assets, drivers | A different type of thing at the same moment | One story each under one Step |
+| Select all / deselect all | A faster way of clicking | A detail in a story, or an AC scenario |
+| See association counts | Seeing the result, on the list screen | A story under the list Step |
+
+**The fix:**
+- Step: "Assign entities to a value". Stories: assign vehicles, assign powered assets, assign drivers.
+- Step: "Check the list of values". Story: see how many entities each value has.
+
+Now the row reads as a story: "she assigns entities to a value, and then she checks the list". Slicing also gets easier, because Slice 1 can take vehicles only and still cover the whole backbone.
+
+### Good: a recovery that earns a story
+
+A dispatcher accepts a route and the driver has already left. She has to call the driver and change the route, so "Change an accepted route" is a story under that Step. In the same flow the recommendations can be slow to load. She only waits, so that is a state for the acceptance criteria.
+
+The test: does the person have to do something to get back on track? Yes is a story. No is a state.
 
 ---
 
@@ -94,7 +89,7 @@ The rule: only split read-only display from interaction when the display has sub
 
 ---
 
-## System Tasks: slice by pipeline depth
+## System Steps: slice by pipeline depth
 
 ### Good: each slice a deeper pipeline layer
 
@@ -105,14 +100,14 @@ An agentic workflow that reviews uploaded contracts and flags risky clauses:
 - Story 5: [System] use an LLM for nuanced risk analysis (replaces heuristics)
 - Story 6: [System] learn from user overrides (feedback loop)
 
-Works because each System story builds a deeper layer. Story 1 extracts. Story 2 analyses simply (rules). Story 5 analyses richly (LLM). Each produces progressively richer output for the same downstream User Task. The walking skeleton ships with heuristics, good enough to be usable; the LLM improves accuracy in a later slice.
+Works because each System story builds a deeper layer. Story 1 extracts. Story 2 analyses simply (rules). Story 5 analyses richly (LLM). Each produces progressively richer output for the same downstream User Step. The walking skeleton ships with heuristics, good enough to be usable; the LLM improves accuracy in a later slice.
 
 The principle: slice by pipeline depth and sophistication, not by technical component (that would be horizontal). Every slice produces observable output the downstream user can verify. "Build the ingestion layer" is horizontal. "Produce basic recommendations from yesterday's data" is vertical, thin but end to end.
 
-### Bad: hiding system complexity inside a User Task
+### Bad: hiding system complexity inside a User Step
 
-Journey says: "The dispatcher opens the morning dashboard and sees AI-generated route recommendations." Treating this as one User Task ("view recommendations") with no System Task.
+Journey says: "The dispatcher opens the morning dashboard and sees AI-generated route recommendations." Treating this as one User Step ("view recommendations") with no System Step.
 
 Wrong because the pipeline behind it (trip ingestion, pattern analysis, route computation, recommendation generation) is months of work. Hiding it inside a story's context makes it invisible to planning, impossible to slice, and produces a story that fails INVEST's Small. The journey author assumed the pipeline exists. It does not.
 
-The fix: surface the System Task in the backbone. Ask "what produces these recommendations?" Add System Tasks for the pipeline steps that carry real effort. The User Task ("view recommendations") then covers only the UI that displays what the pipeline produced.
+The fix: surface the System Step in the backbone. Ask "what produces these recommendations?" Add System Steps for the pipeline steps that carry real effort. The User Step ("view recommendations") then covers only the UI that displays what the pipeline produced.

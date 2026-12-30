@@ -12,7 +12,7 @@
 - [ ] **Negotiable** -- describes what, not how (no click sequences)
 - [ ] **Valuable** -- delivers a meaningful outcome a user cares about
 - [ ] **Estimable** -- team can scope the work
-- [ ] **Small** -- fits in a sprint (6-10 stories per sprint)
+- [ ] **Small** -- one user intent, built and checked on its own
 - [ ] **Testable** -- has clear pass/fail acceptance criteria
 
 ### AI-readiness check

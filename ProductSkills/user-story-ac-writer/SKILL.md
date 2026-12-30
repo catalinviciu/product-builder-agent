@@ -3,7 +3,7 @@ name: user-story-ac-writer
 description: Writes Gherkin-style acceptance criteria and analytics events for a confirmed set of user stories, one story at a time with confirmation between each. Reads the Story records from a Product Agent solution and writes AC and events back into each record via MCP tools. Covers happy, alternate, edge, and negative paths. Use when the team has confirmed stories and needs acceptance criteria, when writing or adding AC to a story, when defining analytics events for a story map, or when refining a slicer output into a build-ready spec. Do NOT use to slice a journey into stories or build a story map - that is the user-story-slicer skill - and do NOT use to write the story cards themselves.
 metadata:
   author: Cata Viciu
-  version: 3.2.0
+  version: 3.3.0
   category: product
   tags: [acceptance-criteria, gherkin, analytics-events-in-stories, user-stories, backlog]
 ---
@@ -62,6 +62,11 @@ The solution holds an array of structured `Story` records under `entity.stories[
 - `analyticsEvents` (possibly already populated)
 - `taskType` (`"user"` or `"system"`)
 
+The solution may also carry two blocks the slicer saved. Read both:
+
+- `Input Metrics` - the behaviours the builder accepted as drivers of the product outcome, each with its metric id, definition, direction, slice and story ids. Phase 2 turns them into events.
+- `Story Map Decisions` - what the slicer decided and why, the open questions with the assumption made for each, and what was left out. Don't ask the builder something this block already answers.
+
 The story records ARE your primary context. Each record carries the grounding for its AC. Read the record, not your memory of the feature.
 
 **Fields you must NEVER modify:** `iteration`, `done`, `doneAt`. These are set by the slicer or toggled by the user via the UI. Do not read, set, or reference them during AC generation.
@@ -109,18 +114,26 @@ Do not continue until the user confirms.
 - If every story is a system task, propose no events. Tell the user the flow is system-only, so there is nothing to track, and go straight to Phase 3.
 - If the set mixes user and system tasks, propose events for the user tasks only. Never place an event on a system task.
 
-**Step 3.** For the user tasks only, find the moments worth tracking:
+**Step 3. Start from the input metrics.** For each metric in the solution's `Input Metrics` block that names a story in scope:
+- Work out what has to be recorded to calculate its definition: which user actions, and which properties. A rate needs the event it is counted from as well as the event it counts.
+- Reuse an event the codebase already sends when it fits.
+- Define the missing events. They are must-have.
+- If a user event can't measure the metric, for example because a system step produces it, say so and name the data that would. Don't bend an event to fit.
+
+If there is no `Input Metrics` block, check for input metrics under the product outcome's metric with `pa_get_metric_tree`. If there are none, go on to Step 4.
+
+**Step 4.** For the user tasks only, find any other moments worth tracking:
 - **Task success:** did the user complete the core task? (selection applied, policy saved)
 - **Funnel entry and dropout:** where might the user open a flow and abandon it? (picker opened, no selection applied)
 - **Value realized:** when does the user get what they came for? (scope persisted and taking effect)
 
-**Step 4.** For each event, define Trigger, Event Name (PascalCase verb-noun, past tense), and Properties.
+**Step 5.** For each event, define Trigger, Event Name (PascalCase verb-noun, past tense), and Properties.
 
-**Step 5.** Classify each: must-have (cannot measure success or a funnel step without it) or optional (behavioural insight only).
+**Step 6.** Classify each: must-have (cannot measure an input metric, success or a funnel step without it) or optional (behavioural insight only).
 
-**Step 6.** Present the events as a table over the story map, one row per event, mapped to its story.
+**Step 7.** Present the events as a table over the story map, one row per event, mapped to its story and to the input metric it feeds. List any input metric that no event covers.
 
-**Step 7. STOP.** Ask the user to confirm the event set. Accept adds, removals, renames, property changes. If the user says skip, confirm that choice explicitly before moving on.
+**Step 8. STOP.** Ask the user to confirm the event set. Accept adds, removals, renames, property changes. If the user says skip, confirm that choice explicitly before moving on.
 
 Do not enter Phase 3 until the events are settled.
 
@@ -200,7 +213,7 @@ Send **only** `acceptanceCriteria` and `analyticsEvents`. The tool merges by `id
 **Step 4.** Present a brief summary:
 - stories refined,
 - total scenarios written,
-- analytics events defined (must-have and optional),
+- analytics events defined (must-have and optional), and the input metrics they feed,
 - Solution ID written.
 
 Human Verification stays on the record untouched - it is coverage input the scenarios absorb, not a field you write or delete. There is no file to assemble, no header to carry forward, and no Backbone or Story Map to re-emit; those live on the entity already.
@@ -219,7 +232,8 @@ The phases enforce each rule as you go. This list is the final gate once every s
 2. **Every Human Verification bullet maps to a scenario**, across every story. Run this against each card's Human Verification - it is the coverage floor.
 3. **Each `pa_update_story` call sent only `acceptanceCriteria` and `analyticsEvents`.** No call carried `iteration`, `done`, `doneAt`, or a full stories array.
 4. **Analytics events are confirmed and placed** on the scenario where each fires, as `**<Platform>:**` callouts, never as steps, never on a system task.
-5. **Every story was matched by its stable `id`** (`story-1`, `story-2`, ...), so AC landed on the right record.
+5. **Every input metric with a story in scope is covered** by confirmed events, or named in the summary as not measurable this way.
+6. **Every story was matched by its stable `id`** (`story-1`, `story-2`, ...), so AC landed on the right record.
 
 If any check names something, fix it before telling the builder you are done.
 
@@ -230,7 +244,7 @@ If any check names something, fix it before telling the builder you are done.
 The phases are the source of truth. This index names each non-negotiable and points to the phase that carries it. When two disagree, the phase wins.
 
 1. **One story at a time** - Phase 3, Steps 6-7.
-2. **No AC without settled analytics events** - Phase 2, Step 7. Confirm a skip explicitly.
+2. **No AC without settled analytics events** - Phase 2, Step 8. Confirm a skip explicitly.
 3. **Surface assumptions before writing** - Phase 3, Step 2.
 4. **Missing detail means ask, never invent** - Phase 3, Step 2.
 5. **Out of scope is read, not restated** - Phase 3, Step 3; `gherkin-rules.md`.

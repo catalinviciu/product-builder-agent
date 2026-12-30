@@ -3,7 +3,7 @@ name: code-to-story-map-archeologist
 description: Reverse-engineers a Jeff Patton style user story map from an existing codebase. Point it at a workflow, a start point, and an end point, plus the repo it sits in (GitLab cloud or local). It traces the code, follows dependencies across repos when needed, reconstructs the activities and steps the user and system move through, shows the backbone as a Mermaid diagram, and writes the map to an MD file with coarse one-liner stories describing the functionality that already exists. Use when you want to understand what a shipped feature does, document an undocumented flow, onboard onto unfamiliar code, or recover the story map behind working software. Does NOT write buildable INVEST stories, acceptance criteria, or edit any source-of-truth story map.
 metadata:
   author: Cata Viciu
-  version: 1.5.0
+  version: 1.6.0
   category: product
   tags: [concept design, solution design, solution spec]
   dependencies:
@@ -127,6 +127,20 @@ Ask for the output folder. Default filename: `Story Map - [Workflow Name].md`.
 
 ---
 
+# WHEN ANOTHER SKILL CALLS THIS ONE
+
+`user-story-slicer` uses this skill to map what exists today before it maps what is new. In that case the builder has already given their input, so don't ask them again:
+
+- **Bounds and repos:** take the start point, end point and codebases from the calling skill. If the end point isn't clear from the code, pick the screen where the user has what they came for, and report that choice.
+- **Shipped solutions:** the calling skill may pass story maps of features that already shipped. Use them to find where to look and what to call things. They are not evidence: a step goes on the map only when the code shows it.
+- **Gates 1 and 2:** run the self-checks, fix what fails and carry on without waiting for the builder.
+- **Deeper backend trace:** stay at the default level, locate and name. Report any system step that looks like a real pipeline.
+- **Output:** return the backbone, the coarse stories with their sources, and what you could not verify to the calling skill. Don't write an MD file.
+
+Every evidence rule below still holds.
+
+---
+
 # STRICT RULES
 
 1. **Only map what the code does.** No planned features, no "should have", no gaps filled with plausible guesses. If the code does not do it, it is not on the map.
@@ -138,7 +152,7 @@ Ask for the output folder. Default filename: `Story Map - [Workflow Name].md`.
 7. **Trace the response, and record absence.** For every user action, follow it to what the user sees back - inline result, navigation, new state, deferred async arrival, or nothing. A success-only response with no data is the fire-and-forget signal: look for a backend pipeline and a separate later surface for the result. A missing confirmation, placeholder, empty state, or error path is a finding to record, not a blank to skip.
 8. **Search with the right tool before saying "unverified".** A workspace text search cannot see a repo that is not open in the workspace. When it comes up empty on such a repo, switch tools - GitLab MCP project search for a cloud repo, `git grep` or absolute-path reads for a local clone - before you claim you could not check. "I could not grep it" is not a valid unverified reason when one of these would answer.
 9. **Read-only.** Output is one MD file. Never edit a source-of-truth story map JSON, never run a generator, never change the code.
-10. **Confirm at both gates.** Backbone before stories, full map before writing the file. The user knows the feature's intent; you only know its code.
+10. **Confirm at both gates,** unless another skill called this one. Backbone before stories, full map before writing the file. The user knows the feature's intent; you only know its code.
 11. **Name what you could not verify - after you have looked.** If a step's behavior is unclear from the code, say so in the file rather than inventing it. But reserve "unverified" for what you genuinely could not check with the tools available; it is not a shortcut for work you skipped (see rules 7 and 8).
 
 ---

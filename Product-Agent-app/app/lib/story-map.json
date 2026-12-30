@@ -987,9 +987,17 @@
               ]
             },
             {
-              "action": "Choose custom labels for the iteration slices (Walking Skeleton, Enhancement, GA) during the slicer interview so the story map rows reflect the team's release naming",
+              "action": "Answer one message at the start, then review the finished story map once: the first slice as a short story, the decisions the agent made and why, and the open questions with its assumptions",
               "components": [
-                "ProductSkills/user-story-slicer/SKILL.md"
+                "ProductSkills/user-story-slicer/SKILL.md",
+                "ProductSkills/code-to-story-map-archeologist/SKILL.md"
+              ]
+            },
+            {
+              "action": "Accept the input metrics the agent proposes for each slice, so they are added under the product outcome's metric and get analytics events with the acceptance criteria",
+              "components": [
+                "ProductSkills/user-story-slicer/SKILL.md",
+                "ProductSkills/user-story-ac-writer/SKILL.md"
               ]
             },
             {
