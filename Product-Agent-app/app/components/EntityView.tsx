@@ -5,7 +5,7 @@ import { MarkdownBlock } from "./MarkdownToolbar";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronRight, Pencil, Trash2, Plus, Copy, FileBarChart, MessageSquarePlus,
-  Target, Activity, LayoutGrid,
+  Target, Activity, LayoutGrid, ListChecks, CircleHelp, BookOpen, type LucideIcon,
 } from "lucide-react";
 import type { Entity, EntityStatus, EntityStore } from "@/app/lib/schemas";
 import { LEVEL_META, CHILD_LEVEL, PERSONA_LEVELS, MULTI_PERSONA_LEVELS, ASSUMPTION_TYPE_META, TEST_TYPE_META, getIceScoreColor } from "@/app/lib/schemas";
@@ -30,6 +30,8 @@ import { CoworkerIntroCard, CoworkerEmptyButton } from "./CoworkerIntroCard";
 import { SignalsTab } from "./SignalsTab";
 import { getMetric, getChildMetrics, metricPreview } from "@/app/lib/metrics";
 import { StoriesTab } from "./StoriesTab";
+import { SectionTabContent } from "./SectionTabContent";
+import { SECTION_TABS, countEntries, sectionsOfTab, type SectionTab } from "@/app/lib/solution-tabs";
 
 // ── Children grid (now delegates to EntityGridView) ───────────────────────
 
@@ -314,6 +316,12 @@ function countBelow(entities: EntityStore, entity: Entity): number {
   }, 0);
 }
 
+const SECTION_TAB_ICON: Record<SectionTab, LucideIcon> = {
+  decisions: ListChecks,
+  questions: CircleHelp,
+  "first-slice": BookOpen,
+};
+
 // ── Main component ───────────────────────────────────────────────────────
 
 export function EntityView() {
@@ -351,7 +359,13 @@ export function EntityView() {
   const IconComponent = LEVEL_ICON_MAP[levelMeta.icon];
   const hasBlocks = entity.blocks.length > 0;
   const tier = levelMeta.tier;
-  const activeTab = entityTab?.entityId === entity.id ? entityTab.tab : "discovery";
+  const sectionTabs = SECTION_TABS
+    .map((tab) => ({ ...tab, sections: sectionsOfTab(entity, tab.key) }))
+    .filter((tab) => tab.sections.length > 0);
+  // A section that was deleted, emptied or renamed takes its tab with it
+  const openTab = entityTab?.entityId === entity.id ? entityTab.tab : "discovery";
+  const openSectionTab = sectionTabs.find((tab) => tab.key === openTab);
+  const activeTab = openSectionTab || !SECTION_TABS.some((tab) => tab.key === openTab) ? openTab : "discovery";
 
   // Outcomes extend a metric; the signals tab lists that metric's direct children.
   const isOutcome = entity.level === "business_outcome" || entity.level === "product_outcome";
@@ -538,7 +552,7 @@ export function EntityView() {
 
           {/* View tabs — PO and Solution */}
           {expanded && (isOutcome || entity.level === "solution") && (
-            <div className="flex gap-0 mx-[var(--spacing-entity-px)] border-b border-border-subtle">
+            <div className="flex gap-0 mx-[var(--spacing-entity-px)] border-b border-border-subtle overflow-x-auto">
               {isOutcome ? (
                 ([
                   {
@@ -555,7 +569,7 @@ export function EntityView() {
                       key={key}
                       onClick={(e) => { e.stopPropagation(); setEntityTab(entity.id, key); }}
                       className={cn(
-                        "cursor-pointer text-[13px] font-medium py-2.5 px-5 flex items-center gap-1.5 relative border-b-2 -mb-px transition-colors",
+                        "cursor-pointer text-[13px] font-medium py-2.5 px-5 flex items-center gap-1.5 relative border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0",
                         isActive
                           ? "text-foreground font-semibold border-foreground"
                           : "text-muted-foreground border-transparent hover:text-foreground",
@@ -573,17 +587,17 @@ export function EntityView() {
                 })
               ) : (
                 ([
-                  { key: "discovery" as const, icon: Target, label: "Details" },
-                  { key: "stories" as const, icon: LayoutGrid, label: "Stories" },
-                ] as const).map(({ key, icon: Icon, label }) => {
-                  const storyCount = (entity.stories ?? []).length;
+                  { key: "discovery" as const, icon: Target, label: "Details", count: 0 },
+                  { key: "stories" as const, icon: LayoutGrid, label: "Stories", count: (entity.stories ?? []).length },
+                  ...sectionTabs.map(({ key, label, sections }) => ({ key, icon: SECTION_TAB_ICON[key], label, count: countEntries(sections) })),
+                ]).map(({ key, icon: Icon, label, count }) => {
                   const isActive = activeTab === key;
                   return (
                     <button
                       key={key}
                       onClick={(e) => { e.stopPropagation(); setEntityTab(entity.id, key); }}
                       className={cn(
-                        "cursor-pointer text-[13px] font-medium py-2.5 px-5 flex items-center gap-1.5 relative border-b-2 -mb-px transition-colors",
+                        "cursor-pointer text-[13px] font-medium py-2.5 px-5 flex items-center gap-1.5 relative border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0",
                         isActive
                           ? "text-foreground font-semibold border-foreground"
                           : "text-muted-foreground border-transparent hover:text-foreground",
@@ -591,9 +605,9 @@ export function EntityView() {
                     >
                       <Icon size={14} />
                       {label}
-                      {key === "stories" && storyCount > 0 && (
+                      {count > 0 && (
                         <span className="text-[10px] font-semibold bg-surface-3 text-muted-foreground px-1.5 py-px rounded-full">
-                          {storyCount}
+                          {count}
                         </span>
                       )}
                     </button>
@@ -620,6 +634,10 @@ export function EntityView() {
                 ) : entity.level === "solution" && activeTab === "stories" ? (
                   <div className="px-[var(--spacing-content-px)] pb-[var(--spacing-content-py)] pt-[var(--spacing-content-py)]">
                     <StoriesTab key={entity.id} entity={entity} />
+                  </div>
+                ) : openSectionTab ? (
+                  <div className="px-[var(--spacing-content-px)] pb-[var(--spacing-content-py)] pt-[var(--spacing-content-py)]">
+                    <SectionTabContent key={`${entity.id}-${openSectionTab.key}`} entity={entity} tab={openSectionTab.key} />
                   </div>
                 ) : (
                   <div className={cn(

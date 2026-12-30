@@ -305,7 +305,7 @@ export function StoryDetailSlideOver() {
   const solution = solutionId ? productLine.entities?.[solutionId] : null;
   const story = solution?.stories?.find((s) => s.id === storyId) ?? null;
 
-  // Derive prev/next for traversal (the story's own persona only)
+  // Derive prev/next for traversal in the order of the map
   const { prev, next } = useMemo(
     () => (solution ? storyNeighbours(solution, storyId) : { prev: null, next: null }),
     [solution, storyId],

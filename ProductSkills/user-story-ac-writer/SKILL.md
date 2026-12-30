@@ -3,7 +3,7 @@ name: user-story-ac-writer
 description: Writes Gherkin-style acceptance criteria and analytics events for a confirmed set of user stories, one story at a time with confirmation between each. Reads the Story records from a Product Agent solution and writes AC and events back into each record via MCP tools. Covers happy, alternate, edge, and negative paths. Use when the team has confirmed stories and needs acceptance criteria, when writing or adding AC to a story, when defining analytics events for a story map, or when refining a slicer output into a build-ready spec. Do NOT use to slice a journey into stories or build a story map - that is the user-story-slicer skill - and do NOT use to write the story cards themselves.
 metadata:
   author: Cata Viciu
-  version: 3.3.0
+  version: 3.4.0
   category: product
   tags: [acceptance-criteria, gherkin, analytics-events-in-stories, user-stories, backlog]
 ---
@@ -62,10 +62,11 @@ The solution holds an array of structured `Story` records under `entity.stories[
 - `analyticsEvents` (possibly already populated)
 - `taskType` (`"user"` or `"system"`)
 
-The solution may also carry two blocks the slicer saved. Read both:
+The solution may also carry three blocks the slicer saved. Read all of them:
 
 - `Input Metrics` - the behaviours the builder accepted as drivers of the product outcome, each with its metric id, definition, direction, slice and story ids. Phase 2 turns them into events.
-- `Story Map Decisions` - what the slicer decided and why, the open questions with the assumption made for each, and what was left out. Don't ask the builder something this block already answers.
+- `Story Map Decisions` - what the slicer decided and why, and what was left out. Don't ask the builder something this block already answers.
+- `Story Map Open Questions` - what nobody could answer yet, with the assumption made for each. Write the AC on that assumption, and name the question to the builder when a scenario depends on it.
 
 The story records ARE your primary context. Each record carries the grounding for its AC. Read the record, not your memory of the feature.
 

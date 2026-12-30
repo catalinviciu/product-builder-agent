@@ -13,7 +13,7 @@ Built with Next.js 16, React 19, and Zustand. Runs entirely on your machine. You
 - **WIP Briefing** — AI reads your entire discovery tree and generates a structured health report per product outcome: metric health, management signals, critical proposals, shipped solution impact analysis
 - **Solutions Brainstorming** — AI asks for your ideas first, reads your code and past solutions, researches the problem, and adds up to 5 independent approaches
 - **Assumption Testing** — AI surfaces critical assumptions behind your solutions and designs lightweight tests
-- **Story Map** — AI slices solutions into INVEST-compliant user stories organised in a Jeff Patton-style story map, with walking skeleton, enhancement, and GA iterations. Each story gets Gherkin acceptance criteria and analytics events written directly into it
+- **Story Map** — AI slices solutions into INVEST-compliant user stories organised in a Jeff Patton-style story map, with walking skeleton, enhancement, and GA iterations. One map holds everyone's journey, with who does it named above each activity, and tabs next to it keep the decisions, the open questions and the first slice as a story. Each story gets Gherkin acceptance criteria and analytics events written directly into it
 - **Planning Prompts** — generate rich implementation prompts for your AI agent that include opportunity context, solution details, persona, and codebase path
 
 ## Prerequisites

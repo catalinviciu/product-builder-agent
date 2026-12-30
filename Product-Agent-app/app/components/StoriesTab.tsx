@@ -7,10 +7,8 @@ import { useProductLine } from "@/app/lib/hooks/useProductLine";
 import { cn, buildUserStorySlicerPrompt } from "@/app/lib/utils";
 import { analyticsEmitter } from "@/app/lib/analytics-events";
 import { showToast } from "@/components/ui/toast";
-import { listMapPersonas } from "@/app/lib/story-map-utils";
 import { resolveBackbone } from "@/app/lib/story-backbone";
 import { PattonMap } from "./PattonMap";
-import { PersonaStrip } from "./PersonaStrip";
 import { StoryMapToolbar } from "./StoryMapToolbar";
 
 interface StoriesTabProps {
@@ -20,17 +18,6 @@ interface StoriesTabProps {
 export function StoriesTab({ entity }: StoriesTabProps) {
   const productLine = useProductLine();
   const stories = entity.stories ?? [];
-
-  const mapPersonas = listMapPersonas(stories, entity.backbone);
-  const [activePersona, setActivePersona] = useState<string | null>(
-    mapPersonas[0]?.name ?? null,
-  );
-
-  // Reset activePersona if the previously selected persona disappears from the list
-  useEffect(() => {
-    if (activePersona === null || mapPersonas.some((p) => p.name === activePersona)) return;
-    setActivePersona(mapPersonas[0]?.name ?? null);
-  }, [mapPersonas, activePersona]);
 
   const [fullScreen, setFullScreen] = useState(false);
 
@@ -74,18 +61,10 @@ export function StoriesTab({ entity }: StoriesTabProps) {
           fullScreen={fullScreen}
           onToggleFullScreen={() => setFullScreen((on) => !on)}
         />
-        {mapPersonas.length > 0 && (
-          <PersonaStrip
-            personas={mapPersonas}
-            activePersona={activePersona ?? mapPersonas[0].name}
-            onSelect={setActivePersona}
-          />
-        )}
         <PattonMap
           entityId={entity.id}
           stories={stories}
           backbone={entity.backbone}
-          activePersona={activePersona ?? undefined}
           fullScreen={fullScreen}
         />
       </div>

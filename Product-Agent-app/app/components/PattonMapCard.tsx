@@ -4,14 +4,18 @@ import { CheckCircle2 } from "lucide-react";
 import type { Story } from "@/app/lib/schemas";
 import { cn, buildStoryAnchor } from "@/app/lib/utils";
 import { useAppStore } from "@/app/lib/store";
+import { SYSTEM_PERSONA } from "@/app/lib/story-map-utils";
+import { PersonaLabel } from "@/app/components/PersonaLabel";
 import { CopyAnchorButton } from "@/app/components/CopyAnchorButton";
 
 interface PattonMapCardProps {
   story: Story;
+  /** When more than one persona does the activity. */
+  namesPersona?: boolean;
   onClick?: () => void;
 }
 
-export function PattonMapCard({ story, onClick }: PattonMapCardProps) {
+export function PattonMapCard({ story, namesPersona = false, onClick }: PattonMapCardProps) {
   const currentEntityId = useAppStore((s) => s.currentEntityId);
   const currentProductLineId = useAppStore((s) => s.currentProductLineId);
   const productLines = useAppStore((s) => s.productLines);
@@ -66,6 +70,9 @@ export function PattonMapCard({ story, onClick }: PattonMapCardProps) {
       <span className="text-[12px] font-medium text-foreground leading-snug tracking-tight">
         {story.title}
       </span>
+      {namesPersona && story.persona && story.persona !== SYSTEM_PERSONA && (
+        <span className="flex mt-0.5"><PersonaLabel name={story.persona} /></span>
+      )}
       {story.done ? (
         <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-[var(--accent-green)]">
           <CheckCircle2 size={11} className="shrink-0" />

@@ -48,6 +48,7 @@ import {
 import { showToast } from "@/components/ui/toast";
 import { saveOpenDrafts } from "./hooks/useKeepDraft";
 import { renameInStories, StoryMapError } from "./story-backbone";
+import type { SectionTab } from "./solution-tabs";
 import { writeTreeFocus } from "./tree-focus-memory";
 
 /** Result of the last Push or Pull of a linked product line, shown until dismissed. */
@@ -61,7 +62,7 @@ export interface RepoNote {
 
 type NewerNote = "newer" | "needs-update" | "sign-in";
 
-export type EntityTab = "discovery" | "signals" | "stories";
+export type EntityTab = "discovery" | "signals" | "stories" | SectionTab;
 
 export interface AppStore {
   // Data

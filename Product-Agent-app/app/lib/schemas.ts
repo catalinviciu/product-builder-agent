@@ -462,7 +462,7 @@ export type StoryStepStatus = "in_product" | "manual" | "other_app";
 export interface StoryMapStep {
   id: string;                              // "step-1", "step-2", ...
   name: string;                            // matches Story.task
-  persona?: string;                        // whose map a step without stories shows on; every map when absent
+  persona?: string;                        // who does a step without stories
   status?: StoryStepStatus;
   description?: string;                    // only for "manual" and "other_app"
 }
