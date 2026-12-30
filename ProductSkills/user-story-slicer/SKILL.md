@@ -259,7 +259,7 @@ so that [benefit/value]
 - **Slicing:** by pipeline depth inside the stories. The simplest pipeline first; sources, accuracy and richness later. In a mixed flow a system story is in Slice 1 only if the persona can't finish without it.
 - **Dependencies:** data and infrastructure, stated.
 
-Worked System step example, from `references/slicing-lessons.md`:
+Worked system story, from `references/slicing-lessons.md`:
 
 ```markdown
 ## Story 2: Generate basic route recommendations from trip history
@@ -316,7 +316,7 @@ Compare the map with the input, line by line. Fix what fails.
 7. **Vertical stories.** One step, one slice, one named persona, visible difference.
 8. **Input covered.** Every behaviour, constraint and edge case in the input is in one story, or in the left out list with a reason. A detail that is in neither was dropped.
 9. **Nothing invented.** Every fact has a source, and every assumption is in the log.
-10. **Metrics.** Each input metric is a behaviour with a definition and a direction, and isn't already in the tree.
+10. **Metrics.** Each input metric is a behaviour with a definition and a direction, and none proposed as new is already in the tree.
 
 ## Fresh reviewer
 
@@ -359,8 +359,8 @@ They may accept some metrics and not others. Save only the accepted ones.
 ```markdown
 | Activity | Step | Type | Story | Slice |
 |----------|------|------|-------|-------|
-| AI route optimization | Open the morning dashboard | Existing | - | - |
 | AI route optimization | [System] Generate recommendations | System | Story 1: Generate basic recommendations from trip history | Slice 1 |
+| AI route optimization | Open the morning dashboard | Existing | - | - |
 | AI route optimization | Decide on each recommendation | User | Story 2: Accept or dismiss a recommendation | Slice 1 |
 | AI route optimization | Decide on each recommendation | User | Story 3: Change a recommended route before accepting it | Slice 2 |
 ```
@@ -371,25 +371,7 @@ They may accept some metrics and not others. Save only the accepted ones.
 | Slice 1 | Dispatchers cut idle time using yesterday's trips, without reading GPS data by hand | Dispatchers with one depot | Several depots |
 ```
 
-Mermaid: one `flowchart TB`, each activity a lane with its steps in an `LR` row. No punctuation in labels. System steps use a `SYS -` prefix. The full pattern is in the manual.
-
-```mermaid
-flowchart TB
-  subgraph A1[" "]
-    direction TB
-    t1["A1 - Filter Livemap by Attributes"]:::activity
-    subgraph A1S[" "]
-      direction LR
-      s1["Open and browse the attribute panel"] --> s2["Select and apply attribute filters"]
-      s2 --> s3["View and remove filter chips"]
-    end
-    t1 --- A1S
-  end
-
-  classDef step fill:#FFFFFF,stroke:#D8DADA,color:#000000,font-size:14px;
-  classDef activity fill:#E3F2FD,stroke:#006FC1,color:#000000,font-size:18px,font-weight:bold;
-  class s1,s2,s3 step;
-```
+Mermaid: one `flowchart TB`, each activity a lane with its steps in an `LR` row. No punctuation in labels. System steps use a `SYS -` prefix. Copy the full pattern from the manual.
 
 ---
 
