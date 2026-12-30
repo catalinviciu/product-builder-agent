@@ -1835,7 +1835,7 @@
           "title": "Brainstorm solutions for an opportunity",
           "stories": [
             {
-              "action": "Copy an AI prompt from an Opportunity to launch the solutions brainstormer skill and generate 5 distinct solution approaches",
+              "action": "Copy an AI prompt from an Opportunity to launch the solutions brainstormer skill, which starts from the builder's ideas and today's journey and adds up to 5 independent approaches",
               "components": [
                 "AIActionsMenu",
                 "EntityView",

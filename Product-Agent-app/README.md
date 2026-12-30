@@ -11,7 +11,7 @@ Built with Next.js 16, React 19, and Zustand. Runs entirely on your machine. You
 - **Metric Tracking** — track outcome metrics with time-series data, targets, runway dates, and trend indicators
 - **Personas** — define and assign user personas to opportunities and product outcomes
 - **WIP Briefing** — AI reads your entire discovery tree and generates a structured health report per product outcome: metric health, management signals, critical proposals, shipped solution impact analysis
-- **Solutions Brainstorming** — AI researches your opportunity and generates 5 distinct solution approaches using first-principles thinking
+- **Solutions Brainstorming** — AI asks for your ideas first, reads your code and past solutions, researches the problem, and adds up to 5 independent approaches
 - **Assumption Testing** — AI surfaces critical assumptions behind your solutions and designs lightweight tests
 - **Story Map** — AI slices solutions into INVEST-compliant user stories organised in a Jeff Patton-style story map, with walking skeleton, enhancement, and GA iterations. Each story gets Gherkin acceptance criteria and analytics events written directly into it
 - **Planning Prompts** — generate rich implementation prompts for your AI agent that include opportunity context, solution details, persona, and codebase path
@@ -170,7 +170,7 @@ Every entity in the tree has an **AI Actions** dropdown menu with context-aware 
 
 **At the entity level (varies by level):**
 - **Write/update opportunity** — AI writes a structured opportunity from your input (product outcome and opportunity levels)
-- **Brainstorm solutions** — AI researches the problem and proposes 5 distinct approaches (opportunity level)
+- **Brainstorm solutions** — AI starts from your ideas and how your product works today, and adds up to 5 independent approaches (opportunity level)
 - **Test assumptions** — AI surfaces critical assumptions and designs tests (solution level)
 - **Build prototype** — AI builds a working prototype from your solution context
 - **Plan implementation** — AI generates a full implementation plan with codebase context (solution level)
@@ -194,7 +194,7 @@ The `ProductSkills/` folder contains AI agent skills — behavioral instructions
 |-------|-------------|
 | **new-product-line-setup** | Interviews you in plain language and creates the initial Business Outcome, Product Outcome, and first Opportunities — no PM terminology required |
 | **opportunity-writer** | Writes structured opportunities from unstructured input, keeping content strictly in problem space |
-| **solutions-brainstormer** | Researches an opportunity and generates 5 distinct solution approaches using first-principles thinking |
+| **solutions-brainstormer** | Asks for your ideas, maps how the product works today from your code and past solutions, researches the problem, and adds up to 5 independent approaches. Asks once at the start and once at the end |
 | **assumption-tester** | Surfaces critical assumptions behind solutions and designs lightweight validation tests |
 | **prototype-builder** | Builds working prototypes from solution context |
 | **wip-briefing** | Reads your full discovery tree and generates a WIP health report per active product outcome |

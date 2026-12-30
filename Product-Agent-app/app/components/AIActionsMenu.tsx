@@ -128,7 +128,7 @@ function getActions(entity: Entity, entities: EntityStore, productLine: ProductL
     actions.push({
       id: "brainstorm-solutions",
       label: "Brainstorm solutions",
-      description: "Get 5 different ways to solve this opportunity",
+      description: "Get up to 5 different ways to solve this opportunity",
       icon: Lightbulb,
       getText: () => buildSolutionsBrainstormerPrompt(entities, productLine, entity.id),
     });
