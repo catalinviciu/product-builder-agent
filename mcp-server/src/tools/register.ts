@@ -501,7 +501,7 @@ export function registerTools(server: McpServer, adapter: StoreAdapter): void {
         name: z.string().min(1).describe("What the user does, starting with a verb"),
         status: StoryStepStatusSchema.describe("in_product: works in the product today. manual: done by hand or in person. other_app: done in another tool"),
         description: z.string().optional().describe("How it happens. Only for manual and other_app"),
-        persona: z.string().optional().describe("Persona name, as in the stories. Shows on every persona's map when absent"),
+        persona: z.string().optional().describe("Who does the step: a persona name, as in the stories"),
         toIndex: z.number().int().min(0).optional().describe("0-based position within the activity. Last when absent"),
       },
     },

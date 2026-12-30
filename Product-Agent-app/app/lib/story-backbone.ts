@@ -86,27 +86,6 @@ export function resolveBackbone(solution: Solution): StoryMapActivity[] {
   return activities.filter((a) => a.steps.length > 0);
 }
 
-/** The part of the backbone one persona's map shows. */
-export function backboneForPersona(
-  backbone: StoryMapActivity[],
-  stories: Story[],
-  visibleStories: Story[],
-  persona: string | null,
-): StoryMapActivity[] {
-  return backbone
-    .map((a) => ({
-      ...a,
-      steps: a.steps.filter((s) => {
-        if (storiesOfStep(visibleStories, a.name, s.name).length > 0) return true;
-        if (s.status === undefined) return false;
-        if (persona === null) return true;
-        if (s.persona) return s.persona === persona;
-        return storiesOfStep(stories, a.name, s.name).length === 0;
-      }),
-    }))
-    .filter((a) => a.steps.length > 0);
-}
-
 // ── Edits ─────────────────────────────────────────────────────────────────
 
 function requireName(value: string, what: string): string {

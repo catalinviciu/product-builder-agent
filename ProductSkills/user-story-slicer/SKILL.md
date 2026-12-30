@@ -3,7 +3,7 @@ name: user-story-slicer
 description: Turns a solution into a Jeff Patton story map with INVEST-compliant user stories, layered into release slices. Takes its input once (solution, codebases, journey), reads the code, maps what users do today, explores each step's options and failures, slices against outcomes, checks itself, then presents the finished map for one review with the decisions it made and the open questions. Also proposes the input metrics that drive the product outcome. Reads and writes through MCP tools. Use when the team needs to break a solution into implementable stories, build a story map backbone, slice a journey into stories, plan release slices, or detail a later slice. Do NOT use for writing acceptance criteria, that is the user-story-ac-writer skill.
 metadata:
   author: Cata Viciu
-  version: 4.0.0
+  version: 4.1.0
   category: product
   tags: [story mapping, user stories, backlog, slicing, INVEST]
 
@@ -144,9 +144,10 @@ If there is no codebase yet, say so in the log and work from the tree.
    - "And then they..." fits: it is the next step.
    - "Or they might..." fits: it is an option of the step before. It goes underneath as a story, not beside it.
    - Neither fits: a step is missing or in the wrong place.
-5. **Group steps into activities.** An activity is a bigger goal that several steps work toward. One solution often has one activity. Don't force several.
-6. **Tag each step** `User` or `System`. A system step is a pipeline, agent, stored procedure or database job that must run to produce the persona's data. A new API is a story, not a step. Look for system steps nobody mentioned: if the persona views computed results, something computes them.
-7. **Keep what already exists.** A step that was there before this solution and that it doesn't change stays on the map with no stories. Its type says where it happens: `Existing` (in the product), `Manual` (by hand or in person), `Other app`, or `System (existing)`. Add one only when the journey, the code or the builder shows it. A step this solution already built keeps its stories.
+5. **Keep everyone on one journey.** Tell the main persona's story first and bring other people in where they enter it. When two personas do the same activity, ask what is different for each. Add stories only where something is.
+6. **Group steps into activities.** An activity is a bigger goal that several steps work toward. One solution often has one activity. Don't force several.
+7. **Tag each step** `User` or `System`. A system step is a pipeline, agent, stored procedure or database job that must run to produce the persona's data. A new API is a story, not a step. Look for system steps nobody mentioned: if the persona views computed results, something computes them.
+8. **Keep what already exists.** A step that was there before this solution and that it doesn't change stays on the map with no stories. Its type says where it happens: `Existing` (in the product), `Manual` (by hand or in person), `Other app`, or `System (existing)`. Add one only when the journey, the code or the builder shows it. A step this solution already built keeps its stories.
 
 **What is never a step of its own:**
 - **A different type of thing at the same moment** (vehicles, powered assets, drivers). The persona doesn't do these one after another, so it is one step with a story for each.
@@ -245,7 +246,7 @@ Work like a painter: sketch the whole picture thinly, then add layers of detail.
 - **Every story is vertical:** the persona can see the difference when it is done. No "build the API" on its own.
 - **Every story sits in exactly one slice.**
 - **Number by slice, not by backbone order.** Slice 1 gets the lowest numbers.
-- **The role is a persona from the product line,** the person who benefits. If none fits, use a plain role and log an open question. Never "a user", "a developer" or "the system", also for system stories.
+- **The role is a persona from the product line,** the person who benefits most. When someone else uses the same story, name them in its Context instead of writing it twice. If none fits, use a plain role and log an open question. Never "a user", "a developer" or "the system", also for system stories.
 - **Behaviour, not implementation.** No acceptance criteria. If Context needs more than about 5 constraints, the story is too big or you are writing its criteria.
 - **Title:** a short verb phrase the persona could say, such as "Keep my changes when I pull".
 - **Context names what the code has today,** from Phase 2: the screen, service or data this story touches, and what it must not break.
@@ -374,7 +375,7 @@ Present everything in one message that can be read in about ten minutes, in this
 9. **The independent check:** how many rounds, what it changed, and any fix nobody checked.
 10. **The story cards** for Slice 1 in full, and for later slices the title, the narrative and what is known so far. When the message is getting long, offer the cards instead of pasting them.
 
-End with one question: is this right to save? Say what saving will do: replace the stories and the backbone on the solution, add the new input metrics under the product outcome, and save the decisions and open questions on the solution.
+End with one question: is this right to save? Say what saving will do: replace the stories and the backbone on the solution, add the new input metrics under the product outcome, and save the decisions, the open questions and the short story as tabs on the solution.
 
 **When the builder comes back with changes:** apply them, rerun the self-check on what they touch, and show only what changed. If a change breaks a rule, say which rule, why it matters and what you'd do instead, using `references/quality-checklist.md`. The builder decides.
 
@@ -397,7 +398,7 @@ They may accept some metrics and not others. Save only the accepted ones.
 | Slice 1 | Dispatchers cut idle time using yesterday's trips, without reading GPS data by hand | Dispatchers with one depot | Several depots |
 ```
 
-The app shows one persona's map at a time. If more than one persona has stories, say so.
+The app shows everyone on one map, with the personas named above each activity.
 
 Mermaid: one `flowchart TB`, each activity a lane with its steps in an `LR` row. No punctuation in labels. System steps use a `SYS -` prefix. Copy the full pattern from the manual.
 
@@ -452,7 +453,7 @@ Only after the builder says yes. Write through MCP tools, never to a file.
     // The next three are only for steps without stories:
     status?: "in_product" | "manual" | "other_app";  // Existing and System (existing) -> in_product, Manual -> manual, Other app -> other_app
     description?: string;    // one short line on how it happens; only for manual and other_app
-    persona?: string;        // the persona whose map it belongs on, as in the stories
+    persona?: string;        // who does the step, as in the stories
   }[];
 }
 ```
@@ -469,11 +470,17 @@ A step without stories and without a `status` doesn't show on the map.
 
 **Step 6. Add the accepted new metrics:** `pa_create_metric(productLineId, { name, metricType: "product", frequency, valueFormat, parentMetricId })`. `parentMetricId` is the product outcome's `metricId`, or the input metric below it that this one drives most directly; use the parent's `frequency` unless the behaviour needs another. If the product outcome has no metric, don't create any. Say so, and keep them in the block below.
 
-**Step 7. Save two accordion blocks on the solution** with `pa_add_block`, or `pa_update_block` when a block with that label is already there. Keep each under 3000 characters.
-- `Input Metrics`: one line per accepted metric with its name, metric id, definition, direction, slice and story ids. The `user-story-ac-writer` skill reads it to define the analytics events.
-- `Story Map Decisions`: the decisions with their reasons, the open questions with their assumptions, and the left out list. The `user-story-ac-writer` skill reads it instead of asking again.
+**Step 7. Save four accordion blocks on the solution** with `pa_add_block`, or `pa_update_block` when a block with that label is already there. Keep each under 5000 characters.
 
-**Step 8.** Tell the builder: "Saved. Refresh Product Agent to see the map on the solution's Stories tab." If any call failed, say which and what is missing.
+The app finds the last three by their label and shows each as a tab on the solution, so write the labels exactly like this. It counts the `###` headings, so use one for each decision and each question, and nowhere else.
+- `Input Metrics`: one line per accepted metric with its name, metric id, definition, direction, slice and story ids. The `user-story-ac-writer` skill reads it to define the analytics events.
+- `Story Map Decisions`: each decision as `### [the decision]` with its reason below, then `## Left out` with one bullet for each thing and its reason. The `user-story-ac-writer` skill reads it instead of asking again.
+- `Story Map Open Questions`: each question as `### [the question]`, then `**Assumed for now:** ...` and `**If that's wrong:** ...` on lines of their own. The `user-story-ac-writer` skill reads this one too.
+- `First Slice Story`: Slice 1 as a short story, as the builder approved it, with a last line that lists what you made up.
+
+When a solution has an older `Story Map Decisions` block that also holds the open questions, move them to their own block.
+
+**Step 8.** Tell the builder: "Saved. Refresh Product Agent to see the map on the solution's Stories tab, with the Decisions, Open questions and Tell the story tabs next to it." If any call failed, say which and what is missing.
 
 ---
 
@@ -481,7 +488,7 @@ A step without stories and without a `status` doesn't show on the map.
 
 When the builder asks to detail a slice that already exists on the map:
 
-1. Read the solution, its two blocks and that slice's stories. Read the code again; it changed since the map was made.
+1. Read the solution, its story map blocks (Phase 9, Step 7) and that slice's stories. Read the code again; it changed since the map was made.
 2. Ask what the earlier slices taught, if the tree doesn't say. This is worth a question, because it can change the slice.
 3. Run Phase 4 again for the steps in this slice, then write its cards in full.
 4. Check and review as in Phases 7 and 8, for this slice only.

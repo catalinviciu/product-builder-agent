@@ -16,22 +16,22 @@ import { analyticsEmitter } from "@/app/lib/analytics-events";
 import { showToast } from "@/components/ui/toast";
 import {
   deriveIterationRows,
-  filterStoriesForPersona,
   getStoriesAt,
   isInRow,
   isSystemTask,
   iterationKindName,
-  resolvePrimaryPersona,
+  personaForNewStory,
+  personasOfActivity,
   type IterationRow,
 } from "@/app/lib/story-map-utils";
 import {
-  backboneForPersona,
   isActivityOutside,
   isOutsideProduct,
   resolveBackbone,
   storiesOfStep,
 } from "@/app/lib/story-backbone";
 import { PattonMapCard } from "./PattonMapCard";
+import { PersonaLabel } from "./PersonaLabel";
 import { AddStoryCell } from "./AddStoryCell";
 import { ScrollMirror } from "./ScrollMirror";
 import { ActivityEditor, StepEditor, type MoveTargets } from "./StoryMapEditors";
@@ -45,12 +45,10 @@ const STATUS_ICON: Record<StoryStepStatus, LucideIcon> = {
 /** Row shown on a map that has steps but no stories yet, so stories can be added. */
 const FIRST_ROW: IterationRow = { kind: "ws", label: "Walking Skeleton" };
 
-/** Where a move puts an item: the position of the neighbour shown next to it. */
-function moveTargets<T extends { id: string }>(shown: T[], all: T[], id: string): MoveTargets {
-  const at = shown.findIndex((item) => item.id === id);
-  const indexOf = (neighbour: T | undefined) =>
-    neighbour ? all.findIndex((item) => item.id === neighbour.id) : null;
-  return { left: indexOf(shown[at - 1]), right: indexOf(shown[at + 1]) };
+/** Where a move puts an item: the position of its neighbour on that side, if it has one. */
+function moveTargets(items: { id: string }[], id: string): MoveTargets {
+  const at = items.findIndex((item) => item.id === id);
+  return { left: at > 0 ? at - 1 : null, right: at < items.length - 1 ? at + 1 : null };
 }
 
 function HeaderBadge({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
@@ -68,7 +66,6 @@ interface PattonMapProps {
   entityId: string;
   stories: Story[];
   backbone?: StoryMapActivity[];
-  activePersona?: string;
   /** Fills the parent and scrolls both ways inside it, instead of growing with the page. */
   fullScreen?: boolean;
 }
@@ -76,7 +73,7 @@ interface PattonMapProps {
 /** The slice names stay in place while the map scrolls sideways. The surface colors are see-through, so they get a solid layer below. */
 const SLICE_COLUMN_CLASS = "md:sticky md:left-0 md:z-[2] bg-background bg-[image:linear-gradient(var(--tint),var(--tint))]";
 
-export function PattonMap({ entityId, stories, backbone: savedBackbone, activePersona, fullScreen = false }: PattonMapProps) {
+export function PattonMap({ entityId, stories, backbone: savedBackbone, fullScreen = false }: PattonMapProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const openStoryDetail = useAppStore((s) => s.openStoryDetail);
   const openSettingsWithRedirect = useAppStore((s) => s.openSettingsWithRedirect);
@@ -85,6 +82,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
   const productLine = Object.values(productLines).find((pl) => pl.id === currentProductLineId);
   const entityStore = productLine?.entities ?? {};
   const productLineName = productLine?.name ?? "";
+  const fallbackPersona = productLine?.personas?.[0]?.name ?? "Product Builder";
 
   async function handlePlanImplement(row: IterationRow, iterStories: { id: string; title: string }[]) {
     if (!productLine) return;
@@ -107,41 +105,32 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
     showToast({ message: "Prompt copied. Paste it into your coding agent.", tone: "success" });
   }
 
-  const { visibleStories, fullBackbone, backbone, columns } = useMemo(() => {
-    const primary = activePersona ?? resolvePrimaryPersona(stories);
-    const visible = filterStoriesForPersona(stories, primary);
+  const { backbone, columns } = useMemo(() => {
     const full = resolveBackbone({ stories, backbone: savedBackbone });
-    const shown = backboneForPersona(full, stories, visible, primary);
     return {
-      visibleStories: visible,
-      fullBackbone: full,
-      backbone: shown,
-      columns: shown.flatMap((a) => a.steps.map((step) => ({ step, activity: a.name, task: step.name }))),
+      backbone: full,
+      columns: full.flatMap((a) => {
+        // One persona is named above the activity. With more, each story and step names its own.
+        const namesPersonas = personasOfActivity(a, stories).length > 1;
+        return a.steps.map((step) => ({ step, activity: a.name, task: step.name, namesPersonas }));
+      }),
     };
-  }, [stories, savedBackbone, activePersona]);
+  }, [stories, savedBackbone]);
 
   useEffect(() => {
     analyticsEmitter.emit("story_map_rendered", {
       solution_id: entityId,
-      story_count: visibleStories.length,
+      story_count: stories.length,
       activity_count: backbone.length,
     });
-    // Fire once per entity change — visibleStories/backbone derived from stories.
+    // Fire once per entity change — stories/backbone derived from stories.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entityId]);
 
-  if (columns.length === 0) {
-    return (
-      <div className="rounded-xl border border-border-subtle bg-surface-1 px-6 py-10 text-center text-sm text-muted-foreground">
-        No stories for the active persona.
-      </div>
-    );
-  }
-
   const lastColumn = columns[columns.length - 1];
-  const activityNames = fullBackbone.map((a) => a.name);
+  const activityNames = backbone.map((a) => a.name);
 
-  const storyRows = deriveIterationRows(visibleStories);
+  const storyRows = deriveIterationRows(stories);
   const visibleIterationRows = storyRows.length > 0 ? storyRows : [FIRST_ROW];
   const lastIterRow = visibleIterationRows[visibleIterationRows.length - 1];
 
@@ -174,23 +163,28 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
             aria-hidden
           />
           {backbone.map((activity, i) => {
-            const full = fullBackbone.find((a) => a.id === activity.id) ?? activity;
-            const outside = isActivityOutside(full, stories);
+            const outside = isActivityOutside(activity, stories);
+            const personas = personasOfActivity(activity, stories);
             return (
               <div
                 key={activity.id}
                 className="bg-surface-2 border-b border-border-default pl-3.5 pr-1.5 py-1.5 flex flex-col"
                 style={{ gridColumn: `span ${activity.steps.length}` }}
               >
+                {personas.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {personas.map((name) => <PersonaLabel key={name} name={name} />)}
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <span className="bg-surface-3 text-[10px] font-mono px-1.5 py-px rounded text-muted-foreground">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <ActivityEditor
                     solutionId={entityId}
-                    activity={full}
+                    activity={activity}
                     outside={outside}
-                    moveTargets={moveTargets(backbone, fullBackbone, activity.id)}
+                    moveTargets={moveTargets(backbone, activity.id)}
                     trigger={
                       <button
                         type="button"
@@ -206,7 +200,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                     solutionId={entityId}
                     activityNames={activityNames}
                     activityName={activity.name}
-                    persona={activePersona}
+                    persona={personas.length === 1 ? personas[0] : undefined}
                     trigger={
                       <button
                         type="button"
@@ -230,7 +224,6 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
               solutionId={entityId}
               activityNames={activityNames}
               activityName={null}
-              persona={activePersona}
               trigger={
                 <button
                   type="button"
@@ -258,13 +251,10 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                 activityName={activity.name}
                 activityNames={activityNames}
                 stories={stories}
-                isSystem={isSystemTask(visibleStories, { activity: activity.name, task: step.name })}
+                isSystem={isSystemTask(stories, { activity: activity.name, task: step.name })}
+                namesPersona={personasOfActivity(activity, stories).length > 1}
                 pointer={buildStepAnchor(entityStore, productLineName, entityId, step.id, step.name)}
-                moveTargets={moveTargets(
-                  activity.steps,
-                  fullBackbone.find((a) => a.id === activity.id)?.steps ?? activity.steps,
-                  step.id,
-                )}
+                moveTargets={moveTargets(activity.steps, step.id)}
               />
             )),
           )}
@@ -274,8 +264,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
           {visibleIterationRows.map((iter) => {
             const rowKey = `${iter.kind}-${iter.label}`;
             const isLastRow = iter.kind === lastIterRow.kind && iter.label === lastIterRow.label;
-            const iterStoriesFull = visibleStories
-              .filter((s) => isInRow(s, iter));
+            const iterStoriesFull = stories.filter((s) => isInRow(s, iter));
             const unfinished = iterStoriesFull.filter((s) => !s.done);
             const doneCount = iterStoriesFull.length - unfinished.length;
             const kindName = iterationKindName(iter);
@@ -306,10 +295,10 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                   )}
                 </div>
                 {columns.map((column) => {
-                  const cellStories = getStoriesAt(visibleStories, column, iter);
+                  const cellStories = getStoriesAt(stories, column, iter);
                   const isLastCol = column === lastColumn;
-                  const cellTaskType = isSystemTask(visibleStories, column) ? "system" : "user";
-                  const cellPersona = activePersona ?? "Product Builder";
+                  const cellTaskType = isSystemTask(stories, column) ? "system" : "user";
+                  const cellPersona = personaForNewStory(backbone, stories, column) ?? fallbackPersona;
                   if (cellStories.length > 0) {
                     return (
                       <div
@@ -324,6 +313,7 @@ export function PattonMap({ entityId, stories, backbone: savedBackbone, activePe
                           <PattonMapCard
                             key={story.id}
                             story={story}
+                            namesPersona={column.namesPersonas}
                             onClick={() => openStoryDetail(entityId, story.id)}
                           />
                         ))}
@@ -381,11 +371,13 @@ interface StepHeaderProps {
   activityNames: string[];
   stories: Story[];
   isSystem: boolean;
+  /** Shows who does a step without stories. Its stories say it themselves. */
+  namesPersona: boolean;
   pointer: string;
   moveTargets: MoveTargets;
 }
 
-function StepHeader({ entityId, step, activityName, activityNames, stories, isSystem, pointer, moveTargets }: StepHeaderProps) {
+function StepHeader({ entityId, step, activityName, activityNames, stories, isSystem, namesPersona, pointer, moveTargets }: StepHeaderProps) {
   const storyCount = storiesOfStep(stories, activityName, step.name).length;
   // Stories say what will be built, so a step only shows its status without them.
   const status = storyCount === 0 ? step.status : undefined;
@@ -404,6 +396,7 @@ function StepHeader({ entityId, step, activityName, activityNames, stories, isSy
           {isSystem && <HeaderBadge icon={Server} label="SYS" />}
           {status && <HeaderBadge icon={STATUS_ICON[status]} label={STORY_STEP_STATUS_META[status].short} />}
           <span className="text-[12px] font-medium text-muted-foreground">{step.name}</span>
+          {namesPersona && storyCount === 0 && step.persona && <PersonaLabel name={step.persona} />}
           {isOutsideProduct(status) && step.description && (
             <span className="text-[11px] leading-snug text-muted-foreground">{step.description}</span>
           )}

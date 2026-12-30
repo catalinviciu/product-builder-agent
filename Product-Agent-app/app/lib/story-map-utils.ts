@@ -1,5 +1,5 @@
-import type { Entity, ProductLine, Story, StoryIterationKind, StoryMapActivity } from "@/app/lib/schemas";
-import { resolveBackbone } from "@/app/lib/story-backbone";
+import type { Entity, ProductLine, Story, StoryIterationKind, StoryMapActivity, StoryMapStep } from "@/app/lib/schemas";
+import { resolveBackbone, storiesOfStep } from "@/app/lib/story-backbone";
 
 export const SYSTEM_PERSONA = "System";
 
@@ -55,27 +55,6 @@ export function iterationKindName({ kind, label }: IterationRow): string | null 
   return label.trim().toLowerCase() === name.toLowerCase() ? null : name;
 }
 
-/** Returns the first persona name that is non-empty and not "System". */
-export function resolvePrimaryPersona(stories: Story[]): string | null {
-  for (const s of stories) {
-    if (s.persona && s.persona !== SYSTEM_PERSONA) {
-      return s.persona;
-    }
-  }
-  return null;
-}
-
-/**
- * Keeps stories whose persona is "System" OR matches the primary persona.
- * If primary is null, returns all stories unchanged (graceful fallback).
- */
-export function filterStoriesForPersona(stories: Story[], primary: string | null): Story[] {
-  if (primary === null) return stories;
-  return stories.filter(
-    (s) => s.persona === SYSTEM_PERSONA || s.persona === primary
-  );
-}
-
 /**
  * Returns all stories matching the given column and iteration row, in their array order.
  * When more than one is present, the renderer stacks them vertically in the same cell.
@@ -95,9 +74,6 @@ export function getStoriesAt(
  *   iteration rows top-to-bottom (WS → ENH → GA),
  *   then columns left-to-right within each row,
  *   then stories in cell-array order within each cell.
- *
- * Callers must scope `stories` to the active persona before passing in
- * (same shape as how PattonMap.tsx builds `visibleStories`).
  */
 export function orderStoriesForTraversal(
   stories: Story[],
@@ -114,21 +90,16 @@ export function orderStoriesForTraversal(
   return result;
 }
 
-/** The stories before and after this one, in the order of the map it is on: its own persona's. */
+/** The stories before and after this one, in the order of the map. */
 export function storyNeighbours(
   solution: Pick<Entity, "stories" | "backbone">,
   storyId: string | null,
 ): { prev: Story | null; next: Story | null } {
   const stories = solution.stories ?? [];
-  const persona = stories.find((s) => s.id === storyId)?.persona;
-  const visible = filterStoriesForPersona(
-    stories,
-    persona && persona !== SYSTEM_PERSONA ? persona : resolvePrimaryPersona(stories),
-  );
   const columns = resolveBackbone(solution).flatMap((a) =>
     a.steps.map((step) => ({ activity: a.name, task: step.name })),
   );
-  const ordered = orderStoriesForTraversal(visible, columns);
+  const ordered = orderStoriesForTraversal(stories, columns);
   const idx = ordered.findIndex((s) => s.id === storyId);
   return { prev: ordered[idx - 1] ?? null, next: idx < 0 ? null : ordered[idx + 1] ?? null };
 }
@@ -164,30 +135,21 @@ export function isSystemTask(stories: Story[], column: MapColumn): boolean {
 }
 
 /**
- * Returns ordered list of personas whose map has something on it, excluding SYSTEM_PERSONA:
- * those with stories first, then those that only have steps without stories (count 0).
- * Count = number of stories whose persona field exactly equals the persona name.
- * System stories that render inside a persona's backbone are NOT counted here to avoid double-counting.
- * Order is first-seen.
+ * Who does an activity: the personas of its stories and of its steps without stories, in map order.
+ * Work the system does has no persona to show.
  */
-export function listMapPersonas(
-  stories: Story[],
-  backbone: StoryMapActivity[] = [],
-): { name: string; count: number }[] {
-  const order: string[] = [];
-  const counts = new Map<string, number>();
-  for (const s of stories) {
-    if (!s.persona || s.persona === SYSTEM_PERSONA) continue;
-    if (!counts.has(s.persona)) {
-      order.push(s.persona);
-      counts.set(s.persona, 0);
-    }
-    counts.set(s.persona, counts.get(s.persona)! + 1);
-  }
-  for (const step of backbone.flatMap((a) => a.steps)) {
-    if (!step.status || !step.persona || counts.has(step.persona)) continue;
-    order.push(step.persona);
-    counts.set(step.persona, 0);
-  }
-  return order.map((name) => ({ name, count: counts.get(name)! }));
+export function personasOfActivity(activity: StoryMapActivity, stories: Story[]): string[] {
+  const names = activity.steps.flatMap((step) => {
+    const own = storiesOfStep(stories, activity.name, step.name);
+    return own.length > 0 ? own.map((s) => s.persona) : [step.persona];
+  });
+  return [...new Set(names)].filter((name): name is string => !!name && name !== SYSTEM_PERSONA);
+}
+
+/** The persona for a story added by hand: the one of the closest stories, in its step, then its activity, then the map. */
+export function personaForNewStory(backbone: StoryMapActivity[], stories: Story[], column: MapColumn): string | undefined {
+  const activity = backbone.find((a) => a.name === column.activity);
+  const step = activity?.steps.find((s) => s.name === column.task);
+  const from = (steps: StoryMapStep[]) => (activity ? personasOfActivity({ ...activity, steps }, stories)[0] : undefined);
+  return (step && from([step])) ?? from(activity?.steps ?? []) ?? backbone.flatMap((a) => personasOfActivity(a, stories))[0];
 }

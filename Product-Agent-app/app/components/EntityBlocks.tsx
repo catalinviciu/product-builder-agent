@@ -6,6 +6,7 @@ import { Pencil, Trash2, Plus, X, Check, Copy, Quote } from "lucide-react";
 import { cn, buildBlockAnchor, getSectionPreview } from "@/app/lib/utils";
 import type { Entity, Block, AccordionBlock, PillsBlock, QuoteBlock } from "@/app/lib/schemas";
 import { starterHint } from "@/app/lib/schemas";
+import { sectionTabOf } from "@/app/lib/solution-tabs";
 import { useKeepDraft } from "@/app/lib/hooks/useKeepDraft";
 import { useAppStore } from "@/app/lib/store";
 import { useProductLine } from "@/app/lib/hooks/useProductLine";
@@ -328,7 +329,8 @@ export function BlockList({ entity }: { entity: Entity }) {
           maxLength={3000}
         />
       </div>
-      {entity.blocks.map((block) => (
+      {/* Some sections of a solution have a tab of their own */}
+      {entity.blocks.filter((block) => !sectionTabOf(entity, block)).map((block) => (
         <BlockRenderer
           key={block.id}
           block={block}

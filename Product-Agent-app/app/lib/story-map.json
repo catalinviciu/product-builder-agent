@@ -1024,7 +1024,7 @@
           ]
         },
         {
-          "title": "Read the Patton story map for the active persona",
+          "title": "Read the story map",
           "stories": [
             {
               "action": "View activities, tasks, and iteration rows (one Walking Skeleton row, one or more Enhancement rows, one GA row — each with the team's chosen label) as a Patton-style grid with story cards at each task × iteration intersection",
@@ -1035,11 +1035,12 @@
               ]
             },
             {
-              "action": "Switch between persona-specific backbones via the persona strip when a solution covers multiple personas",
+              "action": "See everyone's journey on one map, with who does it named above each activity, and on each story when more than one persona does the activity",
               "components": [
-                "StoriesTab",
-                "PersonaStrip",
-                "listPersonasWithStories"
+                "PattonMap",
+                "PattonMapCard",
+                "PersonaLabel",
+                "personasOfActivity"
               ]
             },
             {
@@ -1061,6 +1062,14 @@
                 "StoriesTab",
                 "StoryMapToolbar",
                 "PattonMap"
+              ]
+            },
+            {
+              "action": "Read and edit the story map's decisions, its open questions and the first slice told as a story, each on a tab of the solution that shows only when it has content",
+              "components": [
+                "EntityView",
+                "SectionTabContent",
+                "sectionTabOf"
               ]
             }
           ]
