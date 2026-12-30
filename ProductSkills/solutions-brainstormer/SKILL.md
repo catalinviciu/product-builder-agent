@@ -1,7 +1,7 @@
 ---
 name: solutions-brainstormer
 description: Reads a parent opportunity from Product Agent via MCP, asks once for the builder's own ideas and any other codebases, then works alone. Reads shipped and dropped solutions and the code to map how the product works today, researches the problem space, and adds up to 5 independent solution approaches, not only software. Presents everything for one review with the decisions and assumptions it made, then writes the chosen solutions as correctly-structured entities into the discovery tree.
-version: 4.0
+version: 4.1
 ---
 
 > **Load the `writing` skill before drafting any prose.** Read `ProductSkills/writing/SKILL.md`
@@ -66,6 +66,7 @@ interface AccordionBlock {
 Custom blocks are allowed when needed:
 - `Research Source` - what inspired the idea
 - `Decisions and Assumptions` - what you decided or assumed that this solution depends on
+- `How Users Find and Start Using It` - only on solutions the builder accepted, written in Phase 6
 
 ---
 
@@ -89,7 +90,7 @@ Custom blocks are allowed when needed:
 | 3. Research | Search the web | No |
 | 4. Solutions | Write up the builder's ideas, add up to 5 more, check the result | No |
 | 5. Review | Present solutions, decisions and assumptions | Yes, once |
-| 6. Save | Write the chosen solutions to the tree | No |
+| 6. Save | Add how users will find and start using the chosen solutions, then write them to the tree | No |
 
 ## How to decide without asking
 
@@ -347,7 +348,21 @@ Is any decision or assumption wrong?
 
 **Trigger:** The builder says which solutions to write.
 
-Do this for each approved solution, with the requested changes applied. If it is already in the tree, skip Step 1 and save only what you added: `pa_update_block` for a block that exists, `pa_add_block` for a missing one, `pa_update_entity` for the description. Don't change its status.
+## Add how users will find and start using it
+
+Do this only for the solutions the builder accepted, never during the brainstorm. For each one, write a short block, `How Users Find and Start Using It`, with three lines:
+
+- **Find it:** where the persona is in today's journey when they first come across it, and what tells them it's there.
+- **Try it:** why they'd try it at that moment, and what they have to do or set up first.
+- **Get value:** the first thing they get from it, and what would make them come back.
+
+If the solution isn't software, say who introduces it to the team and when it becomes part of their routine.
+
+Take the answers from today's journey, the code and the opportunity. Don't ask the builder. Mark each guess as "Assumption". Don't add metrics or a budget: metrics live on the product outcome.
+
+## Write to the tree
+
+Do this for each accepted solution, with the requested changes applied. If it is already in the tree, skip Step 1 and save only what you added: `pa_update_block` for a block that exists, `pa_add_block` for a missing one, `pa_update_entity` for the description. Don't change its status.
 
 **Step 1.** Call `pa_create_entity`:
 - `productLineId`: from Phase 1
@@ -364,13 +379,16 @@ Save the returned `id`.
 1. `{ type: "accordion", label: "Why It Works", content: "..." }`
 2. `{ type: "accordion", label: "Trade-offs", content: "..." }`
 3. `{ type: "accordion", label: "High-Level User Journey", content: "..." }`
-4. `{ type: "accordion", label: "Decisions and Assumptions", content: "..." }`, only when the solution has any
-5. `{ type: "accordion", label: "Research Source", content: "..." }`, only when there is one
+4. `{ type: "accordion", label: "How Users Find and Start Using It", content: "..." }`
+5. `{ type: "accordion", label: "Decisions and Assumptions", content: "..." }`, only when the solution has any
+6. `{ type: "accordion", label: "Research Source", content: "..." }`, only when there is one
 
 Do not create `assumption` entities. The `assumption-tester` skill does that, and it reads these blocks.
 
 **Step 3.** Confirm to the builder:
 > "Written [N] solutions under the opportunity. The app will refresh automatically within a few seconds."
+
+Then show the three lines on how users will find and start using each solution, so the builder can correct them. Save a correction with `pa_update_block`.
 
 If any call failed, say which one and what is missing.
 
