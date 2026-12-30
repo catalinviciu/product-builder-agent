@@ -419,7 +419,7 @@ Only after the builder says yes. Write through MCP tools, never to a file.
   activity: string;                        // Activity from the backbone
   task: string;                            // the step this story belongs to, exactly as in the backbone
   iteration: { kind: "ws" | "enh" | "ga"; label: string };
-  // See "Mapping slices to the iteration field" below.
+  // See "iteration" below.
   narrative?: { role: string; action: string; benefit: string };  // parsed from "As a / I / so that"
   context?: string;                        // Context section content (markdown)
   outOfScope?: string[];                   // Out of Scope bullets (one string per bullet)
