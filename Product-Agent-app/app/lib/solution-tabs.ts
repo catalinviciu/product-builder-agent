@@ -9,7 +9,7 @@ import { starterHint, type AccordionBlock, type Block, type Entity } from "./sch
 export const SECTION_TABS = [
   { key: "decisions", label: "Decisions", section: "Story Map Decisions" },
   { key: "questions", label: "Open questions", section: "Story Map Open Questions" },
-  { key: "first-slice", label: "First slice", section: "First Slice Story" },
+  { key: "first-slice", label: "Tell the story", section: "First Slice Story" },
 ] as const;
 
 export type SectionTab = (typeof SECTION_TABS)[number]["key"];

@@ -480,7 +480,7 @@ The app finds the last three by their label and shows each as a tab on the solut
 
 When a solution has an older `Story Map Decisions` block that also holds the open questions, move them to their own block.
 
-**Step 8.** Tell the builder: "Saved. Refresh Product Agent to see the map on the solution's Stories tab, with the decisions, open questions and first slice on tabs next to it." If any call failed, say which and what is missing.
+**Step 8.** Tell the builder: "Saved. Refresh Product Agent to see the map on the solution's Stories tab, with the Decisions, Open questions and Tell the story tabs next to it." If any call failed, say which and what is missing.
 
 ---
 
