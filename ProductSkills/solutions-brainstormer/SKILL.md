@@ -99,7 +99,7 @@ When something is unknown or ambiguous, look for the answer yourself with the to
 2. The code, for anything about what exists today.
 3. The opportunity: description, blocks, evidence and persona.
 4. The product outcome and the business outcome above it.
-5. Shipped and dropped solutions nearby, for how the product handles the same thing and what was tried before.
+5. Shipped and dropped solutions in the product line, for how the product handles the same thing and what was tried before.
 6. Web research, for what others do and what is technically possible.
 
 If the code and the tree disagree, the code is right about what exists today and the tree is right about what is wanted.
@@ -127,7 +127,7 @@ Keep the log from Phase 2 onward. **Never present a guess as a fact.**
    - `descendants` are the solutions it already has. Note each one's title, description, status and blocks.
    - `productLine` holds the personas, and the `id` you need for writing.
 2. `pa_get_metric(productLineId, metricId)`, with the `metricId` of the product outcome: the metric, its values and its target. This is what the solutions have to move. If the outcome has no metric, work from its description and log that.
-3. `pa_get_outline({ entityId: productOutcomeId })`: every opportunity below the same product outcome, with its solutions at every status.
+3. `pa_get_outline({ productLineId })`: the whole product line, with every solution at every status. Don't limit it to this product outcome. The same screens and ideas often sit under other outcomes.
 4. `pa_get_product_line(productLineId)`: `settings.codebasePath`. `pa_get_context` does not return settings. If a path is set, check that you can open the folder.
 
 ## Step 2: Send one message
@@ -166,18 +166,18 @@ Rules:
 
 Solutions start from the product that exists. Finish this phase before you think of any.
 
-## Step 1: Read what already shipped nearby
+## Step 1: Read what already shipped
 
 Shipped solutions carry story maps that show how the product works today.
 
-- Take the solutions with status `done` under this opportunity and under the other opportunities below the same product outcome.
-- Open the ones that touch the same screen, data, persona or moment. Read each one's map with `pa_get_story_map`. If it has no map, read its High-Level User Journey with `pa_get_entity`. Skip the rest, and log which ones you used.
+- Take the solutions with status `done` in the whole product line, under every outcome.
+- Judge from their titles, and open only the ones that touch the same screen, data, persona or moment. Read each one's map with `pa_get_story_map`. If it has no map, read its High-Level User Journey with `pa_get_entity`. Skip the rest, and log which ones you used.
 - When a story matters to this opportunity, read it in full with `pa_get_story`.
 - They tell you where to look, not what is true. A shipped feature may have changed since, so confirm it in the code.
 
 ## Step 2: Learn from what was dropped
 
-Look at the solutions with status `dropped` under this opportunity, and the ones under the other opportunities that touch the same screen, data, persona or moment. Open them with `pa_get_entity`.
+Look at the solutions with status `dropped` in the whole product line: all of them under this opportunity, and elsewhere the ones that touch the same screen, data, persona or moment. Open them with `pa_get_entity`.
 
 1. **Find why it was dropped.** Use the reason if the tree gives one. If not, work it out from its trade-offs, its assumptions and tests, and the solution that was built instead. A reason you worked out is an assumption, so log it.
 2. **Check whether the reason still holds today,** against the code, the outcome and the research.
@@ -239,7 +239,7 @@ Write up each idea in the same format as your own, and mark it as the builder's.
 
 **When the builder says a solution already in the tree is their idea,** use that one. Keep what it says, fill in only what is missing or still placeholder text, and show what you added. Don't create a second solution for it.
 
-If a new idea matches a solution already in the tree, say so and show its status, plus why it was dropped if the tree says. The builder decides whether to keep it.
+If a new idea matches a solution already in the tree, under any outcome, say so and show where it sits and its status, plus why it was dropped if the tree says. The builder decides whether to keep it.
 
 If several of the builder's ideas are versions of one approach, write them up as one solution and name the versions in it.
 
@@ -260,7 +260,7 @@ They must be **independent approaches**: different ways to remove the pain. A si
 3. Put candidates with the same mechanism in one group. Keep the strongest from each group and drop the rest.
 4. Choose up to 5, each from a different group.
 
-**Test every pair,** including against the builder's ideas and every solution already in the tree. They are the same approach if any answer is yes:
+**Test every pair,** including against the builder's ideas and the solutions already in the product line. They are the same approach if any answer is yes:
 
 - Could one be a first version of the other, or a later one?
 - Would the builder describe both with the same sentence about how the pain goes away?
