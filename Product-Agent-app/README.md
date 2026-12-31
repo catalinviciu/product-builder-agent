@@ -192,7 +192,7 @@ The `ProductSkills/` folder contains AI agent skills — behavioral instructions
 
 | Skill | What it does |
 |-------|-------------|
-| **new-product-line-setup** | Defines a product line, new or existing: the user's goal and job, the business outcome and product outcome that matter now, how people do it today, first opportunities and input metrics. Goes one level at a time, explains each, and tells you why when something looks off |
+| **new-product-line-setup** | Defines a product line, new or existing: the user's goal and job, the business outcome and product outcome that matter now, how people do it today, first opportunities and input metrics. Checks what's already in the tree first, then goes one level at a time, explains each, and tells you why when something looks off |
 | **opportunity-writer** | Writes structured opportunities from unstructured input, keeping content strictly in problem space |
 | **solutions-brainstormer** | Asks for your ideas, maps how the product works today from your code and past solutions, researches the problem, and adds up to 5 independent approaches. Asks once at the start and once at the end |
 | **assumption-tester** | Surfaces critical assumptions behind solutions and designs lightweight validation tests |

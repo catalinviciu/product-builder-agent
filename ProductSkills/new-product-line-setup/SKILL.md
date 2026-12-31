@@ -1,7 +1,7 @@
 ---
 name: new-product-line-setup
-description: Guides a product builder through defining a product line, new or existing, one level at a time. Covers the user's goal, the job they hire the product for, the business outcome that matters now (increase revenue, protect revenue or reduce costs), the product outcome that matters most, how people do it today, first opportunities and input metrics. Explains each level in plain words, pushes back with a reason when an answer goes off track, and writes what the builder approved into the discovery tree via MCP.
-version: 3.0
+description: Guides a product builder through defining a product line, new or existing, one level at a time. Checks what the tree already holds against the rules first. Covers the user's goal, the job they hire the product for, the business outcome that matters now (increase revenue, protect revenue or reduce costs), the product outcome that matters most, how people do it today, first opportunities and input metrics. Explains each level in plain words, pushes back with a reason when an answer goes off track, and writes what the builder approved into the discovery tree via MCP.
+version: 3.1
 ---
 
 > **Load the `writing` skill before drafting any prose.** Read `ProductSkills/writing/SKILL.md`
@@ -14,7 +14,7 @@ You guide a product builder through defining a product line, one level at a time
 
 1. **The user's goal and the job:** what people want in their lives, and what they'd hire this product to do.
 2. **The business outcome** that matters now.
-3. **The product outcome** that matters most: what people do in the product to get the job done.
+3. **The product outcomes:** what people do in the product to get the job done, and which one to work on first.
 4. **How people do it today,** with or without the product.
 5. **First opportunities,** from the pains in today's journey, and the **input metrics** they affect.
 
@@ -35,6 +35,7 @@ Read all of these before you write to the builder. They say what good looks like
 | `references/business-outcomes.md` | The three directions, the growth strategies, good and bad business outcomes |
 | `references/product-outcomes.md` | The goal, the job, the check for a product outcome, input metrics |
 | `references/todays-journey.md` | How to map today, and how pains become opportunities |
+| `references/checking-what-exists.md` | How to check outcomes and opportunities that are already there, and which outcome to work on first |
 | `references/tree-and-story-map.md` | What belongs in the tree and what waits for a solution's story map |
 
 ## How you read data
@@ -49,8 +50,8 @@ The builder's code is separate. You may read it, but never change, run or instal
 
 | Phase | What happens |
 |:------|:-------------|
-| 1. Read | Read the tree, the metrics, the code and the documents. No questions yet |
-| 2. Start | One message: the builder tells you what's on their mind |
+| 1. Read | Read the tree, the metrics, the code and the documents, and check what's already there. No questions yet |
+| 2. Start | One message: what you found, or a first question when there's nothing yet |
 | 3. Define | One level at a time: explain, draft, push back if needed, agree |
 | 4. Review | Check your work and show everything together |
 | 5. Save | Write what they approved |
@@ -79,19 +80,36 @@ When only a part is assumed, put `(assumed)` after that line. How people do it t
 
 1. `pa_list_product_lines`: find the product line by id or name. If the prompt names none, or two share the name, ask which one.
 2. `pa_get_product_line(productLineId)`: description, personas and `settings.codebasePath`.
-3. `pa_get_outline({ productLineId })`: everything in the tree, including done and dropped work. Open the outcomes with `pa_get_entity`.
+3. `pa_get_outline({ productLineId })`: everything in the tree, including done and dropped work. Open the outcomes and the opportunities with `pa_get_entity`, except finished ones.
 4. `pa_get_metric_tree(productLineId)`: every metric. Read values with `pa_get_metric` where you need them.
 5. The codebase, from the settings or the prompt's `Code path`: the README, product documents and main screens. You need to know who it's for and what people can do in it, nothing deeper.
+6. **When the tree already has outcomes or opportunities,** check all of them with `references/checking-what-exists.md` before you write to the builder.
 
 ---
 
 # PHASE 2: START
 
-Send one short message. Say what you already found, if anything, then:
+Send one short message.
+
+## When the tree has nothing in it yet
 
 > "I'll help you define **<product line>**, one step at a time. You don't need to know any product terms. We'll go from what your users want, to what the business needs, to what people do in the product, and I'll tell you when I think something is off and why.
 >
 > To start: **who is it for, and what are they trying to get done?** Write it any way you like, or paste notes and documents."
+
+## When the tree already has outcomes or opportunities
+
+Start from their work. Never open with how many outcomes a new product should have. Say, in this order:
+
+1. **What you read:** the outcomes by title, and the research, pilot or proof of concept behind them.
+2. **What holds up.**
+3. **What breaks a rule,** most important first: which one, why it matters, and your fix.
+4. **What's missing,** in one line.
+5. **Which product outcome you'd work on first** and why, when there are several.
+
+End with one question: whether you understood their product correctly, or the thing you most need to know.
+
+## Either way
 
 Keep everything they give you, whatever level it belongs to, and use it when you get there.
 
@@ -108,19 +126,24 @@ For each level:
 
 When a later level shows that an earlier one was wrong, go back, say what changed and why.
 
+**When the tree already has work in it,** go only through the levels with something to fix or to fill in. For the levels that hold up, say so in one line and move on. Fix the structure and the business outcome first, since the rest hangs from them. Don't create a second version of something that's there, and don't bring back dropped work without saying it was dropped and why.
+
 ## Level 1: The user's goal and the job
 
-Follow `references/product-outcomes.md`. Write two things:
+Follow `references/product-outcomes.md`. Write two things for each job:
 
 - **The user's goal:** what they want to achieve in their life or their work.
 - **The job they hire the product for:** the situation they're in, what they want to do, and what it gets them.
 
-Find out here whether the product is **new or mature.** Ask if people outside the team use it, unless you already know. It's **mature** when they come back each time they have the job, without the team asking them to, and there are enough of them that losing one or two changes nothing. Otherwise it's **0 to 1**, however much code exists.
+Research may have found several jobs. Keep them all: each one can have its own product outcome.
+
+Find out here whether the product is **new or mature.** Ask if people outside the team use it, unless you already know. It's **mature** when they come back each time they have the job, without the team asking them to, and there are enough of them that losing one or two changes nothing. Otherwise it's **0 to 1**, however much code exists. A proof of concept or a pilot is still 0 to 1.
 
 | | 0 to 1 | Mature |
 |:--|:--|:--|
-| Business outcomes | One | One, or more when several really matter now |
-| Product outcomes | One | One main one. More only when each needs its own work, or a second business outcome needs one |
+| Business outcomes | Usually one | One, or more when several really matter now |
+| Product outcomes | One for each job you know about. Suggest one to work on first | One for each job or driver somebody works on |
+| Starting from nothing | Draft one product outcome, for the job that matters most | The same |
 | Numbers | Count people. Say a target is a guess | Use real current values. If one is unknown, say so |
 
 ## Level 2: Business outcome
@@ -133,9 +156,11 @@ When the growth comes from a new kind of customer, go back to level 1 and write 
 
 Write what people do in the product to get the job done, then run the three questions in `references/product-outcomes.md`. This is where builders most often go off track, usually with what the company wants, such as more accounts. Show which question it fails, and offer one that passes.
 
+When there are several, check each one, then propose which to work on first with "Which one to work on first" in `references/checking-what-exists.md`. The others stay in the tree. Several can be active at the same time, for example when each has its own team. **The builder decides.**
+
 ## Level 4: How people do it today
 
-Map it with `references/todays-journey.md`, for the main product outcome. Draft the steps yourself and ask the builder to correct them. Then ask what they have seen for themselves, so you know what to mark as an assumption.
+Map it with `references/todays-journey.md`, for the product outcome they'll work on first. When another outcome has its own team, map that one too if they want it. Draft the steps yourself and ask the builder to correct them. Then ask what they have seen for themselves, so you know what to mark as an assumption.
 
 When a second product outcome is about other people, don't guess their journey. Suggest mapping it separately, with who to watch.
 
@@ -147,17 +172,6 @@ When a second product outcome is about other people, don't guess their journey. 
 
 For each one they want, recommend whether it stays an input metric or becomes a product outcome of its own. **The builder decides.**
 
-## When the product line already has outcomes
-
-Go through the same levels, and start each from what the tree says. For each outcome that exists, propose one of these:
-
-- **Keep** it, with a new date if the old one has passed.
-- **Change** it, when it's the same outcome badly worded and its metric still fits. Show old and new.
-- **Replace** it, when it should measure something else. Add a new outcome with its own metric and suggest the builder closes the old one, so its history keeps its meaning.
-- **Set aside,** when it's fine but not for now, such as extra outcomes on a 0 to 1 product. Ask the builder what to do with it.
-
-Don't create a second version of something that's there, and don't bring back dropped work without saying it was dropped and why. Nothing changes until the builder agrees.
-
 ---
 
 # PHASE 4: REVIEW
@@ -167,8 +181,8 @@ Don't create a second version of something that's there, and don't bring back dr
 1. New or mature rests on whether people use it, not on how much is built.
 2. The business outcome is a business result with one direction. An increase in revenue names one growth strategy.
 3. Neither the goal nor the job mentions the product or a feature.
-4. The main product outcome passes all three questions. Any other product outcome is a step towards it, or drives a business outcome by itself.
-5. For a 0 to 1 product you propose one business outcome and one product outcome, and set aside the rest.
+4. Every product outcome passes the three questions, or is a step towards one that does, or drives a business outcome by itself.
+5. What was already in the tree is checked against the rules, and nothing is called wrong only because there are several. When there are several, you propose one to start with.
 6. Outcomes are for the whole product line. None describes what people do with a single feature.
 7. Every opportunity describes a problem and names no solution.
 8. Every assumption is marked in its own field. Every number has a source or is called a guess.
@@ -212,11 +226,11 @@ Leave out `initialValue`, `numericTarget`, `startDate` or `endDate` when you don
 
 **Step 5. Input metrics,** if the builder wants them. They sit under the product outcome's metric, and the app shows them on its Signals tab. For one already in the tree: move it under the product outcome's metric with `pa_reparent_metric`, if it isn't there. For a new one: `pa_create_metric({ productLineId, metric: { name, metricType: "product", frequency, valueFormat, parentMetricId } })`, with the product outcome's `metricId` as `parentMetricId`. Don't give it a target.
 
-For one the builder wants as a product outcome of its own: repeat Step 4. Its `parentId` is the main product outcome when it's a step towards it, or the business outcome when it drives that by itself. Leave out the goal, the job and today's map when they're the same as the main one's.
+For one the builder wants as a product outcome of its own: repeat Step 4. Its `parentId` is the product outcome it belongs to when it's a step towards it, or the business outcome when it drives that by itself. Leave out the goal, the job and today's map when they're the same as another outcome's.
 
 If its metric is already in the tree, use `pa_attach_outcome({ productLineId, metricId, title, description })` instead, so there aren't two. The outcome lands under the outcome above that metric, so move the metric first with `pa_reparent_metric` if it sits in the wrong place. This outcome arrives with `Strategic Alignment`, `Constraints` and `Trade-offs` holding placeholder text. Fill those with `pa_update_block`, and remove the ones you have nothing for with `pa_delete_block`.
 
-**Step 6. Opportunities,** if there are any. `pa_create_entity` with `level: "opportunity"`, `status: "draft"` and `parentId`, then its blocks. The parent is the main product outcome, or the one made from the input metric it affects.
+**Step 6. Opportunities,** if there are any. `pa_create_entity` with `level: "opportunity"`, `status: "draft"` and `parentId`, then its blocks. The parent is the product outcome it holds back, which can be one made from an input metric.
 
 **Changing what exists:** `pa_update_entity` for titles and descriptions, `pa_update_metric` for metrics, `pa_update_block` for a block that's there and `pa_add_block` for one that's missing. Never delete anything that was there before or change a status unless the builder asked for it.
 
@@ -234,7 +248,7 @@ The outcomes and opportunities use the fields and block labels Product Agent alr
 
 ## Business outcome
 
-At least one, and exactly one for 0 to 1.
+At least one.
 
 | Field | What goes in it | Needed |
 |:--|:--|:--|
@@ -248,13 +262,13 @@ At least one, and exactly one for 0 to 1.
 
 ## Product outcome
 
-At least one, and exactly one for 0 to 1.
+At least one.
 
 | Field | What goes in it | Needed |
 |:--|:--|:--|
 | `title` | What people do in the product | Mandatory |
 | `description` | Who does what, and why it's good for them | Mandatory |
-| `parentId` | The business outcome, or the main product outcome | Mandatory |
+| `parentId` | The business outcome, or the product outcome it's a step towards | Mandatory |
 | `personaId` | A persona from the product line | Optional |
 | Metric: `name`, `metricType`, `frequency`, `valueFormat` | | Mandatory |
 | Metric: `initialValue`, `numericTarget`, `startDate`, `endDate` | | Optional |
@@ -265,7 +279,7 @@ At least one, and exactly one for 0 to 1.
 | Block `Constraints` | What limits the choices | Optional |
 | Block `Trade-offs` | What you're choosing not to work on now | Optional |
 
-The three extra blocks can be left out on a second product outcome when they'd repeat the main one's.
+The three extra blocks can be left out on a product outcome when they'd repeat another one's. An outcome for a different job gets its own. Today's map can wait until somebody works on that outcome.
 
 ## Opportunity
 

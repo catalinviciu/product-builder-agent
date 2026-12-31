@@ -36,11 +36,11 @@ Then add what they hire for it today: another product, a spreadsheet, a colleagu
 | Keep my children healthy | When I open the app, I want to tap a doctor's name, so I can book | Bad. It describes a screen |
 | Keep my children healthy | I want healthcare to be easier | Bad. No situation, so nobody can tell when the job is done |
 
-Find it by asking about the last time it happened: what was going on, what they tried first, and what "done" looked like. A product can be hired for several jobs. Take the one that comes up most for the people it's mainly for.
+Find it by asking about the last time it happened: what was going on, what they tried first, and what "done" looked like. A product can be hired for several jobs. When you already know several, keep them, because each can have its own product outcome. When you're starting from nothing, take the one that comes up most for the people it's mainly for.
 
 ## The check
 
-The main product outcome has to pass all three:
+A product outcome has to pass all three:
 
 1. **Would people want to do this in their own lives, even if our company gained nothing?** It should get the job done and bring them closer to their goal.
 2. **Can we see them do it?** Someone has to be able to count it again and again: in the product, or by asking everyone while there are only a few. If the exact thing can't be counted, use the closest thing that can, and say what it stands in for.
@@ -85,10 +85,10 @@ The builder decides. Give a recommendation with one reason:
 
 | Recommend | When |
 |:--|:--|
-| Input metric | You want to watch it, and the work still goes to the main product outcome. This is the default, and nearly always right for 0 to 1 |
+| Input metric | You want to watch it, and the work still goes to the product outcome above it. This is the default, and nearly always right for 0 to 1 |
 | Product outcome of its own | Someone will work on it as a goal, with a target and its own opportunities. Common in mature products, such as a team that only works on activation |
 
-A product outcome of this kind doesn't have to pass question 1, since nobody's goal in life is to be acquired. It passes when it's a step towards the main product outcome, or drives a business outcome by itself. Questions 2 and 3 still apply.
+A product outcome of this kind doesn't have to pass question 1, since nobody's goal in life is to be acquired. It passes when it's a step towards a product outcome that does, or drives a business outcome by itself. Questions 2 and 3 still apply.
 
 It's one or the other. Don't save the same number as both.
 

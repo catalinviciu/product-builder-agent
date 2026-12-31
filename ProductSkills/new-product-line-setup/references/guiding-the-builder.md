@@ -52,7 +52,7 @@ Rules:
 | Two directions at once: "grow and cut costs" | They pull the work in different directions, and nobody can choose between ideas | "If you could only have one this year, which one?" |
 | What the company wants as the product outcome: sign-ups, time in the app, satisfaction score | It can go up while people get nothing out of it, and then the business outcome doesn't follow | "What do they get out of it? What would we see them do?" |
 | A product outcome about one feature | The outcome should survive if the feature is replaced. This belongs to the solution's story map | "What does using it help them do?" |
-| Several outcomes for a product nobody uses yet | Attention gets split before one thing works | "Which one, if it failed, would make the others pointless?" |
+| One team starting on several outcomes at once | Each needs its own interviews, tests and numbers, so all of them go slower. Having them in the tree is fine | "Which one would change most if it worked?" Keep the others. With several teams, each can take one |
 | "We need more users first" when new ones don't stay | Bringing in more people repeats what happened to the first ones | Show the numbers. "What happened to the last ten who tried it?" |
 | "I know how they do it" without a source | It may be how the process should go. Building on it is a bet | "Have you watched someone do it?" If not, save it as an assumption |
 | "Nobody has a workaround" | People who don't bother may not mind the problem much | "What does it cost them when it happens?" |
