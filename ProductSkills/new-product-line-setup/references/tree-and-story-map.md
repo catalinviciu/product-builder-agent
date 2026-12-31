@@ -24,7 +24,7 @@ For this skill, that means:
 - Map one journey: how one kind of person gets the main job done today.
 - Don't draw a map of every screen, activity and user. When reading the code, look for who it's for and what they can do, then stop.
 - Don't make an outcome for each part of the product. Outcomes come from the job and the business, never from the list of features.
-- A mature product with several outcomes still gets one journey, for the main product outcome. When another outcome is about other people with another job, suggest mapping that one separately.
+- A mature product with several outcomes still gets one journey at a time, starting with the product outcome being worked on first. Another job gets its own map when somebody works on it.
 
 Jeff does have a use for a one-page view of a whole product, which he calls an orientation map: explaining a product to somebody, or seeing what a new feature touches. It isn't needed to define a product line.
 
@@ -35,7 +35,6 @@ Jeff separates what people get, the outcome, from what the company gets, the imp
 ## Mistakes to catch
 
 - Starting from features and inventing an outcome that justifies them
-- Several outcomes for a product nobody uses yet
 - Treating built as the same as used
 - Opportunities written before anyone looked at how people do it today
 - A story map or a release plan at this point

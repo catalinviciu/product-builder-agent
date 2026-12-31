@@ -54,7 +54,7 @@ The last column is where to look first. What people really do overrules it.
 
 ## How many
 
-- **0 to 1:** one.
+- **0 to 1:** usually one. When there are already more, check each one before you suggest dropping any.
 - **Mature:** one, unless the business needs two different results now, such as renewals in one market and new customers in another. Each gets its own direction and strategy. If one is only a step towards the other, keep the last one.
 
 ## Good and bad

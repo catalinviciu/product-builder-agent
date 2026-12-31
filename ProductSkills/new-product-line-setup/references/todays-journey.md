@@ -6,7 +6,7 @@ Keep it about today. When a solution idea comes up, keep it for the review's lis
 
 ## How to map it
 
-1. **Choose one kind of person and one goal.** Take the person the product line is mostly for, and the job from the main product outcome.
+1. **Choose one kind of person and one goal.** Take the person the product line is mostly for, and the job from the product outcome being worked on first.
 2. **Set the start and the end.** Start at what triggers the need, before they touch any product. End when they have what they wanted, or give up.
 3. **Write the typical steps** from start to end as short verb phrases, 5 to 10 of them. Reach the end before you add variations.
 4. **Group the steps** under the bigger thing people are doing.
