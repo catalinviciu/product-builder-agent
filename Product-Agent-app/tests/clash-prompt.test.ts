@@ -8,7 +8,7 @@ import { buildClashPrompt } from '../app/lib/sharing/clash-prompt';
 import { returnedText } from '../app/lib/sharing/clashes';
 import { combine } from '../app/lib/sharing/combine';
 import { updateStep } from '../app/lib/story-backbone';
-import { attach, deleteItem, moveMetric, sample, story, text, type Edit } from './product-line';
+import { add, attach, deleteItem, item, moveMetric, sample, story, text, type Edit } from './product-line';
 
 const COPY = 'C:\\app\\data\\saved-copies\\shop-2026-02-01T10-00-00-000Z.json';
 const MARK = 'k3x9';
@@ -112,6 +112,17 @@ test('a story that is new on both sides is named by its number', () => {
 test('a clash that keeping one side cannot settle says so', () => {
   const part = about(promptFor((p) => attach(p, 'm-free', 'a', 'A'), (p) => attach(p, 'm-free', 'b', 'B')), 'each put an outcome');
   assert.match(part, /has to change before the pull can be finished/);
+});
+
+test('an item both sides moved can be moved to the place they agree on', () => {
+  const start = sample();
+  for (const id of ['po3', 'po4']) add(start, item(id, 'product_outcome', id, 'bo'));
+  const moveTo = (parentId: string): Edit => (p) => {
+    p.entities.po1.children = p.entities.po1.children.filter((id) => id !== 'opp2');
+    p.entities[parentId].children.push('opp2');
+    p.entities.opp2.parentId = parentId;
+  };
+  assert.match(about(promptFor(moveTo('po3'), moveTo('po4'), start), 'to different places'), /Change with: pa_move_entity/);
 });
 
 test('every tool it names exists', () => {

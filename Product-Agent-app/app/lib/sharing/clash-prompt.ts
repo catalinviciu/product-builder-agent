@@ -26,6 +26,7 @@ function changeWith({ kind, part, field }: ClashPlace): string {
   }
   if (part) return "pa_update_block";
   if (field === "metricId") return "pa_detach_outcome and pa_attach_outcome";
+  if (field === "parentId") return "pa_move_entity";
   if (field === "level") return "pa_reparent_metric";
   return ITEM_FIELDS.includes(field) ? "pa_update_entity" : NO_WAY;
 }

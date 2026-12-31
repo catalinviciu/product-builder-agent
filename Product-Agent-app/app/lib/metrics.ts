@@ -313,7 +313,8 @@ export function attachBlockedBecause(pl: ProductLine, metricId: string, entity: 
   return undefined;
 }
 
-function isInside(pl: ProductLine, entityId: string, ancestorId: string): boolean {
+/** Whether `entityId` is `ancestorId`, or sits somewhere under it. */
+export function isInside(pl: ProductLine, entityId: string, ancestorId: string): boolean {
   const seen = new Set<string>();
   let cursor: string | undefined = entityId;
   while (cursor && !seen.has(cursor)) {
