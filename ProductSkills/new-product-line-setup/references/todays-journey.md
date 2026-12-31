@@ -66,7 +66,7 @@ Each hot spot can become a draft opportunity. Problems people have before they r
 - `Competition View` is how other products and ways of coping deal with it, from a web search. Give the source.
 - `Desired end state` is their world without the problem: "The visit is settled before the kids have finished breakfast."
 - `Customer Evidence` is who said or did what, when, and how many people. Write "None yet" when there's none.
-- Name the input metric it holds back, when there is one.
+- `Input Metrics` lists the input metrics it holds back, one line each, when there are any: "**Parents who book on their first try** (up): people give up while on hold. More first bookings means more visits booked the same day." Use the metric's name from the tree. Add "not tracked yet" when the builder didn't want to save it as a metric.
 - Leave the solution out. "There's no online booking" is a solution in disguise. The pain is waiting on hold.
 - A pain that's only assumed can become an opportunity. Mark the assumption in its description.
 

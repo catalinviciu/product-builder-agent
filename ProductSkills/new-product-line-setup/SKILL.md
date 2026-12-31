@@ -143,7 +143,7 @@ When a second product outcome is about other people, don't guess their journey. 
 
 **Opportunities.** Turn the hot spots in today's journey into draft opportunities, five at most. Keep them in the problem space, and leave out a pain the tree already covers, at any status. Look up how competitors deal with each one. If there are none yet, that's fine.
 
-**Input metrics.** Always propose them, and explain what each would tell the builder. Saving them is optional. Use the opportunities, today's numbers and the five kinds in `references/product-outcomes.md`: which behaviour does each opportunity hold back? With no opportunities yet, there may be no input metrics yet. Say which one you'd expect to matter first, and leave it at that.
+**Input metrics.** Always propose them, and explain what each would tell the builder. Saving them is optional. Use the opportunities, today's numbers and the five kinds in `references/product-outcomes.md`: which behaviour does each opportunity hold back? Write the answer on the opportunity too, in its `Input Metrics` block. With no opportunities yet, there may be no input metrics yet. Say which one you'd expect to matter first, and leave it at that.
 
 For each one they want, recommend whether it stays an input metric or becomes a product outcome of its own. **The builder decides.**
 
@@ -210,13 +210,13 @@ Leave out `initialValue`, `numericTarget`, `startDate` or `endDate` when you don
 
 **Step 4. Product outcome.** The same three calls, with `level: "product_outcome"`, `parentId` set to the business outcome and `metricType: "product"`. Add `personaId` only for a persona that exists in the product line. There's no tool to create one, so say who it's for in the description.
 
-**Step 5. Opportunities,** if there are any. `pa_create_entity` with `level: "opportunity"`, `status: "draft"` and the product outcome as `parentId`, then its blocks.
+**Step 5. Input metrics,** if the builder wants them. They sit under the product outcome's metric, and the app shows them on its Signals tab. For one already in the tree: move it under the product outcome's metric with `pa_reparent_metric`, if it isn't there. For a new one: `pa_create_metric({ productLineId, metric: { name, metricType: "product", frequency, valueFormat, parentMetricId } })`, with the product outcome's `metricId` as `parentMetricId`. Don't give it a target.
 
-**Step 6. Input metrics,** if the builder wants them. For one already in the tree: move it under the product outcome's metric with `pa_reparent_metric`, if it isn't there. For a new one: `pa_create_metric({ productLineId, metric: { name, metricType: "product", frequency, valueFormat, parentMetricId } })`, with the product outcome's `metricId` as `parentMetricId`. Don't give it a target.
-
-For one the builder wants as a product outcome of its own: do this before Step 5, so its opportunities can go under it. Repeat Step 4. Its `parentId` is the main product outcome when it's a step towards it, or the business outcome when it drives that by itself. Leave out the goal, the job and today's map when they're the same as the main one's.
+For one the builder wants as a product outcome of its own: repeat Step 4. Its `parentId` is the main product outcome when it's a step towards it, or the business outcome when it drives that by itself. Leave out the goal, the job and today's map when they're the same as the main one's.
 
 If its metric is already in the tree, use `pa_attach_outcome({ productLineId, metricId, title, description })` instead, so there aren't two. The outcome lands under the outcome above that metric, so move the metric first with `pa_reparent_metric` if it sits in the wrong place. This outcome arrives with `Strategic Alignment`, `Constraints` and `Trade-offs` holding placeholder text. Fill those with `pa_update_block`, and remove the ones you have nothing for with `pa_delete_block`.
+
+**Step 6. Opportunities,** if there are any. `pa_create_entity` with `level: "opportunity"`, `status: "draft"` and `parentId`, then its blocks. The parent is the main product outcome, or the one made from the input metric it affects.
 
 **Changing what exists:** `pa_update_entity` for titles and descriptions, `pa_update_metric` for metrics, `pa_update_block` for a block that's there and `pa_add_block` for one that's missing. Never delete anything that was there before or change a status unless the builder asked for it.
 
@@ -274,7 +274,7 @@ None to five.
 | Field | What goes in it | Needed |
 |:--|:--|:--|
 | `title` | The pain, as the person would say it | Mandatory |
-| `description` | The need, who has it, and the input metric it affects if there is one | Mandatory |
+| `description` | The need and who has it | Mandatory |
 | `parentId` | The product outcome | Mandatory |
 | `personaId` | A persona from the product line | Optional |
 | Block `Trigger` | When it happens | Mandatory |
@@ -282,6 +282,7 @@ None to five.
 | Block `Competition View` | How competitors and other alternatives deal with it | Mandatory |
 | Block `Desired end state` | What their world looks like without the problem. Never a feature | Mandatory |
 | Block `Customer Evidence` | Who said or did what, when, and how many. "None yet" is an honest answer | Mandatory |
+| Extra block `Input Metrics` | The input metrics this problem holds back, and how each one moves the product outcome | Optional |
 
 Don't fill in an ICE score unless the builder gives one.
 
