@@ -15,6 +15,7 @@ import type {
   MetricTreeNode,
   MetricSummary,
   DeleteMetricResult,
+  MovedEntity,
 } from "../types.js";
 
 /**
@@ -61,6 +62,7 @@ export interface StoreAdapter {
   detachOutcome(productLineId: string, metricId: string, entityId?: string): Promise<Metric>;
   updateEntity(entityId: string, patch: Partial<Entity>): Promise<Entity>;
   updateProductLineSettings(productLineId: string, patch: Partial<ProductLineSettings>): Promise<ProductLineSettings>;
+  moveEntity(entityId: string, parentId: string | null): Promise<MovedEntity>;
   deleteEntity(entityId: string): Promise<void>;
   addBlock(entityId: string, block: Block): Promise<Entity>;
   updateBlock(entityId: string, blockId: string, patch: Partial<Block>): Promise<Entity>;

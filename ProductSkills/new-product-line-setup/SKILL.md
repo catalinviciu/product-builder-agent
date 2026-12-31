@@ -232,7 +232,7 @@ If its metric is already in the tree, use `pa_attach_outcome({ productLineId, me
 
 **Step 6. Opportunities,** if there are any. `pa_create_entity` with `level: "opportunity"`, `status: "draft"` and `parentId`, then its blocks. The parent is the product outcome it holds back, which can be one made from an input metric.
 
-**Changing what exists:** `pa_update_entity` for titles and descriptions, `pa_update_metric` for metrics, `pa_update_block` for a block that's there and `pa_add_block` for one that's missing. Never delete anything that was there before or change a status unless the builder asked for it.
+**Changing what exists:** `pa_update_entity` for titles and descriptions, `pa_move_entity` for something in the wrong place, `pa_update_metric` for metrics, `pa_update_block` for a block that's there and `pa_add_block` for one that's missing. Never delete anything that was there before or change a status unless the builder asked for it.
 
 **Then read it back** with `pa_get_outline` and `pa_get_metric_tree`, and tell the builder what was saved, by title. Name any metric without a current value, a target or an end date, since it needs those to chart properly. If a call failed, say which one and what's missing.
 

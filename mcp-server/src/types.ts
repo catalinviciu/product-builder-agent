@@ -92,6 +92,16 @@ export interface DeleteMetricResult {
   remainingCount: number;
 }
 
+/** What pa_move_entity reports back. Mirrors MovedEntity in Product-Agent-app/app/lib/storeAccess.ts. */
+export interface MovedEntity {
+  id: string;
+  title: string;
+  level: EntityLevel;
+  parentId: string | null;
+  /** Other outcomes on the same metric, which always move together. */
+  alsoMoved: { id: string; title: string }[];
+}
+
 /** Trimmed outcome summary used in the metric tree, instead of a whole entity. */
 export interface OutcomeSummary {
   id: string;

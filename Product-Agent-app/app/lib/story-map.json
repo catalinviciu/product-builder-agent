@@ -1814,6 +1814,17 @@
           ]
         },
         {
+          "title": "Reorganise the tree with the agent",
+          "stories": [
+            {
+              "action": "Ask a coding agent to move an item, with everything under it, to another parent, such as an opportunity that belongs to a different outcome; an outcome takes its metric along, and a move that doesn't fit the tree is refused with the reason",
+              "components": [
+                "pa_move_entity"
+              ]
+            }
+          ]
+        },
+        {
           "title": "Generate solution planning prompt",
           "stories": [
             {

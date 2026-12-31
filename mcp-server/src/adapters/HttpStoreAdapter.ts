@@ -15,6 +15,7 @@ import type {
   MetricTreeNode,
   MetricSummary,
   DeleteMetricResult,
+  MovedEntity,
 } from "../types.js";
 import type {
   StoreAdapter,
@@ -136,6 +137,13 @@ export class HttpStoreAdapter implements StoreAdapter {
     return this.request(`/api/store/entity/${encodeURIComponent(entityId)}`, {
       method: "PATCH",
       body: JSON.stringify(patch),
+    });
+  }
+
+  moveEntity(entityId: string, parentId: string | null): Promise<MovedEntity> {
+    return this.request(`/api/store/entity/${encodeURIComponent(entityId)}/move`, {
+      method: "POST",
+      body: JSON.stringify({ parentId }),
     });
   }
 

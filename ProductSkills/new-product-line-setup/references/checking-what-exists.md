@@ -48,7 +48,7 @@ When a rule and the builder's evidence disagree, ask. People paying for somethin
 - **Keep** it. This is the usual answer for one that passes. Suggest a new date if the old one has passed.
 - **Change** it, when it's the same outcome badly worded and its metric still fits. Show old and new.
 - **Replace** it, when it should measure something else. Add a new outcome with its own metric and suggest the builder closes the old one, so its history keeps its meaning.
-- **Move** it, when it's fine but in the wrong place. An outcome moves when its metric moves, with `pa_reparent_metric`. **An opportunity can't be moved,** in the app or with a tool. When it has nothing under it, offer to write it again under the right outcome and suggest the builder drops the old one. When it has solutions under it, leave it, and say in its description which outcome it belongs to.
+- **Move** it, when it's fine but in the wrong place. `pa_move_entity` moves an outcome or an opportunity with everything under it, and an outcome takes its metric along. Say where it goes and why, and move it only after the builder agrees.
 - **Merge** two that count the same thing: keep the one with the most history and suggest closing the other.
 
 Never suggest closing an outcome only because there are others.

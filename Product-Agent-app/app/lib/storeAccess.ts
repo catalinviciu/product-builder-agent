@@ -11,7 +11,10 @@ import fs from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 import { PRODUCT_LINES } from "@/app/lib/mock-data";
-import { createMetric, releaseMetricTarget } from "@/app/lib/metrics";
+import {
+  canParentMetric, createMetric, getMetric, isInside, outcomeForMetric, outcomesForMetric, placeOutcome, releaseMetricTarget,
+  syncOutcomeParentage,
+} from "@/app/lib/metrics";
 import { replaceFile } from "@/app/lib/replace-file";
 import { resolveBackbone } from "@/app/lib/story-backbone";
 import {
@@ -366,6 +369,69 @@ export function deleteEntity(store: Store, entityId: string): void {
 
   // The metric outlives the outcome; only the target the outcome set is cleared.
   if (entity.metricId) releaseMetricTarget(productLine, entity.metricId);
+}
+
+/** A move the tree doesn't allow. Nothing was changed. */
+export class EntityMoveError extends Error {}
+
+export interface MovedEntity {
+  id: string;
+  title: string;
+  level: EntityLevel;
+  parentId: string | null;
+  /** Other outcomes on the same metric, such as finished ones. They always stay together. */
+  alsoMoved: { id: string; title: string }[];
+}
+
+/**
+ * Moves an entity, with everything under it, to another parent, or to the top
+ * when `newParentId` is null. An outcome takes its metric along, so the
+ * discovery tree and the metric tree stay locked together.
+ */
+export function moveEntity(store: Store, entityId: string, newParentId: string | null): MovedEntity {
+  const found = findEntity(store, entityId);
+  if (!found) throw new Error(`Entity not found: ${entityId}`);
+  const { entity, productLine: pl } = found;
+  const parent = newParentId === null ? undefined : pl.entities[newParentId];
+  if (newParentId !== null && !parent) {
+    if (findEntity(store, newParentId)) throw new EntityMoveError("The new parent is in another product line. An entity can only move within its own.");
+    throw new Error(`Parent entity not found: ${newParentId}`);
+  }
+
+  const result = (alsoMoved: Entity[]): MovedEntity => ({
+    id: entity.id, title: entity.title, level: entity.level, parentId: newParentId,
+    alsoMoved: alsoMoved.map(({ id, title }) => ({ id, title })),
+  });
+  // Its metric may sit under a plain metric in between, so leave everything as it is
+  if ((entity.parentId ?? null) === newParentId) return result([]);
+
+  const wrongLevel = validateParentChild(parent?.level ?? null, entity.level);
+  if (wrongLevel) throw new EntityMoveError(wrongLevel);
+  if (parent && isInside(pl, parent.id, entity.id)) {
+    throw new EntityMoveError(`"${parent.title}" is "${entity.title}" itself or sits under it, so it can't be its parent.`);
+  }
+
+  const metric = entity.metricId ? getMetric(pl, entity.metricId) : undefined;
+  if (!metric) {
+    placeOutcome(pl, entity, parent?.id);
+    return result([]);
+  }
+
+  // The metric tree only shows one outcome above another: the one its metric is being worked on for now
+  const owner = parent?.metricId ? outcomeForMetric(pl, parent.metricId) : undefined;
+  if (parent && owner && owner.id !== parent.id) {
+    throw new EntityMoveError(`"${parent.title}" shares its metric with "${owner.title}", which is the one being worked on. Move it under "${owner.title}" instead.`);
+  }
+  if (!canParentMetric(pl, metric.id, parent?.metricId)) {
+    throw new EntityMoveError(
+      `The metric "${metric.name}" can't go under the metric of "${parent?.title}": that would create a cycle, or put a Business Outcome underneath a Product Outcome.`,
+    );
+  }
+  const together = outcomesForMetric(pl, metric.id);
+  metric.parentMetricId = parent?.metricId;
+  for (const outcome of together) placeOutcome(pl, outcome, parent?.id);
+  syncOutcomeParentage(pl, metric.id);
+  return result(together.filter((outcome) => outcome.id !== entity.id));
 }
 
 /** Allowed-field patch — silently drops keys not in the safe list. */

@@ -94,6 +94,7 @@ All tools live in `src/tools/register.ts`. They map 1:1 to `StoreAdapter` method
 |:-----|:-------|:-------------|
 | `pa_create_entity` | Creates an entity, validates parent/level | `POST /api/store/entity` |
 | `pa_update_entity` | Patches safe fields (title, description, status, persona, ICE, …) | `PATCH /api/store/entity/:id` |
+| `pa_move_entity` | Moves an entity and everything under it to another parent. An outcome takes its metric along | `POST /api/store/entity/:id/move` |
 | `pa_delete_entity` | Deletes a **leaf only** — refuses with HTTP 409 + `blockedBy` child ids if non-leaf (matches UI behaviour) | `DELETE /api/store/entity/:id` |
 | `pa_add_block` | Appends a block (accordion/pills/quote) | `POST /api/store/entity/:id/block` |
 | `pa_update_block` | Patches a block by id | `PATCH /api/store/entity/:id/block/:blockId` |

@@ -197,6 +197,19 @@ export function registerTools(server: McpServer, adapter: StoreAdapter): void {
   );
 
   server.registerTool(
+    "pa_move_entity",
+    {
+      title: "Move an entity to another parent",
+      description: "Moves an entity of any level under another parent in the same product line, as its last child. Everything under it moves along, and its text, status and stories stay the same. The new parent must be one level up: opportunity under product outcome, solution under opportunity, assumption under solution, test under assumption. A product outcome goes under a business outcome or another product outcome. Pass parentId null for the top, which only a business outcome can be at. An outcome takes its metric along in the metric tree, together with any other outcome on that metric (listed in alsoMoved). To move only a metric use pa_reparent_metric. A move that isn't allowed changes nothing and says why.",
+      inputSchema: {
+        entityId: z.string(),
+        parentId: z.string().nullable().describe("Id of the new parent entity, or null to move to the top"),
+      },
+    },
+    async ({ entityId, parentId }) => ok(await adapter.moveEntity(entityId, parentId))
+  );
+
+  server.registerTool(
     "pa_delete_entity",
     {
       title: "Delete a leaf entity",
