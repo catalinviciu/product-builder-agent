@@ -1,6 +1,6 @@
 # The tree and the story map
 
-This skill defines the top of Teresa Torres's opportunity solution tree. It borrows three things from Jeff Patton: starting from people's lives, checking what the company wants against what people get out of it, and mapping how they do things today. His story maps come later, for one chosen solution.
+This skill defines the top of Teresa Torres's opportunity solution tree. The job comes from the jobs to be done framework. Three things come from Jeff Patton: starting from people's lives, checking what the company wants against what people get out of it, and mapping how they do things today. His story maps come later, for one chosen solution.
 
 ## How the two fit
 
@@ -44,4 +44,5 @@ Jeff separates what people get, the outcome, from what the company gets, the imp
 
 - Jeff Patton, *User Story Mapping*, his story mapping skills, and [Opportunity Canvas](https://jpattonassociates.com/opportunity-canvas/)
 - Teresa Torres, *Continuous Discovery Habits*, and [Opportunity Solution Trees](https://www.producttalk.org/2023/12/opportunity-solution-trees/)
+- Clayton Christensen, *Competing Against Luck*, for the idea that people hire a product to do a job
 - The growth strategies are Igor Ansoff's. The stages come from Dave McClure's AARRR and Google's HEART framework

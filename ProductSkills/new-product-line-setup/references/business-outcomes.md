@@ -18,7 +18,7 @@ How to tell them apart:
 
 - Ask what happens to the business if nobody does anything. If revenue stays flat and that's the problem, it's increase. If revenue falls, it's protect. If revenue is fine and little of it is left after costs, it's reduce.
 - A product that has no revenue can't protect any.
-- When the direction is to protect revenue, ask why customers leave. If nobody knows, that's the first open question.
+- When the direction is to protect revenue, ask why customers leave. If nobody knows, mark it as the first assumption to check.
 - An internal tool usually reduces costs. Colleagues are its users, and they still need a product outcome of their own.
 
 **Two kinds of retention.** Customers who renew is a business outcome, because it's money kept. People who come back and use the product is an input metric under the product outcome. The second usually moves first.
@@ -34,11 +34,14 @@ When the direction is to increase revenue, find where the growth should come fro
 
 An existing market means the kind of customer this company already sells to. A first product from a new company has no existing market, so it's diversification, even when the market itself is old.
 
-Protecting revenue and reducing costs aren't growth. Write "Growth strategy: not a growth goal" for those.
+The matrix is only for growth. There's no framework here yet for protecting revenue or reducing costs, so leave the growth strategy out for those and use plain questions:
+
+- **Protect revenue:** which customers leave, when, and what do they say or do before that?
+- **Reduce costs:** what costs the most, how often does it happen, and who does that work?
 
 **What each strategy changes in the rest of the setup:**
 
-| Strategy | Job and today's journey | Where people are likely to get stuck |
+| Strategy | Goal, job and today's journey | Where people are likely to get stuck |
 |:--|:--|:--|
 | Market penetration | You can learn both from current customers | Retention, or acquisition when you're winning people from competitors |
 | Product development | Same customers. Check that the new thing serves the same job | Activation: customers who don't start using the new thing |
@@ -69,6 +72,6 @@ The last column is where to look first. What people really do overrules it.
 ## Metric and target
 
 - Pick the most direct number for the result. Count customers when there are too few for money to say much.
-- Use the current value from the builder or the metric tree. If nobody knows it, leave it empty and list it as an open question. Zero is a real value when nothing has been sold yet.
+- Use the current value from the builder or the metric tree. If nobody knows it, leave it empty and say so. Zero is a real value when nothing has been sold yet.
 - Offer a target when the builder gives none, and call it a guess. Leave it out if you have nothing to base it on.
-- Check that the target date is still ahead. Turn a vague date into a real one, such as "by summer" into 30 June, and list it as a decision.
+- Check that the target date is still ahead. Turn a vague date into a real one, such as "by summer" into 30 June, and tell the builder you did.

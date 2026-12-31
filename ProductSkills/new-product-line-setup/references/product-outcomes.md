@@ -4,28 +4,47 @@
 
 | Part | Question | Example: a messaging app |
 |:--|:--|:--|
-| Job | What do people want to achieve in their lives? | Stay in touch with friends |
+| User's goal | What do people want to achieve in their lives? | Stay close to friends who live far away |
+| Job | What do they hire the product to do? | "When something happens in my day, I want to share it with a friend right away, so we stay part of each other's lives" |
 | Business outcome | Which business result matters now? | Increase revenue |
 | Product outcome | What do people do in the product to get the job done? | People send messages to friends |
-| Input metrics | Where do people get stuck on the way there? | Acquisition |
 | Opportunity | Which problem stands in the way? | "I didn't know this app existed" |
+| Input metric | Which behaviour does that problem hold back? | Acquisition: people who open the app for the first time |
 
-## The job
+## The user's goal
 
-Start from people's lives. Ask what they'd still be trying to do if the product, and every product like it, disappeared tomorrow.
+Start from people's lives, the way Jeff Patton does. Ask what they'd still be trying to do if the product, and every product like it, disappeared tomorrow.
 
-- Good: "Stay in touch with friends who live far away." "Get my sick child seen by a doctor today."
+- Good: "Stay close to friends who live far away." "Keep my children healthy."
 - Bad: "Have an account." "Use a dashboard." "Manage messages in one place." Nobody wakes up wanting these.
 
-Say who has the job. "Everyone" is too wide: name the people who have it most. Separate two groups only when they need something different from the product. The person who pays may have a different job from the person who uses it, and the product outcome follows the person who uses it.
+Say who has the goal. "Everyone" is too wide: name the people who have it most. Separate two groups only when they need something different from the product. The person who pays may want something else than the person who uses it, and the product outcome follows the person who uses it.
+
+## The job they hire the product for
+
+In the jobs to be done framework, people hire a product to make progress in a particular situation, and fire it when something does the job better. The goal is bigger and lasts for years. The job comes up at a moment, again and again, and gets them closer to the goal.
+
+Write it as one sentence:
+
+> When **[the situation]**, I want to **[what they want to do]**, so I can **[what it gets them]**.
+
+Then add what they hire for it today: another product, a spreadsheet, a colleague, or doing nothing. That's what the product has to beat.
+
+| Goal | Job | Verdict |
+|:--|:--|:--|
+| Keep my children healthy | When my child wakes up sick, I want to know today if a doctor needs to see them, so I can plan the day and stop worrying | Good. A real moment, and any product could do it |
+| Keep my children healthy | When I open the app, I want to tap a doctor's name, so I can book | Bad. It describes a screen |
+| Keep my children healthy | I want healthcare to be easier | Bad. No situation, so nobody can tell when the job is done |
+
+Find it by asking about the last time it happened: what was going on, what they tried first, and what "done" looked like. A product can be hired for several jobs. Take the one that comes up most for the people it's mainly for.
 
 ## The check
 
 The main product outcome has to pass all three:
 
-1. **Would people want to do this in their own lives, even if our company gained nothing?**
+1. **Would people want to do this in their own lives, even if our company gained nothing?** It should get the job done and bring them closer to their goal.
 2. **Can we see them do it?** Someone has to be able to count it again and again: in the product, or by asking everyone while there are only a few. If the exact thing can't be counted, use the closest thing that can, and say what it stands in for.
-3. **If more people did it, would the business outcome follow?** Say how. Until there's evidence, this is an assumption, so log it.
+3. **If more people did it, would the business outcome follow?** Say how. Until there's evidence, this is an assumption, so mark it.
 
 | Written as | 1 | 2 | 3 | Verdict |
 |:--|:--|:--|:--|:--|
@@ -41,7 +60,7 @@ When one fails, ask: "That's what we want. What do they get out of it?" Then wri
 
 ## Input metrics
 
-An input metric is something that drives the product outcome and that the team can influence. Builders also call them product outcome levers. The app lists them on the outcome's Signals tab and in the metric tree. Every product line has these:
+An input metric is something that drives the product outcome and that the team can influence. Builders also call them product outcome levers. The app lists them on the outcome's Signals tab and in the metric tree. Every product line can have these kinds:
 
 | Stage | What it counts | Example |
 |:--|:--|:--|
@@ -53,6 +72,7 @@ An input metric is something that drives the product outcome and that the team c
 
 Revenue isn't in this list. It's a business outcome.
 
+- **They're optional.** With no opportunities yet, there may be none yet. Propose them anyway when you can say which behaviour an opportunity holds back or where the numbers show people stopping.
 - **Suggest only what matters now.** Find the stage where people stop. Bringing in more people doesn't help while the ones who arrive never get the job done.
 - **Define each one so that somebody could calculate it:** who counts, doing what, over how long.
 - **Small numbers:** below about 20 people, use counts and leave percentages out. Suggest talking to the people who stopped.
@@ -74,6 +94,6 @@ It's one or the other. Don't save the same number as both.
 
 ## Metric and target
 
-- Count people who got the job done, over a period that fits how often they have the job. Someone books a doctor a few times a year, so a weekly count per person would say nothing.
+- Count people who got the job done, over a period that fits how often they have the job. Somebody books a doctor a few times a year, so a weekly count per person would say nothing.
 - For 0 to 1, a small count is a good target: "5 clinics book their visits with it by 31 March". Call it a guess.
 - For a mature product, start from the real current value.
