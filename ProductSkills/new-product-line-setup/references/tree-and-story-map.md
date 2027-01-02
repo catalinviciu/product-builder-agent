@@ -13,7 +13,7 @@ This skill defines the top of Teresa Torres's opportunity solution tree. The job
 
 Jeff credits Teresa's tree for the idea of one problem with many solutions, which shaped his own canvas. They don't compete: the tree picks the problem and the solution, and the story map works out what to build.
 
-An outcome that names a feature, a screen or a release belongs in a story map. In a messaging app, "people send messages to friends" goes in the tree. "People reply from the notification without opening the app" goes in the story map of the solution that adds replies.
+An outcome that names a feature, a screen or a release belongs in a story map. In a messaging app, "people connect with their friends" goes in the tree. "People reply from the notification without opening the app" goes in the story map of the solution that adds replies.
 
 ## Don't map the whole product
 
@@ -24,7 +24,7 @@ For this skill, that means:
 - Map one journey: how one kind of person gets the main job done today.
 - Don't draw a map of every screen, activity and user. When reading the code, look for who it's for and what they can do, then stop.
 - Don't make an outcome for each part of the product. Outcomes come from the job and the business, never from the list of features.
-- A mature product with several outcomes still gets one journey at a time, starting with the product outcome being worked on first. Another job gets its own map when somebody works on it.
+- A mature product with several outcomes still gets one journey at a time, starting with the job that matters most. Another job gets its own map when somebody works on it.
 
 Jeff does have a use for a one-page view of a whole product, which he calls an orientation map: explaining a product to somebody, or seeing what a new feature touches. It isn't needed to define a product line.
 
@@ -36,7 +36,7 @@ Jeff separates what people get, the outcome, from what the company gets, the imp
 
 - Starting from features and inventing an outcome that justifies them
 - Treating built as the same as used
-- Opportunities written before anyone looked at how people do it today
+- Opportunities written without mapping today first, or a long list of them when the whole map is assumed
 - A story map or a release plan at this point
 
 ## Sources
@@ -44,4 +44,4 @@ Jeff separates what people get, the outcome, from what the company gets, the imp
 - Jeff Patton, *User Story Mapping*, his story mapping skills, and [Opportunity Canvas](https://jpattonassociates.com/opportunity-canvas/)
 - Teresa Torres, *Continuous Discovery Habits*, and [Opportunity Solution Trees](https://www.producttalk.org/2023/12/opportunity-solution-trees/)
 - Clayton Christensen, *Competing Against Luck*, for the idea that people hire a product to do a job
-- The growth strategies are Igor Ansoff's. The stages come from Dave McClure's AARRR and Google's HEART framework
+- The growth strategies are Igor Ansoff's. Acquisition, activation, retention and referral come from Dave McClure's AARRR, and the three games from Amplitude

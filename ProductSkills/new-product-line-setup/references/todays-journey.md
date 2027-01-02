@@ -2,11 +2,17 @@
 
 Map how people get the job done now, with your product, another one, or none. It shows the problems worth solving, and what a new solution would have to beat. This follows Jeff Patton's way of mapping today's journey.
 
-Keep it about today. When a solution idea comes up, keep it for the review's list of ideas for later.
+Keep it about today. When a solution idea comes up, keep it on your list of ideas for later.
+
+## How to get the story
+
+Ask what the builder knows it from before you draft anything. Then ask about the last time it happened, to them or to somebody they saw: what started it, what they did first, where it got annoying, how it ended. One real story gives you more than a description of how it usually goes.
+
+From that and everything else you've read, draft the whole map and ask "What have I got wrong? What's missing?" If all they have is a hunch, draft it anyway and mark it as an assumption.
 
 ## How to map it
 
-1. **Choose one kind of person and one goal.** Take the person the product line is mostly for, and the job from the product outcome being worked on first.
+1. **Choose one kind of person and one goal.** Take the person the product line is mostly for, and the job that matters most for the business outcome.
 2. **Set the start and the end.** Start at what triggers the need, before they touch any product. End when they have what they wanted, or give up.
 3. **Write the typical steps** from start to end as short verb phrases, 5 to 10 of them. Reach the end before you add variations.
 4. **Group the steps** under the bigger thing people are doing.
@@ -25,7 +31,7 @@ Mark every pain and every step you didn't get from a source:
 
 What people do counts more than what they say they do. Somebody who built a spreadsheet to cope has a real problem. When people have no workaround at all, the problem may be too small to matter, so ask what it costs them.
 
-When it's nearly all assumed, start the block with an `Assumption:` line and suggest watching or asking three to five people. Save it anyway, since it shows what to ask them, and update it as the research comes in.
+When it's nearly all assumed, start the block with an `Assumption:` line and add a next step to `Assumptions to Test`, such as watching or asking three to five people. Save it anyway, since it shows what to ask them, and update it as the research comes in.
 
 ## Format
 
@@ -59,15 +65,16 @@ Without any source, the fourth line becomes: `**Assumption:** nobody has watched
 
 ## From pains to opportunities
 
-Each hot spot can become a draft opportunity. Problems people have before they reach the product count too. If they don't know it exists, that's a problem for acquisition.
+Each hot spot can become a draft opportunity. Problems people have before they reach the product count too. Say where in the funnel each one holds people back, as in `funnel-and-metric-tree.md`. If people don't know the product exists, that's acquisition.
 
-- Write it as the person would say it: "I wait on hold while three kids need breakfast."
+- Use "I" in the title only when somebody said it: "I wait on hold while three kids need breakfast." Otherwise describe it: "Parents wait on hold while getting children ready."
 - `Trigger` is the step and the moment. `Current Workaround` is what they do about it today.
-- `Competition View` is how other products and ways of coping deal with it, from a web search. Give the source.
+- `Competition View` is how other products and ways of coping deal with it, from a web search, with the source. Write "Not looked up yet" when you couldn't search or found nothing. Never fill it in from memory.
 - `Desired end state` is their world without the problem: "The visit is settled before the kids have finished breakfast."
 - `Customer Evidence` is who said or did what, when, and how many people. Write "None yet" when there's none.
-- `Input Metrics` lists the input metrics it holds back, one line each, when there are any: "**Parents who book on their first try** (up): people give up while on hold. More first bookings means more visits booked the same day." Use the metric's name from the tree. Add "not tracked yet" when the builder didn't want to save it as a metric.
+- `Key Metric` is what people do when this task works for them, with its exact name in the metric tree, where it is in the funnel, and how it moves the product outcome: "Parents who book on their first try. Activation. More of them means more visits booked the same day."
+- `Input Metrics` lists what moves that key metric, one line each, such as parents who book without calling twice, or CSAT right after booking. See "The same shape at two levels" in `product-outcomes.md`.
 - Leave the solution out. "There's no online booking" is a solution in disguise. The pain is waiting on hold.
-- A pain that's only assumed can become an opportunity. Mark the assumption in its description.
+- A pain that's only assumed can become an opportunity, marked in its description. When the whole map is assumed, propose one or two at most, and say that asking people comes first. Five guesses in a row look like research.
 
 Bad: "Parents need a booking app with reminders." That names a solution, and it hides which step hurts.
