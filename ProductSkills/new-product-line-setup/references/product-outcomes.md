@@ -6,9 +6,21 @@
 |:--|:--|:--|
 | Business outcome | Which business result matters now? | Increase revenue |
 | User's goal | What do people want to achieve in their lives? | Stay close to friends who live far away |
-| Job | What do they hire the product to do? | "When something happens in my day, I want to share it with a friend right away, so we stay part of each other's lives" |
-| Product outcome | What do people do in the product to get the job done? | People send messages to friends |
+| Job | What do they hire the product to do? | "When a friend is on my mind, I want to connect with them right away, so we stay part of each other's lives" |
+| Product outcome | What do people do in the product to get the job done? | People connect with their friends |
 | Opportunity | Which task in that job goes wrong for them? | "I have files on my phone that I want to share with my friends, and I can't" |
+
+## Keep the levels apart
+
+| | Messaging app | What it's for |
+|:--|:--|:--|
+| Goal | Feel close to friends who live far away | Tells you why any of this matters to people |
+| Job | Connect with them | **The product outcome counts this getting done** |
+| How they do it in this product | Send a message | How you count it: times people connect, counted as messages sent |
+| Task inside it | Attach a file | An input. It can be an opportunity when it stops people |
+| Use case | Tell a friend I'm running late | One of many reasons to do the job. Never the product outcome |
+
+People don't want to send files. They want to connect, and sending a file is part of that story. When a product outcome sounds like a task, ask "What is that part of?" until you reach the job. When it can't be counted any more, you've gone up to the goal, so come back down one level.
 
 ## The same shape at two levels
 
@@ -16,19 +28,19 @@ A product outcome and an opportunity are built the same way. Each has a key metr
 
 | | Product outcome | Opportunity |
 |:--|:--|:--|
-| Looks at | The job: share what happens in my day | A task in the job: share the files on my phone |
-| Key metric | Messages people send to friends | People who share a file from their phone |
+| Looks at | The job: connect with my friends | A task in the job: share the files on my phone |
+| Key metric | Times people connect with friends, counted as messages sent | People who share a file from their phone |
 | Input metrics | Acquisition, activation, retention, referral, and the Sean Ellis score | What moves that task, such as people who try it, manage it and do it again, and CSAT |
 | Where it's saved | The outcome's own metric, with its input metrics on the Signals tab | In the metric tree, under the funnel metric it helps. The opportunity names it in its `Key Metric` block |
 
-More people sharing files means more messages sent, so the opportunity moves the product outcome. If you can't say that sentence, the opportunity sits under the wrong outcome.
+More people sharing files means they connect more often, so the opportunity moves the product outcome. If you can't say that sentence, the opportunity sits under the wrong outcome.
 
 The key metric of an opportunity counts the task getting done, whichever solution does it. "People who share a file from their phone" is good. "People who tap the attach button" belongs to one solution.
 
 ```markdown
 **Key metric:** People who share a file from their phone
 **Where in the funnel:** retention. People who can't do it here go back to email (assumed)
-**Moves the product outcome:** each shared file is a message (assumed)
+**Moves the product outcome:** sharing a file is one more time they connect (assumed)
 **Assumption:** we don't know how many people try and give up. Ask ten people about the last file they sent
 ```
 
@@ -67,13 +79,16 @@ The top product outcome is the North Star. `north-star-and-games.md` helps you f
 
 A product outcome has to pass all three:
 
-1. **Would people want to do this in their own lives, even if our company gained nothing?** It should get the job done and bring them closer to their goal.
+1. **Do people need this, want it, or do it willingly because of what they get out of it, even if our company gained nothing?** It should get the job done and bring them closer to their goal.
 2. **Can we see them do it?** Someone has to be able to count it again and again: in the product, or by asking everyone while there are only a few. If the exact thing can't be counted, use the closest thing that can, and say what it stands in for.
-3. **If more people did it, would the business outcome follow?** Say how. Until there's evidence, this is an assumption, so mark it.
+3. **If people did it more, would the business outcome follow?** Say how. Until there's evidence, this is an assumption, so mark it.
+
+**It needs both: the main reason people get value, and what the business wants.** When only the business wants it, the product outcome is wrong, and there's nothing to balance. Go back to the goal and the job and choose again. When only the users want it, it's wrong too: look for the part of their job that also helps the business.
 
 | Written as | 1 | 2 | 3 | Verdict |
 |:--|:--|:--|:--|:--|
-| People send messages to friends | Yes | Yes | Yes | Good |
+| People connect with their friends, counted as messages sent | Yes | Yes | Yes | Good |
+| People share files | Partly | Yes | Perhaps | Fails. It's a task in connecting. Keep it as an input |
 | Parents book a doctor's visit the day their child gets sick | Yes | Yes | Yes | Good |
 | More accounts created | No | Yes | Perhaps | Fails. Nobody's goal is to have an account. It's acquisition |
 | People spend more time in the app | No | Yes | Perhaps | Fails. That's what the company wants. Time counts only when it's what people came for, such as listening to music |
@@ -91,7 +106,7 @@ An input metric is something that drives the product outcome and that the team c
 |:--|:--|:--|
 | Acquisition | New people who have the job and try the product | New people who open the app each week |
 | Activation | New people who get what they came for, for the first time | New people who get a first reply |
-| Retention | People who come back when they have the job again | People who sent messages this month and last month |
+| Retention | People who come back when they have the job again | People who connected with a friend this month and last month |
 | Referral | People who bring in someone else | People whose invite was accepted |
 | Sean Ellis score | People who'd be very disappointed if they could no longer use the product | People who answer "very disappointed" |
 
@@ -135,7 +150,7 @@ It's one or the other. Don't save the same number as both.
 
 ## Metric and target
 
-- Count people who got the job done, over a period that fits how often they have the job. Count how often they did it, such as messages sent, when doing it more means they get more out of it. Somebody books a doctor a few times a year, so a weekly count per person would say nothing.
+- Count people who got the job done, over a period that fits how often they have the job. Count how often they did it, such as times people connect with a friend, when doing it more means they get more out of it. Somebody books a doctor a few times a year, so a weekly count per person would say nothing.
 - For 0 to 1, a small count is a good target: "5 clinics book their visits with it by 31 March". Call it a guess.
 - For a mature product, start from the real current value.
 

@@ -13,7 +13,7 @@ This skill defines the top of Teresa Torres's opportunity solution tree. The job
 
 Jeff credits Teresa's tree for the idea of one problem with many solutions, which shaped his own canvas. They don't compete: the tree picks the problem and the solution, and the story map works out what to build.
 
-An outcome that names a feature, a screen or a release belongs in a story map. In a messaging app, "people send messages to friends" goes in the tree. "People reply from the notification without opening the app" goes in the story map of the solution that adds replies.
+An outcome that names a feature, a screen or a release belongs in a story map. In a messaging app, "people connect with their friends" goes in the tree. "People reply from the notification without opening the app" goes in the story map of the solution that adds replies.
 
 ## Don't map the whole product
 

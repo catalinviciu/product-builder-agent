@@ -8,13 +8,13 @@ An invented example, for a messaging app:
 
 ```
 Business outcome     Monthly revenue
-  North Star         Messages people send to friends
+  North Star         Times people connect with friends (messages sent)
     Acquisition: new people who open the app
     Activation: new people who get a first reply
       Activation step 1: new people who finish signing up
       Activation step 2: new people who find a friend here
       Activation step 3: new people who send a first message
-    Retention: people who send messages this week and last week
+    Retention: people who connect with a friend this week and last week
       People who share a file from their phone        <- key metric of an opportunity
         CSAT: sharing a file
     Referral: people whose invite was accepted
@@ -87,7 +87,7 @@ Something that hurts people and doesn't fit any stage may belong to another job.
 
 1. **Show the whole tree** as text first, like the one above, with this product's own words. It helps a builder who has never seen one.
 2. **Say which one or two matter now,** and why: where the numbers show people stopping, or where the evidence shows the most pain. Bringing in more people doesn't help while the ones who arrive never reach the aha moment.
-3. **With no data,** start with activation in a 0 to 1 product, since nothing else can be learned before somebody gets the job done once. In a mature product, start where the growth strategy table in `business-outcomes.md` points, and call it a guess.
+3. **With no data,** start with activation in a 0 to 1 product, since nothing else can be learned before somebody gets the job done once. In a mature product, first ask for the numbers or where people give up. Without either, the growth strategy table in `business-outcomes.md` gives a first guess. Call it that.
 4. **Ask which ones to save.** Recommend only those somebody will look at. The others can come later.
 
 An empty metric is honest. Never fill in a value because the tree looks unfinished.

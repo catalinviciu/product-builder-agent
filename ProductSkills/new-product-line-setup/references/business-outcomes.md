@@ -2,6 +2,8 @@
 
 A business outcome is a result for the business, measured in money or something very close to it. Usually it moves later than the product outcome, because it follows from what people do.
 
+It usually comes from senior leaders. In the rest of the work it's mainly there to check the product outcome: one that doesn't lead here is the wrong one, however much people like it.
+
 Define it for one product line. What another product earns or costs belongs to that product's line.
 
 ## Start with the business context
@@ -68,7 +70,7 @@ The matrix is only for growth. There's no framework here yet for protecting reve
 | Market development | Learn both again for the new customers. Their job and habits may differ | Acquisition and activation |
 | Diversification | Mostly guesses. Treat it as 0 to 1 and label them | Activation: whether anyone gets the job done at all |
 
-The last column is where to look first. What people really do overrules it.
+The last column is a first guess at where to look. It doesn't decide the product outcome, and what people really do overrules it.
 
 **One product line or two?** An add-on or an upgrade that people use inside the product stays in its product line. Something people would choose, use and pay for separately is another product, so it gets its own product line.
 

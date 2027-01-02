@@ -2,7 +2,7 @@
 
 A guardrail is a metric that must not get worse while the team pushes the product outcome. It's also called a counter metric or a health metric.
 
-Any number can go up in a way that hurts people or the business. In a messaging app, the team could raise the number of messages sent by nudging people to message strangers. The outcome goes up, and people start blocking each other and leave. A guardrail shows that early, while it's cheap to undo.
+Any number can go up in a way that hurts people or the business. In a messaging app, the team could raise the number of times people connect by nudging people to message strangers. The outcome goes up, and people start blocking each other and leave. A guardrail shows that early, while it's cheap to undo.
 
 ## How to find it
 
@@ -34,9 +34,9 @@ Then show the one most likely to go wrong here: the metric, why it fits this pro
 
 | Written as | Verdict |
 |:--|:--|
-| Messages sent, with people who block or report someone as the guardrail | Good. Pushing messages too hard causes exactly this |
+| Times people connect, with people who block or report someone as the guardrail | Good. Pushing people to message too much causes exactly this |
 | Visits booked online, with visits clinic staff had to fix by hand | Good. It protects the people who pay for a mistake |
-| Messages sent, with messages received | Bad. Both go up together, so it warns about nothing |
+| Times people connect, with messages received | Bad. Both go up together, so it warns about nothing |
 | Visits booked online, with company revenue | Bad. Too far away. By the time it moves, nobody knows why |
 | Quality doesn't suffer | Bad. Nobody can count it |
 

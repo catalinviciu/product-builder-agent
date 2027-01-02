@@ -4,6 +4,8 @@ The North Star is the top product outcome: the one number that best shows people
 
 Choosing it means choosing how the product plans to win. Two products in the same market can choose differently, because they serve different jobs or earn money differently.
 
+**It has to be true for both sides.** People need it, want it or are willing to do it because they get something out of it, and it's a sign that the business is doing well. People watch more films when they keep finding films worth watching, and then they also keep their subscription. If only the business wants it, the outcome is wrong, so choose another one.
+
 ## The three games
 
 Amplitude sorts digital products by what people come to them for. Each kind is a game with its own way to win.
@@ -29,6 +31,7 @@ Then check it against the goal and the job. If the game doesn't fit them, the ga
 - **Choose one for the North Star.** Most products have a bit of all three. Pick the one the main job belongs to, since the games pull in different directions. A shop that gets people to browse longer can sell less.
 - **Different jobs can play different games.** In a marketplace, buyers are in a transaction, and for sellers it's often work they want finished.
 - **An industry is only a hint.** A video app for training staff is in media, and its users want to get better at their job.
+- **Use the goal and the whole job, never a task or a single use case.** Telling a friend I'm running late looks like getting something done. It's one of many reasons to connect, and the goal behind them all is to feel close. That's attention.
 - **If none fits,** leave the game out and write the outcome from the job.
 
 Suggest the game yourself, with the reason from their goal and job, and ask what you've got wrong. Explain it in plain words first. "Game" is a strange word when you hear it for the first time.
@@ -39,8 +42,8 @@ Use this to draft the North Star and what goes under it.
 
 | | Attention | Transaction | Productivity |
 |:--|:--|:--|:--|
-| The North Star counts | Time or activity people chose and valued | Things people got, and that arrived or happened as promised | Work finished |
-| For example | Hours of music people listen to | Nights booked, orders delivered on time | Tasks completed per team, files shared per account |
+| The North Star counts | Time people valued, or how often they did what they came for | Things people got, and that arrived or happened as promised | Work finished |
+| For example | Hours of music people listen to, times people connect with friends | Nights booked, orders delivered on time | Tasks completed per team, files shared per account |
 | Breaks when it counts | Time people didn't mean to spend | Orders that were returned or cancelled | Time in the product, logins |
 | The aha moment is often | Finding the first thing they love, or a first reply | Getting the first order, and it's right | Finishing the first real piece of work |
 | Coming back means | As often as they have free moments | The next time they need it, which can be months away | Each time the work comes up |
@@ -57,10 +60,10 @@ Two products can play the same game and need different North Stars:
 | Subscriptions | People getting enough out of it to keep paying |
 | A share of each sale | Sales that go well for both sides |
 | Advertising | Time and activity people chose, since that's what brings them back |
-| Selling to companies | Teams getting their work done, since their manager decides about renewal |
+| Selling to companies | Users getting their job done. The buyer pays when that happens and their company does better because of it, so the North Star follows the user |
 | Nothing directly, as with an internal tool | Colleagues finishing their work correctly, with less effort. The cost itself is the business outcome |
 
-If the North Star could go up for a year while the business outcome stays flat, choose another one.
+**Use the business outcome to check the choice.** It usually comes from senior leaders, and the goal and the job tell you what to count. If the North Star could go up for a year while the business outcome stays flat, choose another one.
 
 ## Good or bad
 
@@ -73,7 +76,8 @@ It has to pass the three questions in `product-outcomes.md`. Also check:
 
 | Product | Written as | Verdict |
 |:--|:--|:--|
-| Messaging app | Messages people send to friends | Good. It's the job being done |
+| Messaging app | Times people connect with friends, counted as messages sent | Good. It's the job being done, and the more they connect, the more they get out of it |
+| Messaging app | Files people share | Bad as a North Star. Nobody wants to send files. It's one task in connecting, so it's an input |
 | Music app | Time people spend listening | Good. Listening is what they came for |
 | Grocery delivery | Items received on time each month | Good. Better than items ordered, because it counts what arrived |
 | Any | Registered users, downloads, page views | Bad. They grow while nobody gets anything |

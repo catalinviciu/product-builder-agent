@@ -259,7 +259,7 @@ Research may have found several jobs. Keep them all: each one can have its own p
 
 **Which game the product plays**
 
-Work out from the goal and the job what people come for: to spend time well, to get hold of something, or to get something done. That tells you what winning looks like, and what the North Star should count. Propose it with your reason.
+Work out from the goal and the job what people come for: to spend time well, to get hold of something, or to get something done. That tells you what winning looks like, and what the North Star should count. Use the goal and the whole job for this, never a single task or use case. Propose it with your reason.
 
 **The product outcome**
 
@@ -279,6 +279,8 @@ A team that pushes hard on one number can damage something else without noticing
 **What good looks like**
 
 - The North Star passes all three questions, and so does the only product outcome when there's one. Others can use the exception in `references/product-outcomes.md`.
+- It shows both the main reason people get value and what the business wants. If it's only one of them, it's the wrong outcome.
+- It counts the job getting done. Tasks inside the job are inputs.
 - It counts what winning means in this product's game, and fits how the company earns money.
 - You can say the North Star in one line: when **people** do **this** more, they get **that**, and the business gets **the business outcome**.
 - The North Star is about the whole job. Every outcome would survive if any single feature were replaced.

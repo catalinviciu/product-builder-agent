@@ -10,9 +10,9 @@ Say it in your own words, in a sentence, when you get there.
 |:--|:--|:--|
 | Business outcome | The result your company needs now: earn more, keep what it earns, or spend less | Increase revenue |
 | User's goal | What your users want in their lives, even if your product didn't exist | Stay close to friends who live far away |
-| Job | What they'd hire your product to do, in one particular moment | "When something happens in my day, I want to share it with a friend right away, so we stay part of each other's lives" |
+| Job | What they'd hire your product to do, in one particular moment | "When a friend is on my mind, I want to connect with them right away, so we stay part of each other's lives" |
 | Today | How they manage it now, with or without you | They call when they find the time, and forget half of it |
-| Product outcome | What people do in the product when it's working for them | People send messages to friends |
+| Product outcome | What people do in the product when it's working for them | People connect with their friends |
 | North Star | The one product outcome that says best if people get what they came for | The same one. It's the main job |
 | Funnel | The stages people go through, from finding the product to telling others about it | They open the app, get a first reply, come back, invite someone |
 | Aha moment | The first time they get what they came for | The first reply from a friend |
@@ -89,6 +89,8 @@ Rules:
 | Setting up counted as the aha moment: "they imported their data" | They haven't got anything out of it yet, so the team improves the wrong step | "What's the first thing it did for them?" |
 | Two directions at once: "grow and cut costs" | They pull the work in different directions, and nobody can choose between ideas | "If you could only have one this year, which one?" |
 | What the company wants as the product outcome: sign-ups, time in the app, satisfaction | It can go up while people get nothing out of it, and then the business outcome doesn't follow | "What do they get out of it? What would we see them do?" |
+| A product outcome that only the business wants | It's the wrong outcome. People won't keep doing something they get nothing from | "What do they want that would also be good for the company?" |
+| A task as the product outcome: "people share files" | It's one part of a bigger job, so the team improves that part while the job stays undone | "What is that part of?" |
 | A product outcome about one feature | The outcome should survive if the feature is replaced. This belongs to the solution's story map | "What does using it help them do?" |
 | One team starting on several outcomes at once | Each needs its own interviews, tests and numbers, so all of them go slower. Having them in the tree is fine | "Which one would change most if it worked?" Keep the others. With several teams, each can take one |
 | "We need more users first" when new ones don't stay | Bringing in more people repeats what happened to the first ones | Show the numbers. "What happened to the last ten who tried it?" |
