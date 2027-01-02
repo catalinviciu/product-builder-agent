@@ -47,9 +47,9 @@ Use this to draft the North Star and what goes under it.
 | Breaks when it counts | Time people didn't mean to spend | Orders that were returned or cancelled | Time in the product, logins |
 | The aha moment is often | Finding the first thing they love, or a first reply | Getting the first order, and it's right | Finishing the first real piece of work |
 | Coming back means | As often as they have free moments | The next time they need it, which can be months away | Each time the work comes up |
-| A guardrail to consider | People who mute, block or cut back | Returns, cancellations, complaints | Mistakes, work done twice |
+| A guardrail to consider | People who mute, block or cut back, spam, time nobody was watching | Returns, cancellations, complaints, fake reviews | Mistakes, work done twice |
 
-**Time spent** is a good North Star only in the attention game, and only for time people are glad they spent. Anywhere else it fails the first question in `product-outcomes.md`.
+**Time spent** is a good North Star only in the attention game, and only for time people chose to spend. Anywhere else it fails the first question in `product-outcomes.md`.
 
 ## The way the company earns money changes the choice
 
@@ -72,14 +72,16 @@ It has to pass the three questions in `product-outcomes.md`. Also check:
 - **It moves early.** It tells you something before the revenue does.
 - **Everyone understands it** without an explanation.
 - **The team can move it,** and only by improving the things under it. A number one person can push up in an afternoon is too low in the tree.
+- **It counts what people chose to do.** Choosing to do more is the sign of value. If the number can grow without anyone choosing, count something closer to the choice, such as a message that gets a reply. Use a guardrail for what's left.
 - **It says what you're trying to win.** Somebody who reads it can guess what the product is for.
 
 | Product | Written as | Verdict |
 |:--|:--|:--|
-| Messaging app | Times people connect with friends, counted as messages sent | Good. It's the job being done, and the more they connect, the more they get out of it |
+| Messaging app | Times people connect with friends, counted as messages that get a reply | Good. It's the job being done, and the more they connect, the more they get out of it |
 | Messaging app | Files people share | Bad as a North Star. Nobody wants to send files. It's one task in connecting, so it's an input |
 | Music app | Time people spend listening | Good. Listening is what they came for |
 | Grocery delivery | Items received on time each month | Good. Better than items ordered, because it counts what arrived |
+| Messaging app | Messages sent | Weak. Spam raises it, and nobody connects |
 | Any | Registered users, downloads, page views | Bad. They grow while nobody gets anything |
 | Any | Daily active users | Bad by itself. Say what active people got done |
 | Any | Monthly revenue | Bad as a North Star. It's the business outcome |

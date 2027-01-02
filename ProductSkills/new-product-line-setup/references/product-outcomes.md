@@ -16,7 +16,7 @@
 |:--|:--|:--|
 | Goal | Feel close to friends who live far away | Tells you why any of this matters to people |
 | Job | Connect with them | **The product outcome counts this getting done** |
-| How they do it in this product | Send a message | How you count it: times people connect, counted as messages sent |
+| How they do it in this product | Send a message | How you count it: times people connect, counted as messages that get a reply |
 | Task inside it | Attach a file | An input. It can be an opportunity when it stops people |
 | Use case | Tell a friend I'm running late | One of many reasons to do the job. Never the product outcome |
 
@@ -29,7 +29,7 @@ A product outcome and an opportunity are built the same way. Each has a key metr
 | | Product outcome | Opportunity |
 |:--|:--|:--|
 | Looks at | The job: connect with my friends | A task in the job: share the files on my phone |
-| Key metric | Times people connect with friends, counted as messages sent | People who share a file from their phone |
+| Key metric | Times people connect with friends, counted as messages that get a reply | People who share a file from their phone |
 | Input metrics | Acquisition, activation, retention, referral, and the Sean Ellis score | What moves that task, such as people who try it, manage it and do it again, and CSAT |
 | Where it's saved | The outcome's own metric, with its input metrics on the Signals tab | In the metric tree, under the funnel metric it helps. The opportunity names it in its `Key Metric` block |
 
@@ -40,7 +40,7 @@ The key metric of an opportunity counts the task getting done, whichever solutio
 ```markdown
 **Key metric:** People who share a file from their phone
 **Where in the funnel:** retention. People who can't do it here go back to email (assumed)
-**Moves the product outcome:** sharing a file is one more time they connect (assumed)
+**Moves the product outcome:** friends reply to the files they get, so it's one more time they connect (assumed)
 **Assumption:** we don't know how many people try and give up. Ask ten people about the last file they sent
 ```
 
@@ -79,7 +79,7 @@ The top product outcome is the North Star. `north-star-and-games.md` helps you f
 
 A product outcome has to pass all three:
 
-1. **Do people need this, want it, or do it willingly because of what they get out of it, even if our company gained nothing?** It should get the job done and bring them closer to their goal.
+1. **Do people need this, want it, or do it willingly because of what they get out of it, even if our company gained nothing?** It should get the job done and bring them closer to their goal. The proof is that they consciously choose to do it more. Activity that happens without a choice, such as a video that plays on by itself, proves nothing until they show they're still there.
 2. **Can we see them do it?** Someone has to be able to count it again and again: in the product, or by asking everyone while there are only a few. If the exact thing can't be counted, use the closest thing that can, and say what it stands in for.
 3. **If people did it more, would the business outcome follow?** Say how. Until there's evidence, this is an assumption, so mark it.
 
@@ -87,7 +87,7 @@ A product outcome has to pass all three:
 
 | Written as | 1 | 2 | 3 | Verdict |
 |:--|:--|:--|:--|:--|
-| People connect with their friends, counted as messages sent | Yes | Yes | Yes | Good |
+| People connect with their friends, counted as messages that get a reply | Yes | Yes | Yes | Good. A reply shows that two people connected. Spam gets none |
 | People share files | Partly | Yes | Perhaps | Fails. It's a task in connecting. Keep it as an input |
 | Parents book a doctor's visit the day their child gets sick | Yes | Yes | Yes | Good |
 | More accounts created | No | Yes | Perhaps | Fails. Nobody's goal is to have an account. It's acquisition |

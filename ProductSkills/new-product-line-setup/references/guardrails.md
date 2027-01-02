@@ -4,6 +4,19 @@ A guardrail is a metric that must not get worse while the team pushes the produc
 
 Any number can go up in a way that hurts people or the business. In a messaging app, the team could raise the number of times people connect by nudging people to message strangers. The outcome goes up, and people start blocking each other and leave. A guardrail shows that early, while it's cheap to undo.
 
+It has two purposes:
+
+1. **Protect people and the business** from damage, as above.
+2. **Protect the North Star from activity that isn't real.** The number goes up and nobody got anything, so the team believes it's winning.
+
+| Product | The number could grow because of | Protect it with |
+|:--|:--|:--|
+| Video streaming | Films that keep playing after the person fell asleep | Ask "Are you still watching?" before playing on, and watch the share of time that nobody confirmed |
+| Messaging app | Spam | Watch the share of messages reported as spam or sent to strangers |
+| Review site | Fake reviews | Watch the share of reviews removed as fake |
+
+Spam and fakes never decide what the product outcome is. They belong in the guardrail. When the product has a way to keep them out of the count, such as that question, write it in the block under `**Keeps the number honest:**`.
+
 ## How to find it
 
 **Propose one first.** Use everything you've learned: how the company earns money, the goal and the job, today's map with its pains, the evidence, and what the code shows. Most builders haven't thought about guardrails, and a real example teaches them what one is.
@@ -12,7 +25,8 @@ Imagine the number doubles and the builder still regrets it. Work out what happe
 
 | What could get worse | Ask | Examples |
 |:--|:--|:--|
-| What people get out of it | Could people do it more and get less? | Messages that get a reply, visits that had to be booked again |
+| Whether it's real | Could it grow with nobody choosing it? | Spam, fake reviews, videos playing to an empty room |
+| What people get out of it | Could people do it more and get less? | Visits that had to be booked again, orders returned |
 | Trust and safety | Could it annoy, trick or harm someone? | People who block or report someone, people who turn off notifications |
 | Another part of the product | Could it pull people away from something that matters? | Use of the main feed when a new feature competes with it |
 | How well the product works | Could it get slower or break more often? | Failed bookings, time until a page opens |
@@ -36,7 +50,7 @@ Then show the one most likely to go wrong here: the metric, why it fits this pro
 |:--|:--|
 | Times people connect, with people who block or report someone as the guardrail | Good. Pushing people to message too much causes exactly this |
 | Visits booked online, with visits clinic staff had to fix by hand | Good. It protects the people who pay for a mistake |
-| Times people connect, with messages received | Bad. Both go up together, so it warns about nothing |
+| Messages that get a reply, with replies received | Bad. Both go up together, so it warns about nothing |
 | Visits booked online, with company revenue | Bad. Too far away. By the time it moves, nobody knows why |
 | Quality doesn't suffer | Bad. Nobody can count it |
 
@@ -65,6 +79,7 @@ Save it in the `Guardrail` block:
 **Metric:** people who block or report someone, per 1,000 who sent a message, each week
 **Protects:** people from messages they don't want
 **Limit:** stays under 5
+**Keeps the number honest:** only messages that get a reply count
 **If we cross it:** we stop the last change and look at who was blocked and why
 **Assumption:** 5 is a guess. Measure the normal level in January
 ```

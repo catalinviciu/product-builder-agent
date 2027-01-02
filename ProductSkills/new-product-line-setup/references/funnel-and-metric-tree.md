@@ -8,7 +8,7 @@ An invented example, for a messaging app:
 
 ```
 Business outcome     Monthly revenue
-  North Star         Times people connect with friends (messages sent)
+  North Star         Times people connect with friends (messages that get a reply)
     Acquisition: new people who open the app
     Activation: new people who get a first reply
       Activation step 1: new people who finish signing up
