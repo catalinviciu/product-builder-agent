@@ -107,14 +107,15 @@ function describeItem(item, data) {
 
 function describeContext(item, data) {
   const above = data.ancestorsOf(item);
-  const outcomes = [item, ...above].filter((e) => e.level === "product_outcome");
   const others = data.items.filter((e) => e.level === "product_outcome" && e !== item && !above.includes(e) && !CLOSED.has(e.status));
-  // An outcome can leave out its goal and job when they're the same as another one's
-  const borrowed = outcomes.some((e) => data.sharesWithAnother(e)) ? others : [];
+  // Each goal has one job and one outcome, so the judge has to see what the other outcomes are for
+  const describeOther = (e) => [
+    `#### Another product outcome\n\n**Product outcome:** ${oneLine(e.title)}`,
+    ...["User's Goal", "Job They Hire the Product For"].map((label) => data.block(e, label)).filter(Boolean).map((b) => `**${oneLine(b.label)}**\n${quoted(b.content)}`),
+  ].join("\n\n");
   return [
     ...above.map((e) => `#### Above it\n\n${describeItem(e, data)}`),
-    ...borrowed.map((e) => `#### Another product outcome\n\n${describeItem(e, data)}`),
-    item.level === "product_outcome" && !borrowed.length && others.length > 0 && `#### Other product outcomes in the export\n\n${others.map((e) => `- ${oneLine(e.title)}`).join("\n")}`,
+    ...(item.level === "product_outcome" ? others.map(describeOther) : []),
   ].filter(Boolean).join("\n\n") || "Nothing else is in the export.";
 }
 
@@ -206,7 +207,7 @@ function prepare(file, { line, only, since }) {
     }
   }
 
-  const skillFile = path.join(SKILL_DIR, "..", "new-product-line-setup", "SKILL.md");
+  const skillFile = path.join(SKILL_DIR, "..", "..", "ProductSkills", "new-product-line-setup", "SKILL.md");
   writeJson(path.join(folder, "run.json"), {
     date: stamp.slice(0, 10), source: path.basename(file), isWhole: data.isWhole,
     productLine: data.productLine && { id: data.productLine.id, name: data.productLine.name },

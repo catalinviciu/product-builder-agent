@@ -12,7 +12,7 @@ type Metric = { id: string; name: string; metricType: string; frequency: string;
 type Result = { check: string; text: string; result: 'pass' | 'fail' | 'unknown' | 'split'; detail: string };
 type Judged = { number: number; id: string; level: string; questions: string[]; unavailable: { check: string }[]; schema: Result[]; quality: Result[] };
 
-const script = path.resolve('..', 'ProductSkills', 'product-line-evaluator', 'scripts', 'evaluate.mjs');
+const script = path.resolve('..', 'evals', 'define-product-line', 'scripts', 'evaluate.mjs');
 const root = mkdtempSync(path.join(tmpdir(), 'product-agent-evaluator-'));
 after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
 
@@ -80,7 +80,7 @@ test('a product line that follows the output schema passes every schema check', 
   assert.equal(error, '');
   assert.deepEqual(items.map((i) => i.id), ['bo', 'po', 'op']);
   assert.deepEqual(problems(items), []);
-  assert.deepEqual(items.map((i) => i.questions.join(' ')), ['BO1 BO2 BO3 EV1', 'PO1 PO2 PO3 PO4 EV1', 'OP1 OP2 OP3 EV1']);
+  assert.deepEqual(items.map((i) => i.questions.join(' ')), ['BO1 BO2 BO3 EV1', 'PO1 PO2 PO3 PO4 PO5 EV1', 'OP1 OP2 OP3 EV1']);
 });
 
 test('each broken rule fails its own check and nothing else', () => {
@@ -112,17 +112,24 @@ test('each broken rule fails its own check and nothing else', () => {
   }
 });
 
-test('an outcome can share the goal and job of another one, and needs its own guardrail', () => {
+test('each goal has one job and one product outcome, and each outcome its own guardrail', () => {
   const pl = clinics();
-  pl.entities.po2 = item('po2', 'product_outcome', 'New parents book their first visit', 'A step towards the other one. Same goal and job as Parents book a visit.', [block('Strategic Alignment', 'A step')], { parentId: 'po', metricId: 'm-act' });
-  const { items } = prepare(pl);
-  assert.deepEqual(problems(items).filter((p) => p.includes(' fail')), [
-    'po2 PO-S3 fail: Missing or empty: "Guardrail".',
-    'po2 PO-S9 fail: There\'s no metric called "Guardrail: ..." directly under the outcome\'s metric.',
+  const { po } = pl.entities;
+  pl.entities.po2 = { ...structuredClone(po), id: 'po2', title: 'Parents ask a nurse', metricId: 'm-2', children: [] };
+  pl.entities.po2.blocks[1].content = 'When a fever starts, I want to ask a nurse, so I can sleep.\nWhen it is over, I want to cancel, so I am not charged.';
+  pl.metrics.push(metric('m-2', 'Questions answered', 'product', 'm-bo'));
+  assert.deepEqual(problems(prepare(pl).items), [
+    'po PO-S12 fail: The same goal is on "Parents ask a nurse".',
+    `po2 PO-S9 fail: There's no metric called "Guardrail: ..." directly under the outcome's metric.`,
+    'po2 PO-S12 fail: It has 2 jobs.\nThe same goal is on "Parents book a visit the day their child gets sick".',
   ]);
-  pl.entities.po2.blocks.push(pl.entities.po.blocks[4]);
-  pl.metrics.push(metric('m-guard2', 'Guardrail: parents who never show up', 'product', 'm-act'));
+
+  pl.entities.po2.blocks[0].content = 'Sleep well';
+  pl.entities.po2.blocks[1].content = 'When a fever starts, I want to ask a nurse, so I can sleep.';
+  pl.metrics.push(...[1, 2].map((n) => metric(`m-2-${n}`, `Guardrail: number ${n}`, 'product', 'm-2')));
   assert.deepEqual(problems(prepare(pl).items), []);
+  pl.metrics.push(metric('m-2-3', 'Guardrail: number 3', 'product', 'm-2'));
+  assert.match(problems(prepare(pl).items).join(), /^po2 PO-S9 fail: There are 3 guardrails/);
 });
 
 test('a single opportunity or outcome says what can not be checked', () => {

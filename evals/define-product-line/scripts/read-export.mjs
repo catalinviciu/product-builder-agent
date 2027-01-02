@@ -75,8 +75,6 @@ export function readExport(json, wantedLine) {
       return under;
     },
     block: (item, label) => (item.blocks ?? []).find((b) => b.label?.trim().toLowerCase() === label.toLowerCase()),
-    /** "Same goal and job as <title>" in the description. Gives the words, so callers can see what's shared. */
-    sharesWithAnother: (item) => String(item.description ?? "").match(/\bsame\b[^.\n]*?\b(goal|job)\b[^.\n]*?\bas\b/i)?.[0].toLowerCase(),
     hasGuardrail(item) {
       const metric = data.metricOf(item);
       return Boolean(data.block(item, "Guardrail")?.content?.trim())

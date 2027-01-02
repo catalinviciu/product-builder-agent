@@ -30,8 +30,8 @@ const FREQUENCIES = ["daily", "weekly", "monthly", "quarterly"];
 const FORMATS = ["number", "currency_usd", "currency_eur", "currency_gbp", "percentage"];
 const DIRECTIONS = ["increase revenue", "protect revenue", "reduce costs"];
 const STRATEGIES = ["market penetration", "product development", "market development", "diversification"];
-/** The blocks an outcome may leave out by saying it has the same ones as another, and the word that says so. Every outcome has its own guardrail. */
-const SHAREABLE = { "User's Goal": "goal", "Job They Hire the Product For": "job", "How People Do It Today": "" };
+/** What's kept on the business outcome until there's a product outcome to put it on. */
+const MOVES_TO_PRODUCT_OUTCOME = ["User's Goal", "Job They Hire the Product For", "How People Do It Today"];
 
 /** The app fills new items with a question in italics. That counts as empty. */
 const filled = (text) => typeof text === "string" && text.trim() !== "" && !/^\*[^*]+\?\*$/.test(text.trim());
@@ -74,11 +74,7 @@ function metric(item, data) {
 }
 
 function mandatoryBlocks(item, data) {
-  const shared = item.level === "product_outcome" ? data.sharesWithAnother(item) : undefined;
-  const missing = LEVELS[item.level].mandatory.filter((label) => {
-    if (filled(data.block(item, label)?.content)) return false;
-    return !(shared && label in SHAREABLE && shared.includes(SHAREABLE[label]));
-  });
+  const missing = LEVELS[item.level].mandatory.filter((label) => !filled(data.block(item, label)?.content));
   // Today's map can wait until somebody works on the outcome, as long as another outcome has one
   const today = "How People Do It Today";
   if (missing.includes(today) && data.items.some((e) => e !== item && e.level === "product_outcome" && filled(data.block(e, today)?.content))) {
@@ -136,7 +132,7 @@ function direction(item, data) {
 }
 
 function movedOn(item, data) {
-  const left = Object.keys(SHAREABLE).filter((l) => data.block(item, l));
+  const left = MOVES_TO_PRODUCT_OUTCOME.filter((l) => data.block(item, l));
   if (!left.length) return pass;
   const hasOutcome = data.items.some((e) => e.level === "product_outcome" && e.parentId === item.id);
   if (hasOutcome) return fail(`Still on the business outcome, although there's a product outcome: ${list(left)}.`);
@@ -152,8 +148,21 @@ function hasProductOutcome(item, data) {
 
 function job(item, data) {
   const text = plain(data.block(item, "Job They Hire the Product For")?.content);
-  if (!filled(text)) return data.sharesWithAnother(item)?.includes("job") ? pass : unknown("There's no job to check.");
+  if (!filled(text)) return unknown("There's no job to check.");
   return /\bwhen\b[\s\S]+\bwant(s)?\b[\s\S]+\bso\b/i.test(text) ? pass : fail(`It isn't written as "When..., I want to..., so I can...".`);
+}
+
+/** Each goal has one job and one product outcome. The judge finds goals that are the same in other words. */
+function oneGoalOneJob(item, data) {
+  const text = (e, label) => plain(data.block(e, label)?.content).trim();
+  const goal = text(item, "User's Goal").toLowerCase();
+  const jobs = text(item, "Job They Hire the Product For").split("\n").filter((l) => /\bwhen\b.+\bwant/i.test(l));
+  if (!goal && !jobs.length) return unknown("There's no goal or job to check.");
+  const same = data.items.filter((e) => e !== item && e.level === "product_outcome" && !["done", "archived", "dropped"].includes(e.status) && goal && text(e, "User's Goal").toLowerCase() === goal);
+  return none([
+    jobs.length > 1 && `It has ${jobs.length} jobs.`,
+    same.length && `The same goal is on ${list(same.map((e) => e.title))}.`,
+  ].filter(Boolean));
 }
 
 function guardrailBlock(item, data) {
@@ -217,6 +226,7 @@ const CHECKS = {
     ["The guardrail is in the metric tree, without a target", guardrailMetric],
     ["Input metrics have no target", inputMetrics],
     ["Each assumption has a next step and says when it holds", nextSteps],
+    ["It has one goal and one job, and no other outcome has the same goal", oneGoalOneJob],
   ],
   opportunity: [
     ...EVERY_LEVEL,

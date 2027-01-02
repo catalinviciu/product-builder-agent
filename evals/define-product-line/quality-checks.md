@@ -50,6 +50,11 @@ Needs: guardrail
 - **Yes:** pushing this outcome could cause it, in this product, and the team would change what they're doing if it got worse. Damage to people or the business counts, and so does activity that isn't real, such as spam.
 - **No:** it goes up together with the outcome, it's too far away to warn anybody, such as company revenue, or nobody can count it.
 
+### PO5. Does it have one goal of its own, with one job that this outcome counts?
+
+- **Yes:** the goal, the job and the outcome are about the same thing: when people do what the outcome says, the job is done and they're closer to the goal. Smaller jobs inside it are opportunities, so they aren't written as jobs here.
+- **No:** it has several jobs, the job is only a part of what the goal needs while another outcome has the next part, another product outcome has the same goal in other words, or the goal or the job is missing.
+
 ## Opportunity
 
 ### OP1. Is it a pain, a need or a desire, with no solution hidden in it?

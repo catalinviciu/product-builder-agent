@@ -1,5 +1,5 @@
 ---
-name: product-line-evaluator
+name: define-product-line-evaluator
 description: Checks the business outcomes, product outcomes and opportunities that the define product line skill (new-product-line-setup) wrote, from a Product Agent JSON export. A script checks the schema, two separate AI judges answer yes or no questions about the quality, and the result is a report to read in the browser. Use it when the builder wants to evaluate an export, or to see if a change to the skill made its results worse. It never changes the product line.
 version: 1.0
 ---
@@ -30,7 +30,7 @@ Run the commands from the repo's main folder. If the builder runs the skill some
 **1. Prepare.**
 
 ```
-node ProductSkills/product-line-evaluator/scripts/evaluate.mjs prepare "<export.json>"
+node evals/define-product-line/scripts/evaluate.mjs prepare "<export.json>"
 ```
 
 - `--line "<name>"` when the file has several product lines.
@@ -50,7 +50,7 @@ If your tool has no subagents, ask the builder to open a new chat for each file 
 **3. Report.**
 
 ```
-node ProductSkills/product-line-evaluator/scripts/evaluate.mjs report "<run folder>"
+node evals/define-product-line/scripts/evaluate.mjs report "<run folder>"
 ```
 
 If it says that answers are missing or unreadable, ask that judge again. Don't fill them in yourself.
