@@ -2,12 +2,14 @@
 
 A guardrail is a metric that must not get worse while the team pushes the product outcome. It's also called a counter metric or a health metric.
 
+**Every product outcome has its own,** whatever the outcome is: the only one, one of several, or a step towards another. Each can go wrong in its own way. Pushing sign-ups brings in people who don't need the product, and pushing messages brings spam.
+
 Any number can go up in a way that hurts people or the business. In a messaging app, the team could raise the number of times people connect by nudging people to message strangers. The outcome goes up, and people start blocking each other and leave. A guardrail shows that early, while it's cheap to undo.
 
 It has two purposes:
 
 1. **Protect people and the business** from damage, as above.
-2. **Protect the North Star from activity that isn't real.** The number goes up and nobody got anything, so the team believes it's winning.
+2. **Protect the product outcome from activity that isn't real.** The number goes up and nobody got anything, so the team believes it's winning.
 
 | Product | The number could grow because of | Protect it with |
 |:--|:--|:--|
@@ -41,7 +43,7 @@ Then show the one most likely to go wrong here: the metric, why it fits this pro
 
 > "While you push for more visits booked online, I'd watch **visits clinic staff have to fix by hand**. Your notes say staff already spend their mornings on the phone, so more wrong bookings would hurt them first. I'd keep it under 1 in 10, which is a guess. Is there something else that could go wrong, that I can't see from what you gave me?"
 
-- **They name another one:** check it against the rules below, then help them choose. One is enough for most teams, and two is the most. With more, something always looks bad and people stop looking.
+- **They name another one:** check it against the rules below, then help them choose. One for each product outcome is usually enough, and two is the most. With more, something always looks bad and people stop looking.
 - **They aren't sure:** ask "Imagine the number doubles and you still regret it. What happened?" If nothing comes up, go with yours and mark it as an assumption.
 
 ## What good looks like
@@ -56,7 +58,7 @@ Then show the one most likely to go wrong here: the metric, why it fits this pro
 
 Check it with one question: **would the team change what they're doing if this got worse?** If they wouldn't, it isn't a guardrail.
 
-The game the product plays is a good hint. `north-star-and-games.md` has one to consider for each.
+The game the product plays is a good hint. `three-games.md` has one to consider for each.
 
 An input metric says where people get stuck, and the team tries to raise it. Nobody tries to raise a guardrail. It only has to stay on the right side of its limit.
 
