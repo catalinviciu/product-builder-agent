@@ -6,7 +6,9 @@ Any number can go up in a way that hurts people or the business. In a messaging 
 
 ## How to find it
 
-Ask the builder: **"Imagine the number doubles and you still regret it. What happened?"** Then look at these places:
+**Propose one first.** Use everything you've learned: how the company earns money, the goal and the job, today's map with its pains, the evidence, and what the code shows. Most builders haven't thought about guardrails, and a real example teaches them what one is.
+
+Imagine the number doubles and the builder still regrets it. Work out what happened, looking at these places:
 
 | What could get worse | Ask | Examples |
 |:--|:--|:--|
@@ -17,9 +19,16 @@ Ask the builder: **"Imagine the number doubles and you still regret it. What hap
 | The business | Could it cost more than it brings in? | Refunds, support requests per customer, cost per order |
 | People who aren't the user | Who else pays for it? | Hours clinic staff spend fixing bookings |
 
-Propose the one most likely to go wrong here, with the reason. One is enough for most teams, and two is the most. With more, something always looks bad and people stop looking.
-
 Look up what teams with a similar product protect. Search for the kind of product, never for the builder's own.
+
+Then show the one most likely to go wrong here: the metric, why it fits this product, a limit, and what the team does when it's crossed. Say what in their product made you choose it.
+
+**Then ask what you can't see.** The builder knows things that aren't in the documents: a promise to a customer, a rule in their industry, a team that's already overloaded, something that went wrong before.
+
+> "While you push for more visits booked online, I'd watch **visits clinic staff have to fix by hand**. Your notes say staff already spend their mornings on the phone, so more wrong bookings would hurt them first. I'd keep it under 1 in 10, which is a guess. Is there something else that could go wrong, that I can't see from what you gave me?"
+
+- **They name another one:** check it against the rules below, then help them choose. One is enough for most teams, and two is the most. With more, something always looks bad and people stop looking.
+- **They aren't sure:** ask "Imagine the number doubles and you still regret it. What happened?" If nothing comes up, go with yours and mark it as an assumption.
 
 ## What good looks like
 

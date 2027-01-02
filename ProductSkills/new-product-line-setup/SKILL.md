@@ -218,7 +218,7 @@ When there are several, propose which to work on first with "Which one to work o
 
 **The guardrail**
 
-A team that pushes hard on one number can damage something else without noticing. Work out with the builder what that could be here, and agree on one metric that must not get worse, its limit, and what the team does when it's crossed.
+A team that pushes hard on one number can damage something else without noticing. Propose one metric that must not get worse, based on everything you've learned so far. Give the reason, a limit, and what the team does when it's crossed. Then ask if the builder sees another one, from something that isn't in what they gave you.
 
 **What good looks like**
 
