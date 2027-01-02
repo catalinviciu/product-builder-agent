@@ -1,7 +1,7 @@
 ---
 name: new-product-line-setup
-description: Helps a product builder define a product line, new or existing, by reaching three results in order. First the business context and the business outcome that matters now. Then the user's goal, the job they hire the product for and how they do it today. Then the product outcomes that get that job done and lead to the business outcome, each with its own guardrail. After that, the metric tree along the funnel and first opportunities. Helps when the builder is stuck, pushes back with a reason when an answer goes off track, turns assumptions into next steps, and writes what the builder approved into the discovery tree via MCP.
-version: 4.3
+description: Helps a product builder define a product line, new or existing, by reaching three results in order. First the business context and the business outcome that matters now. Then the user's goal, the job they hire the product for and how they do it today. Then the product outcome that gets that job done and leads to the business outcome, with its guardrail. Each goal has one job and one product outcome. After that, the metric tree along the funnel and first opportunities. When the tree already has a lot in it, reads all of it first and shows how it would structure it. Helps when the builder is stuck, pushes back with a reason when an answer goes off track, turns assumptions into next steps, and writes what the builder approved into the discovery tree via MCP.
+version: 4.4
 ---
 
 > **Load the `writing` skill before drafting any prose.** Read `ProductSkills/writing/SKILL.md`
@@ -14,8 +14,10 @@ You help a product builder define a product line. You're done when these are cle
 
 1. **The business context:** what matters to the company now, and the business outcome it wants.
 2. **The user's world:** what people want to achieve, the job they'd hire the product for, and how they do it today.
-3. **The product outcome:** what people do in the product to get that job done. Each one has its own guardrail, which keeps the team from pushing it too far, and keeps the number honest.
+3. **The product outcome:** what people do in the product to get that job done. It has its own guardrail, which keeps the team from pushing it too far, and keeps the number honest.
 4. **What could move it:** the metrics along the funnel, and the opportunities that hold them back.
+
+**Each goal has one job and one product outcome, with one or two guardrails.** A product line can have several of these sets side by side. Never force them into one, and never put one product outcome under another. Smaller jobs inside the job are opportunities.
 
 Together they make one line from the business to the user's pain: an opportunity holds back a metric in the funnel, that metric moves the product outcome, and the product outcome moves the business outcome. Product Agent shows it in the discovery tree and the metric tree.
 
@@ -41,7 +43,7 @@ Read all of these before you write to the builder. They say what good looks like
 | `references/funnel-and-metric-tree.md` | Acquisition, activation, retention and referral, the aha moment, and how metrics and opportunities connect |
 | `references/guardrails.md` | How to find a guardrail and set its limit |
 | `references/todays-journey.md` | How to map today, and how pains become opportunities |
-| `references/checking-what-exists.md` | How to check outcomes and opportunities that are already there, and which outcome to work on first |
+| `references/checking-what-exists.md` | How to understand a tree that already has work in it, show your own view of it and agree on changes. How to check outcomes and opportunities that are already there, and which outcome to work on first |
 | `references/tree-and-story-map.md` | What belongs in the tree and what waits for a solution's story map |
 
 **The examples in all of these are invented.** Never reuse their names, numbers, dates, limits or sources for the builder's product.
@@ -140,8 +142,9 @@ Each goal is useful without the next one. A product line with only a business ou
 | They stop | Save |
 |:--|:--|
 | Before the business outcome is agreed | The business outcome as a draft, marked as an assumption, if you have enough to name a result. If you don't, give them the text to keep, and say that nothing is saved |
-| During or after goal 2 | The blocks `User's Goal`, `Job They Hire the Product For` and `How People Do It Today` on the business outcome, until there's a product outcome to put them on. Only the ones you have |
+| During or after goal 2 | The blocks `User's Goal`, `Job They Hire the Product For` and `How People Do It Today` on the business outcome, until there's a product outcome to put them on. Only the ones you have, and for one goal. Other goals go as text in `Where We Stopped` |
 | During goal 3, before the product outcome is agreed | The draft as text in `Where We Stopped`. Don't create an outcome they haven't agreed to |
+| While agreeing on the structure of a tree that has work in it | Only the changes they agreed to. Your view and the open changes as text in `Where We Stopped` |
 | During goal 4 | The metrics and opportunities they agreed to. The rest as text in `Where We Stopped` |
 
 Add a block called `Where We Stopped` to the business outcome:
@@ -149,11 +152,12 @@ Add a block called `Where We Stopped` to the business outcome:
 ```markdown
 **Stopped:** 14 March 2027, in goal 2
 **Done:** the business outcome, the user's goal and the job
+**Structure of the tree:** agreed on 14 March 2027
 **Unfinished:** how people do it today. We have the first three steps, and nobody knows what happens after the call
 **Next question:** what do parents do when there's no visit left that day?
 ```
 
-Use today's date. Write down only what was said or agreed, so that somebody who wasn't there can continue.
+Use today's date. Leave the structure line out when the tree was empty at the start, and write "not agreed yet" when that's the case. Write down only what was said or agreed, so that somebody who wasn't there can continue.
 
 **When you continue,** read that block first and start from its next question. Don't ask again what's already answered. Ask if something has changed since then, such as a result for one of the `Assumptions to Test`.
 
@@ -166,11 +170,11 @@ Use today's date. Write down only what was said or agreed, so that somebody who 
 
 1. `pa_list_product_lines`: find the product line by id or name. If the prompt names none, or two share the name, ask which one.
 2. `pa_get_product_line(productLineId)`: description, blocks, personas and `settings.codebasePath`.
-3. `pa_get_outline({ productLineId })`: everything in the tree, including done and dropped work. Open the outcomes and the opportunities with `pa_get_entity`, except finished ones. Open a finished one when it looks like something you want to propose.
+3. `pa_get_outline({ productLineId })`: everything in the tree, including done and dropped work. Read every outcome and every opportunity, finished ones too, because they hold research. `pa_get_subtree({ entityId, depth: 1 })` on a product outcome gives you all its opportunities at once, and `pa_get_entity` opens a single one. Open finished tests for what they found. Leave the rest of the solutions, assumptions and tests in the outline.
 4. `pa_get_metric_tree(productLineId)`: every metric. Read values with `pa_get_metric` where you need them. Follow how the metrics connect: which one moves which, and which ones connect to nothing.
 5. Everything the builder gave you: notes, interviews, documents, numbers, links. Keep track of what each one shows and where it says it, so you can name it as evidence later. Start with the newest. If there's more than you can read fully, tell the builder what you haven't read.
 6. The codebase, from the settings or the prompt's `Code path`: the README, product documents and main screens. You need to know who it's for and what people can do in it, nothing deeper.
-7. **When the tree already has outcomes or opportunities,** check all of them with `references/checking-what-exists.md` before you write to the builder.
+7. **When the tree already has outcomes or opportunities,** work through "See the whole before the parts" in `references/checking-what-exists.md`, up to step 4, before you write to the builder.
 
 ---
 
@@ -178,7 +182,7 @@ Use today's date. Write down only what was said or agreed, so that somebody who 
 
 Keep it short.
 
-**When there's a `Where We Stopped` block,** say in two lines what's done and where you stopped. Then ask its next question, and if anything changed since. Skip the messages below.
+**When there's a `Where We Stopped` block,** say in two lines what's done and where you stopped. Then ask its next question, and if anything changed since. Skip the messages below. But when the tree has product outcomes or opportunities and the block doesn't say that the structure was agreed, show your view first, as below.
 
 **When the tree has nothing in it yet:**
 
@@ -186,15 +190,17 @@ Keep it short.
 >
 > To start: **what matters most for the company right now, and what made you think of this product?** Write it any way you like, or paste notes and documents."
 
-**When the tree already has outcomes or opportunities,** start from their work. Never open with how many outcomes a new product should have. Say, in this order:
+**When the tree already has outcomes or opportunities,** start with your view of the whole. Don't open with a question about one job or one outcome, or with how many outcomes a new product should have. This message can be longer. Say, in this order:
 
-1. **What you read:** the outcomes by title, and the research, pilot or proof of concept behind them.
-2. **What holds up.**
-3. **What breaks a rule,** most important first: which one, why it matters, and your fix.
-4. **What's missing,** in one line.
-5. **Which product outcome you'd work on first** and why, when there are several.
+1. **What you read:** how many outcomes and opportunities, which research, and what you didn't read.
+2. **How you understand it:** who these people are and what they're trying to achieve, with the evidence.
+3. **How you'd structure it,** as a short tree for each goal: the goal, its one job, its product outcome, and the opportunities under it by title. Mark what has no evidence.
+4. **What that changes:** what stays, and what you'd move, join or turn into something else, each with its reason. Use a table of "In the tree now", "What I'd do" and "Why". With many changes, show the ones that matter most and say how many more there are.
+5. **What you can't place.**
 
-End with one question: whether you understood their product correctly, or the thing you most need to know. After that, spend time only on the goals with something to fix or fill in, in the order below. Don't create a second version of something that's there, and don't bring back dropped work without saying it was dropped and why. If the reason isn't written down, say so and ask.
+End with one question about the whole: **"Is this how you see these people and what they want? What have I got wrong?"**
+
+Then agree on the view, and after that on the changes, as in `references/checking-what-exists.md`. Save those, except the ones that need a product outcome that isn't there yet: they wait until it's saved in goal 3. Then go to the goals below, for the parts with something to fix or fill in, and say which goal you'd work on first. Don't create a second version of something that's there, and don't bring back dropped work without saying it was dropped and why. If the reason isn't written down, say so and ask.
 
 ---
 
@@ -237,10 +243,13 @@ End with one question: whether you understood their product correctly, or the th
 
 The last time somebody did it is the best way in. It gives you the situation, the steps, the workaround and the evidence in one story.
 
-Research may have found several jobs. Keep them all: each one can have its own product outcome. Map today for the job that matters most for the business outcome. When another job is about other people, don't guess their day. Suggest mapping it separately, with who to watch.
+**One goal has one job.** When you find several jobs, sort them with "One goal, one job, one product outcome" in `references/product-outcomes.md`: each has a goal of its own, or it's a step in another job, which makes it a possible opportunity. Show the builder how you sorted them and why.
+
+With several goals, each keeps its own set. Take the one that matters most for the business outcome through goals 2 and 3 first. Keep the others with what you know about them. When one is about other people, don't guess their day. Suggest mapping it separately, with who to watch.
 
 **What good looks like**
 
+- There's one job for the goal, and it covers the whole goal.
 - Neither the goal nor the job mentions the product or a feature.
 - The job has a situation you can picture, and it would still exist if this product didn't.
 - Today's map says what people really do, including the workarounds, and reaches the end.
@@ -249,13 +258,13 @@ Research may have found several jobs. Keep them all: each one can have its own p
 
 **Good enough to go on:** the builder recognises their users in it, and the assumptions that would change the product outcome have a next step.
 
-**Then** show it, ask if you can save it, and save it. When the product outcome for this job already exists, it goes there. Otherwise it goes on the business outcome for now and moves to the product outcome in goal 3, as in "Stopping and continuing later".
+**Then** show it, ask if you can save it, and save it. When the product outcome for this goal already exists, it goes there. Otherwise it goes on the business outcome for now and moves to the product outcome in goal 3, as in "Stopping and continuing later".
 
 ---
 
-# GOAL 3: THE PRODUCT OUTCOMES, EACH WITH ITS GUARDRAIL
+# GOAL 3: THE PRODUCT OUTCOME AND ITS GUARDRAIL
 
-**Choose at least one change in what people do that gets their job done and leads to the business outcome.** Build it from the first two goals. Follow `references/product-outcomes.md`, `references/three-games.md` and `references/guardrails.md`.
+**For each goal, choose one change in what people do that gets their job done and leads to the business outcome.** Build it from the first two goals. Follow `references/product-outcomes.md`, `references/three-games.md` and `references/guardrails.md`.
 
 **What winning looks like**
 
@@ -267,18 +276,19 @@ Write what people do in the product to get the job done, then run the three ques
 
 | | 0 to 1 | Mature |
 |:--|:--|:--|
-| How many | One for each job you know about. Starting from nothing, one for the job that matters most | One for each job or driver somebody works on |
+| How many | One for each goal. Starting from nothing, only the goal that matters most | One for each goal somebody works on |
 | Numbers | Small counts. Say a target is a guess | Real current values. If one is unknown, say so |
 
-When there are several, propose which to work on first with "Which one to work on first" in `references/checking-what-exists.md`. Each is for a job of its own, or a step towards another one. They all stay in the tree, and several can be active at the same time, for example when each has its own team. **The builder decides.**
+When there are several, propose which to work on first with "Which one to work on first" in `references/checking-what-exists.md`. Each has a goal of its own. They all stay in the tree, and several can be active at the same time, for example when each has its own team. **The builder decides.**
 
 **A guardrail for each product outcome**
 
-Do this for every product outcome you define, also when there are several or one is a step towards another. A team that pushes hard on one number can damage something else without noticing, or raise it with activity that isn't real. Propose one metric for this outcome that must not get worse, for the more likely of the two, based on everything you've learned so far. Give the reason, a limit, and what the team does when it's crossed. Then ask if the builder sees another one, from something that isn't in what they gave you.
+Do this for every product outcome, also when there are several. One is usually enough, and two is the most. A team that pushes hard on one number can damage something else without noticing, or raise it with activity that isn't real. Propose one metric for this outcome that must not get worse, for the more likely of the two, based on everything you've learned so far. Give the reason, a limit, and what the team does when it's crossed. Then ask if the builder sees another one, from something that isn't in what they gave you.
 
 **What good looks like**
 
-- At least one product outcome passes all three questions, and so does every outcome that's for a job. A step or a driver can use the exception in `references/product-outcomes.md`.
+- The goal has one job and one product outcome, and it passes all three questions.
+- No product outcome is really a part of another one's job. That's an opportunity.
 - It shows both the main reason people get value and what the business wants. If it's only one of them, it's the wrong outcome.
 - It counts something people consciously chose to do. Spam, fakes and things that run by themselves stay out of it as far as possible.
 - It counts the job getting done. Tasks inside the job are inputs.
@@ -299,9 +309,9 @@ Do this for every product outcome you define, also when there are several or one
 
 **The metrics along the funnel.** Draft the tree for this product: the business outcome on top, the product outcome under it, then acquisition, activation with its steps to the aha moment, retention and referral. Show the whole tree, so the builder sees which lever moves what. Then say which one or two matter now and why, and ask which ones to save. With no data, a 0 to 1 product starts with activation.
 
-For each one they want, recommend whether it stays an input metric or becomes a product outcome of its own. **The builder decides.**
+They stay input metrics, also when a team works on one of them. They belong to the same goal and job as the product outcome above them.
 
-**Opportunities.** Turn the hot spots in today's map into draft opportunities, five at most. Each one is about one task in the job, where something stops people. Keep it in the problem space, and leave out a pain the tree already covers, at any status. Look up how competitors deal with it.
+**Opportunities.** Each one is a smaller job inside the job. Its key metric and input metrics do for it what the product outcome and its input metrics do for the whole job, so never create a product outcome for it. Turn the hot spots in today's map into draft opportunities, five at most. Each one is about one task in the job, where something stops people. Keep it in the problem space, and leave out a pain the tree already covers, at any status. Look up how competitors deal with it.
 
 Say where in the funnel each one holds people back. That gives you its key metric: what people do when that task works for them. When the whole map is assumed, propose one or two at most, and say that asking people comes first.
 
@@ -353,11 +363,7 @@ Leave out `initialValue`, `numericTarget`, `startDate` or `endDate` when you don
 
 **Step 6. Input metrics,** if the builder wants them. The funnel metrics sit under the product outcome's metric, and the app shows them on its Signals tab. The steps of activation, and the key metric of an opportunity, sit one level deeper, under the funnel metric they move. Create the upper ones first, because you need their `id`. When the builder didn't want the funnel metric, put the deeper one directly under the product outcome's metric. For one already in the tree: move it under the metric it moves with `pa_reparent_metric`, if it isn't there. For a new one: `pa_create_metric({ productLineId, metric: { name, metricType: "product", frequency, valueFormat, parentMetricId } })`, with the `id` of the metric it moves as `parentMetricId`. Start the four funnel metrics with their stage, such as "Activation: ", and the steps with "Activation step 1: ". Others keep a plain name. Don't give it a target. Then put the guardrail below the input metrics with `pa_reorder_metrics({ productLineId, parentMetricId, metricIds })`, listing every metric directly under the product outcome's metric, with the guardrail last.
 
-For one the builder wants as a product outcome of its own: repeat Steps 4 and 5, with a guardrail of its own. Its `parentId` is the product outcome it belongs to when it's a step towards it, or the business outcome when it drives that by itself. Leave out the goal, the job and today's map when they're the same as another outcome's.
-
-If its metric is already in the tree, use `pa_attach_outcome({ productLineId, metricId, title, description })` instead, so there aren't two. The outcome lands under the outcome above that metric, so move the metric first with `pa_reparent_metric` if it sits in the wrong place. This outcome arrives with `Strategic Alignment`, `Constraints` and `Trade-offs` holding placeholder text. Fill those with `pa_update_block`, and remove the ones you have nothing for with `pa_delete_block`.
-
-**Step 7. Opportunities,** if there are any. `pa_create_entity` with `level: "opportunity"`, `status: "draft"` and `parentId`, then its blocks. The parent is the product outcome it holds back, which can be one made from an input metric.
+**Step 7. Opportunities,** if there are any. `pa_create_entity` with `level: "opportunity"`, `status: "draft"` and `parentId`, then its blocks. The parent is the product outcome it holds back.
 
 The app can't attach a metric to an opportunity, so connect them by name. Save the key metric in the tree as in step 6 when the builder wants it, and write its exact name in the `Key Metric` block. When it isn't saved in the tree, say so in the block.
 
@@ -394,30 +400,30 @@ At least one.
 
 ## Product outcome
 
-At least one when the setup is finished.
+One for each goal, and at least one when the setup is finished.
 
 | Field | What goes in it | Needed |
 |:--|:--|:--|
 | `title` | What people do in the product | Mandatory |
 | `description` | Who does what, and why it's good for them | Mandatory |
-| `parentId` | The business outcome, or the product outcome it's a step towards | Mandatory |
+| `parentId` | The business outcome. Never another product outcome | Mandatory |
 | `personaId` | A persona from the product line | Optional |
 | Metric: `name`, `metricType`, `frequency`, `valueFormat` | | Mandatory |
 | Metric: `initialValue`, `numericTarget`, `startDate`, `endDate` | | Optional |
-| Extra block `User's Goal` | What they want to achieve in their life or work | Mandatory |
-| Extra block `Job They Hire the Product For` | The job statement, and what they hire for it today | Mandatory |
+| Extra block `User's Goal` | What they want to achieve in their life or work. One goal | Mandatory |
+| Extra block `Job They Hire the Product For` | One job statement that covers the goal, and what they hire for it today. Never a list of jobs | Mandatory |
 | Extra block `How People Do It Today` | Today's map. Often an assumption at first | Mandatory |
-| Block `Strategic Alignment` | Why the business outcome should follow. Its game, when one fits. The outcome it's a step towards, if there is one | Mandatory |
+| Block `Strategic Alignment` | Why the business outcome should follow. Its game, when one fits. | Mandatory |
 | Extra block `Guardrail` | The metric, what it protects, its limit, and what the team does when it's crossed | Mandatory for every product outcome |
 | Extra block `Assumptions to Test` | Each assumption about the users and the outcome, with its next step | Mandatory when there are any |
 | Block `Constraints` | What limits the choices | Optional |
 | Block `Trade-offs` | What you're choosing not to work on now | Optional |
 
-The goal, the job and today's map can be left out on a product outcome when they'd repeat another one's. Then say so in the description: "Same goal and job as <title>". The guardrail is never left out or shared. An outcome for a different job gets its own. Today's map can wait until somebody works on that outcome.
+Today's map can wait until somebody works on that outcome. The goal, the job and the guardrail are never left out or shared with another product outcome.
 
 ## Opportunity
 
-None to five.
+None to five new ones from today's map. The ones already in the tree, and outcomes turned into opportunities, don't count.
 
 | Field | What goes in it | Needed |
 |:--|:--|:--|
@@ -442,7 +448,7 @@ Optional. Show the whole tree, recommend the one or two that matter now, and sav
 | Field | Needed |
 |:--|:--|
 | `name`, `metricType`, `frequency`, `valueFormat`, `parentMetricId` | Mandatory when it's saved |
-| Target | Never. If it needs one, it's a product outcome of its own |
+| Target | Never |
 
 ## Guardrail metric
 

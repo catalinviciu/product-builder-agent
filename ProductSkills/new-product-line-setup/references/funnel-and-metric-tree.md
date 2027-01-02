@@ -25,9 +25,9 @@ Revenue is the last stage in the original list of five. Here it's the business o
 
 **Read it from the bottom up to check it.** For every line except guardrails, finish this sentence: "When this gets better, the one above gets better, because...". If you can't, it's in the wrong place. For a cost, better means lower. Until numbers show it, each link is an assumption.
 
-Every product outcome has its own guardrail, including one that's a step towards another. It sits there to be watched. It doesn't have to move the metric above it.
+Every product outcome has its own guardrail. It sits there to be watched. It doesn't have to move the metric above it.
 
-**One funnel for each job.** A product outcome for a different job has its own funnel under its own metric. Draft the one for the outcome being worked on first. An opportunity's key metric always goes under the metric of the product outcome the opportunity sits under, so the two trees agree.
+**One funnel for each product outcome.** When the product line has several goals, each one's product outcome has its own funnel under its own metric. Draft the one for the outcome being worked on first. An opportunity's key metric always goes under the metric of the product outcome the opportunity sits under, so the two trees agree.
 
 ## The funnel
 
@@ -80,7 +80,7 @@ People have pains on the way through these stages, so each opportunity holds bac
 
 Today's map and the funnel are two views. The map shows how people do the job now, with or without the product. The funnel shows how they come to do it with the product. Take each hot spot in the map and ask which stage it would hold back.
 
-Something that hurts people and doesn't fit any stage may belong to another job. Keep it as a pain on the map, and don't force it in.
+Something that hurts people and doesn't fit any stage may belong to another goal. Keep it as a pain on the map, and don't force it in.
 
 ## How much to propose
 

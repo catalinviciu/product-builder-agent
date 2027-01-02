@@ -4,7 +4,7 @@ Background for you, so you propose better product outcomes. It comes from what's
 
 **Use it to think, and keep the term out of the conversation.** Don't name one outcome the North Star, don't ask the builder to choose one, and don't save that label. All product outcomes are treated the same. If the builder brings up the term, answer them, and go on with their product outcomes.
 
-Choosing what to count means choosing how the product plans to win. Two products in the same market can choose differently, because they serve different jobs or earn money differently.
+Choosing what to count means choosing how the product plans to win. Two products in the same market can choose differently, because they serve different goals or earn money differently.
 
 **It has to be true for both sides.** People need it, want it or are willing to do it because they get something out of it, and it's a sign that the business is doing well. People watch more films when they keep finding films worth watching, and then they also keep their subscription. If only the business wants it, the outcome is wrong, so choose another one.
 
@@ -31,7 +31,7 @@ Start from what you learned in goal 2. Ask: **"When it works really well, what d
 Then check it against the goal and the job. If the game doesn't fit them, the game is wrong. Don't change the job to fit a game.
 
 - **Choose one for each product outcome.** Most products have a bit of all three. Pick the one its job belongs to, since the games pull in different directions. A shop that gets people to browse longer can sell less.
-- **Different jobs can play different games.** In a marketplace, buyers are in a transaction, and for sellers it's often work they want finished.
+- **Different goals can play different games.** In a marketplace, buyers are in a transaction, and for sellers it's often work they want finished.
 - **An industry is only a hint.** A video app for training staff is in media, and its users want to get better at their job.
 - **Use the goal and the whole job, never a task or a single use case.** Telling a friend I'm running late looks like getting something done. It's one of many reasons to connect, and the goal behind them all is to feel close. That's attention.
 - **If none fits,** leave the game out and write the outcome from the job.
@@ -90,8 +90,7 @@ It has to pass the three questions in `product-outcomes.md`. Also check:
 
 ## Several product outcomes
 
-- **One for each job.** They sit next to each other under the business outcome they drive. Don't invent an outcome above them all to tie them together.
-- **A step towards another outcome** goes under it, such as activation with its own team.
+- **One for each goal,** with its one job. They sit next to each other under the business outcome they drive. Don't invent an outcome above them all to tie them together.
 - Each one has its own game, its own reason and its own guardrail.
 
 **In a 0 to 1 product** what you count is a guess. Mark it as an assumption and say what would make you change it. Products change it as they learn.
@@ -106,7 +105,7 @@ In the `Strategic Alignment` block of the product outcome:
 **Assumption:** we haven't compared teams that renew with teams that don't
 ```
 
-Leave `**Game:**` out when none fits. An outcome that's a step towards another one starts with `**Step towards:** <title>`.
+Leave `**Game:**` out when none fits.
 
 ## Sources
 

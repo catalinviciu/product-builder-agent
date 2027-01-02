@@ -2,7 +2,7 @@
 
 A guardrail is a metric that must not get worse while the team pushes the product outcome. It's also called a counter metric or a health metric.
 
-**Every product outcome has its own,** whatever the outcome is: the only one, one of several, or a step towards another. Each can go wrong in its own way. Pushing sign-ups brings in people who don't need the product, and pushing messages brings spam.
+**Every product outcome has its own,** also when there are several. Each can go wrong in its own way: pushing people to message friends can bring spam, and pushing coaches to send announcements can flood the parents.
 
 Any number can go up in a way that hurts people or the business. In a messaging app, the team could raise the number of times people connect by nudging people to message strangers. The outcome goes up, and people start blocking each other and leave. A guardrail shows that early, while it's cheap to undo.
 
