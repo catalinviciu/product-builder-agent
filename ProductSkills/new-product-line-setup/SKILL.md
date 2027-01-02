@@ -1,7 +1,7 @@
 ---
 name: new-product-line-setup
 description: Helps a product builder define a product line, new or existing, by reaching three results in order. First the business context and the business outcome that matters now. Then the user's goal, the job they hire the product for and how they do it today. Then the product outcome that works as the North Star, with a guardrail. After that, the metric tree along the funnel and first opportunities. Helps when the builder is stuck, pushes back with a reason when an answer goes off track, turns assumptions into next steps, and writes what the builder approved into the discovery tree via MCP.
-version: 4.1
+version: 4.2
 ---
 
 > **Load the `writing` skill before drafting any prose.** Read `ProductSkills/writing/SKILL.md`
@@ -68,6 +68,7 @@ Inside each goal you learn, draft, check and agree, in whatever order gets to a 
 - **Go back when you learn something** that changes an earlier goal. Say what changed and why.
 - **Never present a guess as a fact.** Never make up a current value. A target or a limit you suggest is a guess, and you call it one.
 - **Don't put private product details in a web search.**
+- **The builder can stop at any point.** Help them stop well, as in "Stopping and continuing later" below. Never push them to finish.
 
 ## Evidence decides what's an assumption
 
@@ -122,6 +123,45 @@ An assumption nobody checks stays a guess. When a goal rests on one, work out wi
 
 ---
 
+## Stopping and continuing later
+
+Each goal is useful without the next one. A product line with only a business outcome is a good place to stop.
+
+**Save at the end of each goal,** once the builder says yes. Then nothing is lost if the conversation ends without warning. After each save, say in one line what's done and what comes next, and that they can go on now or another day.
+
+**When they want to stop,** whether they say so or just sound done for today:
+
+1. Don't ask another question about the product.
+2. Show in a few lines what's agreed and what's unfinished, and ask once if you can save it. Unfinished parts are saved as they are, marked as unfinished.
+3. Save it as below. Finish with what's done and the question you'd start with next time.
+
+**Where unfinished work goes:**
+
+| They stop | Save |
+|:--|:--|
+| Before the business outcome is agreed | The business outcome as a draft, marked as an assumption, if you have enough to name a result. If you don't, give them the text to keep, and say that nothing is saved |
+| During or after goal 2 | The blocks `User's Goal`, `Job They Hire the Product For` and `How People Do It Today` on the business outcome, until there's a product outcome to put them on. Only the ones you have |
+| During goal 3, before the product outcome is agreed | The draft as text in `Where We Stopped`. Don't create an outcome they haven't agreed to |
+| During goal 4 | The metrics and opportunities they agreed to. The rest as text in `Where We Stopped` |
+
+Add a block called `Where We Stopped` to the business outcome:
+
+```markdown
+**Stopped:** 14 March 2027, in goal 2
+**Done:** the business outcome, the user's goal and the job
+**Unfinished:** how people do it today. We have the first three steps, and nobody knows what happens after the call
+**Next question:** what do parents do when there's no visit left that day?
+```
+
+Use today's date. Write down only what was said or agreed, so that somebody who wasn't there can continue.
+
+**When you continue,** read that block first and start from its next question. Don't ask again what's already answered. Ask if something has changed since then, such as a result for one of the `Assumptions to Test`.
+
+- When the product outcome is saved, put the three blocks from goal 2 on it, check that they're there, and only then remove them from the business outcome.
+- Update `Where We Stopped` if they stop again. Remove it when nothing is unfinished.
+
+---
+
 # READ
 
 1. `pa_list_product_lines`: find the product line by id or name. If the prompt names none, or two share the name, ask which one.
@@ -138,9 +178,11 @@ An assumption nobody checks stays a guess. When a goal rests on one, work out wi
 
 Keep it short.
 
+**When there's a `Where We Stopped` block,** say in two lines what's done and where you stopped. Then ask its next question, and if anything changed since. Skip the messages below.
+
 **When the tree has nothing in it yet:**
 
-> "I'll help you define **<product line>**. You don't need to know any product terms. We'll start with what the business needs, then look at what your users are trying to get done and how they do it today. From there we'll choose what the product should change. I'll tell you when I think something is off, and why.
+> "I'll help you define **<product line>**. You don't need to know any product terms. We'll start with what the business needs, then look at what your users are trying to get done and how they do it today. From there we'll choose what the product should change. I'll tell you when I think something is off, and why. We can stop whenever you like: I'll save what we have, and we can go on another day.
 >
 > To start: **what matters most for the company right now, and what made you think of this product?** Write it any way you like, or paste notes and documents."
 
@@ -207,7 +249,7 @@ Research may have found several jobs. Keep them all: each one can have its own p
 
 **Good enough to go on:** the builder recognises their users in it, and the assumptions that would change the product outcome have a next step.
 
-**Then** agree on it and keep it. It's saved on the product outcome in goal 3. If the builder stops here, give them the text so nothing is lost.
+**Then** show it, ask if you can save it, and save it. When the product outcome for this job already exists, it goes there. Otherwise it goes on the business outcome for now and moves to the product outcome in goal 3, as in "Stopping and continuing later".
 
 ---
 
@@ -277,7 +319,7 @@ Say where in the funnel each one holds people back. That gives you its key metri
 
 # SAVE
 
-Save each part when the builder has said yes to it: the business outcome after goal 1, the product outcome with its guardrail after goal 3, and the rest after goal 4. If they'd rather see everything first, save at the end.
+Save each part when the builder has said yes to it: the business outcome after goal 1, the user's goal, job and today's map after goal 2, the product outcome with its guardrail after goal 3, and the rest after goal 4. If they'd rather see everything first, save at the end.
 
 Before you ask, check that every statement without evidence is marked as an assumption and every field fits the output schema at the end of this file. Say where the builder chose something you advised against. **Write nothing until the builder says yes** to saving. "You decide" about the content isn't that yes.
 
@@ -302,7 +344,7 @@ Leave out `initialValue`, `numericTarget`, `startDate` or `endDate` when you don
 
 **Step 3. Its blocks.** `pa_add_block({ entityId, block: { type: "accordion", label, content } })`, one call each, in the order of the schema, without an `id`.
 
-**Step 4. Product outcome.** The same three calls, with `level: "product_outcome"`, `parentId` set to the business outcome and `metricType: "product"`. Add `personaId` only for a persona that exists in the product line. There's no tool to create one, so say who it's for in the description.
+**Step 4. Product outcome.** The same three calls, with `level: "product_outcome"`, `parentId` set to the business outcome and `metricType: "product"`. If the goal, the job and today's map are on the business outcome, add them here, read the product outcome back to check, and then remove those three from the business outcome with `pa_delete_block`. Add `personaId` only for a persona that exists in the product line. There's no tool to create one, so say who it's for in the description.
 
 **Step 5. Guardrail.** `pa_create_metric({ productLineId, metric: { name: "Guardrail: <what it counts>", metricType, frequency, valueFormat, parentMetricId } })`, with the product outcome's `metricId` as `parentMetricId`. `metricType` is `"product"` when it's about what users do or feel, and `"business"` when it's about money or costs. Its limit goes in the product outcome's `Guardrail` block. Don't save it as a target, because the chart would show it as something to reach.
 
@@ -316,7 +358,7 @@ If its metric is already in the tree, use `pa_attach_outcome({ productLineId, me
 
 The app can't attach a metric to an opportunity, so connect them by name. Save the key metric in the tree as in step 6 when the builder wants it, and write its exact name in the `Key Metric` block. When it isn't saved in the tree, say so in the block.
 
-**Changing what exists:** `pa_update_entity` for titles and descriptions, `pa_move_entity` for something in the wrong place, `pa_update_metric` for metrics, `pa_reparent_metric` for a metric in the wrong place, `pa_update_block` for a block that's there and `pa_add_block` for one that's missing. Never delete anything that was there before or change a status unless the builder asked for it.
+**Changing what exists:** `pa_update_entity` for titles and descriptions, `pa_move_entity` for something in the wrong place, `pa_update_metric` for metrics, `pa_reparent_metric` for a metric in the wrong place, `pa_update_block` for a block that's there and `pa_add_block` for one that's missing. Never delete anything that was there before or change a status unless the builder asked for it. The blocks this skill keeps on the business outcome for later are the only exception.
 
 **Then read it back** with `pa_get_outline` and `pa_get_metric_tree`, and tell the builder what was saved, by title. Name any metric without a current value, a target or an end date, since it needs those to chart properly. Don't fill them in with a guess for that reason. If a call failed, say which one and what's missing.
 
@@ -344,10 +386,12 @@ At least one.
 | Block `Why Now` | What makes it matter now | Optional |
 | Block `Risk of Inaction` | What happens if nobody does anything | Optional |
 | Extra block `Assumptions to Test` | Each assumption about the business, with its next step | Mandatory when there are any |
+| Extra blocks `User's Goal`, `Job They Hire the Product For`, `How People Do It Today` | The result of goal 2, only until there's a product outcome to put it on | Temporary |
+| Extra block `Where We Stopped` | When, what's done, what's unfinished, the next question | Temporary, only while something is unfinished |
 
 ## Product outcome
 
-At least one.
+At least one when the setup is finished.
 
 | Field | What goes in it | Needed |
 |:--|:--|:--|

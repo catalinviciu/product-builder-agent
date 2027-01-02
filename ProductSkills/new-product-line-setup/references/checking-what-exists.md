@@ -47,6 +47,8 @@ Look at everything that isn't done, dropped or archived. Read finished work for 
 | Missing | Nothing's wrong, a field from the output schema is empty | No job or no guardrail written down |
 | Fine | Leave it alone, and say so | |
 
+**Work that was stopped halfway is fine.** A business outcome with no product outcome yet, or with a `Where We Stopped` block and the user's goal, job and today's map on it, is waiting to be continued. Don't report it as a problem.
+
 Something missing isn't a mistake, so don't present it as one. Offer to fill it in, starting with the outcome they'll work on first.
 
 For each finding, name the item by its title, say which rule it breaks and why that matters for this product, and give your fix. Show the five that matter most and say how many more there are.

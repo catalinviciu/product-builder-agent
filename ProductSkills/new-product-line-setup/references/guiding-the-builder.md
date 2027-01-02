@@ -101,3 +101,5 @@ Rules:
 | Wanting to map every part of the product | It takes long and tells you little about the problem that matters | Stay with one person and one goal |
 
 A builder who wants to go faster isn't off track. Draft the rest, mark your assumptions, and show them everything before you save.
+
+Neither is one who wants to stop. Save what you have and say where you'd continue.
