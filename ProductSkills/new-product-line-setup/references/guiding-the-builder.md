@@ -13,10 +13,9 @@ Say it in your own words, in a sentence, when you get there.
 | Job | What they'd hire your product to do, in one particular moment | "When a friend is on my mind, I want to connect with them right away, so we stay part of each other's lives" |
 | Today | How they manage it now, with or without you | They call when they find the time, and forget half of it |
 | Product outcome | What people do in the product when it's working for them | People connect with their friends |
-| North Star | The one product outcome that says best if people get what they came for | The same one. It's the main job |
 | Funnel | The stages people go through, from finding the product to telling others about it | They open the app, send a friend a first message, come back, invite someone |
 | Aha moment | The first time they get what they came for | The first message to a friend who lives far away |
-| Guardrail | What must not get worse while you push for that | People who block or report someone |
+| Guardrail | What must not get worse while you push for a product outcome. Each one has its own | People who block or report someone |
 | Input metric | A number that moves before the product outcome does, and shows where people get stuck | New people who send a friend their first message |
 | Opportunity | A problem with one task in the job | "I can't get the files on my phone to my friends" |
 

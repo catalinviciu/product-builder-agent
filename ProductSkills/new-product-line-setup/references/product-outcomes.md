@@ -73,7 +73,7 @@ Find it by asking about the last time it happened: what was going on, what they 
 
 ## Choose what it counts
 
-The top product outcome is the North Star. `north-star-and-games.md` helps you find what it should count, from the goal, the job and the way the company earns money. Then run the check below on it.
+`three-games.md` helps you find what each product outcome should count, from the goal, the job and the way the company earns money. Then run the check below on it.
 
 ## The check
 
@@ -119,7 +119,7 @@ An opportunity holds back one place in that funnel. Its key metric sits there, a
 - Ask people who know the product: he suggests those who used it at least twice in the last two weeks. For a job that comes up less often, ask those who did it the last time they needed to.
 - The result starts to be useful at around 40 answers. With fewer, count them and read the reasons, and don't compare with 40%.
 - Ask the same person only once.
-- It's about the whole product, so a product line has one. With several product outcomes, put it under the North Star.
+- It's about the whole product, so a product line has one. With several product outcomes, put it under the one for the main job.
 
 **CSAT.** Ask "How satisfied were you with <the task>?" right after people finish it, from 1 to 5. The score is the share who answer 4 or 5. People who gave up never see the question, so look at activation next to it.
 
@@ -144,7 +144,7 @@ The builder decides. Give a recommendation with one reason:
 
 A product outcome of this kind doesn't have to pass question 1, since nobody's goal in life is to be acquired. It passes when it's a step towards a product outcome that does, or drives a business outcome by itself. Questions 2 and 3 still apply.
 
-**Use this only when both are true:** somebody will work on it as a goal of its own, and the product line also has a product outcome that passes all three questions. "10,000 accounts" can't be the only one, or the North Star.
+**Use this only when both are true:** somebody will work on it as a goal of its own, and the product line also has a product outcome that passes all three questions. "10,000 accounts" can't be the only one.
 
 It's one or the other. Don't save the same number as both.
 
