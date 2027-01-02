@@ -18,9 +18,19 @@ Look at everything that isn't done, dropped or archived. Read finished work for 
 | Nothing is there twice | Two outcomes count the same behaviour, or two opportunities describe the same pain |
 | It's one product | Some outcomes belong to something people would choose and pay for separately |
 
+**The metric tree.** Read it together with the discovery tree:
+
+| Check | When it fails |
+|:--|:--|
+| You can follow every metric up to a business outcome | A metric stands alone, so nobody knows what it moves |
+| One product outcome works as the North Star | Nobody has said which one, or the top one is a stage such as sign-ups |
+| The funnel has no big hole | There are metrics for getting people in, and none for whether they get the job done |
+| Activation counts people getting what they came for | It counts a setup step |
+| Each open opportunity has a place in the funnel | You can't say which metric would go up if it were solved |
+
 **Each business outcome:** a business result, one direction, and a growth strategy when it's to increase revenue. See `business-outcomes.md`.
 
-**Each product outcome:** the three questions in `product-outcomes.md`, a goal and a job behind it, a metric that counts what the title says, and a guardrail. An outcome that's a step towards another one, or a driver with its own team, only needs questions 2 and 3.
+**Each product outcome:** the three questions in `product-outcomes.md`, a goal and a job behind it, a metric that counts what the title says, and a guardrail. An outcome that's a step towards another one, or a driver with its own team, only needs questions 2 and 3, and only when the product line has another outcome that passes all three.
 
 **Each opportunity:** a problem that names no solution, with somebody who has it.
 
@@ -50,6 +60,10 @@ When a rule and the builder's evidence disagree, ask. People paying for somethin
 - **Replace** it, when it should measure something else. Add a new outcome with its own metric and suggest the builder closes the old one, so its history keeps its meaning.
 - **Move** it, when it's fine but in the wrong place. `pa_move_entity` moves an outcome or an opportunity with everything under it, and an outcome takes its metric along. Say where it goes and why, and move it only after the builder agrees.
 - **Merge** two that count the same thing: keep the one with the most history and suggest closing the other.
+- **Turn it into an input metric,** when it's a stage nobody works on as a goal. Suggest the builder closes the outcome. Its metric stays, so move that under the metric it moves with `pa_reparent_metric`. Don't create a second one.
+- **Give it a metric,** when it has none. Create one with `pa_create_metric` under the metric of the outcome above it, then use `pa_attach_outcome` with the outcome's `entityId`.
+
+Before you suggest closing an outcome, say where its open opportunities go, and move them with `pa_move_entity` once the builder agrees.
 
 Never suggest closing an outcome only because there are others.
 

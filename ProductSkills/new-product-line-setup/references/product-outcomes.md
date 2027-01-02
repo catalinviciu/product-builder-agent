@@ -18,16 +18,17 @@ A product outcome and an opportunity are built the same way. Each has a key metr
 |:--|:--|:--|
 | Looks at | The job: share what happens in my day | A task in the job: share the files on my phone |
 | Key metric | Messages people send to friends | People who share a file from their phone |
-| Input metrics | Acquisition, activation, retention, referral, and the Sean Ellis score | Acquisition, activation, retention and referral for that task, and CSAT |
-| Where it's saved | The outcome's own metric, with its input metrics on the Signals tab | The opportunity's `Key Metric` and `Input Metrics` blocks |
+| Input metrics | Acquisition, activation, retention, referral, and the Sean Ellis score | What moves that task, such as people who try it, manage it and do it again, and CSAT |
+| Where it's saved | The outcome's own metric, with its input metrics on the Signals tab | In the metric tree, under the funnel metric it helps. The opportunity names it in its `Key Metric` block |
 
 More people sharing files means more messages sent, so the opportunity moves the product outcome. If you can't say that sentence, the opportunity sits under the wrong outcome.
 
 The key metric of an opportunity counts the task getting done, whichever solution does it. "People who share a file from their phone" is good. "People who tap the attach button" belongs to one solution.
 
 ```markdown
-**Key metric:** people who share a file from their phone, each week
-**Moves the product outcome:** each shared file is a message, and people who can't share one switch to email
+**Key metric:** People who share a file from their phone
+**Where in the funnel:** retention. People who can't do it here go back to email (assumed)
+**Moves the product outcome:** each shared file is a message (assumed)
 **Assumption:** we don't know how many people try and give up. Ask ten people about the last file they sent
 ```
 
@@ -58,6 +59,10 @@ Then add what they hire for it today: another product, a spreadsheet, a colleagu
 
 Find it by asking about the last time it happened: what was going on, what they tried first, and what "done" looked like. A product can be hired for several jobs. When you already know several, keep them, because each can have its own product outcome. When you're starting from nothing, take the one that comes up most for the people it's mainly for.
 
+## Choose what it counts
+
+The top product outcome is the North Star. `north-star-and-games.md` helps you find what it should count, from the goal, the job and the way the company earns money. Then run the check below on it.
+
 ## The check
 
 A product outcome has to pass all three:
@@ -71,7 +76,7 @@ A product outcome has to pass all three:
 | People send messages to friends | Yes | Yes | Yes | Good |
 | Parents book a doctor's visit the day their child gets sick | Yes | Yes | Yes | Good |
 | More accounts created | No | Yes | Perhaps | Fails. Nobody's goal is to have an account. It's acquisition |
-| People spend more time in the app | No | Yes | Perhaps | Fails. That's what the company wants |
+| People spend more time in the app | No | Yes | Perhaps | Fails. That's what the company wants. Time counts only when it's what people came for, such as listening to music |
 | People feel more connected | Yes | No | Perhaps | Fails. Find what they do when they feel it |
 | People use the new export button | No | Yes | No | Fails. That's one feature, so it belongs with its solution |
 | A higher satisfaction score | No | Yes | Perhaps | Fails. It says how people feel about it. Write what they do |
@@ -84,20 +89,22 @@ An input metric is something that drives the product outcome and that the team c
 
 | Input metric | What it counts for the whole job | Example |
 |:--|:--|:--|
-| Acquisition | People who find the product and try it | New people who open the app each week |
-| Activation | New people who get the job done for the first time | New people who send a first message |
-| Retention | People who come back to do it again | People who sent messages this month and last month |
+| Acquisition | New people who have the job and try the product | New people who open the app each week |
+| Activation | New people who get what they came for, for the first time | New people who get a first reply |
+| Retention | People who come back when they have the job again | People who sent messages this month and last month |
 | Referral | People who bring in someone else | People whose invite was accepted |
-| Sean Ellis score | People who'd be very disappointed if they could no longer use the product | 30% say "very disappointed" |
+| Sean Ellis score | People who'd be very disappointed if they could no longer use the product | People who answer "very disappointed" |
 
-For an opportunity, the first four count the same things for its task, such as people whose first shared file arrived. The last one is **CSAT:** how satisfied people were with that task.
+The first four are the stages of the funnel. `funnel-and-metric-tree.md` shows how to write them, how to split activation into steps, and how opportunities connect to them.
+
+An opportunity holds back one place in that funnel. Its key metric sits there, and **CSAT** under it shows how satisfied people were with the task.
 
 **The Sean Ellis score.** Ask "How would you feel if you could no longer use <product>?" with three answers: very disappointed, somewhat disappointed, not disappointed. The score is the share who say very disappointed. Sean Ellis compared nearly a hundred startups, and the ones that grew well almost always had more than 40%.
 
 - Ask people who know the product: he suggests those who used it at least twice in the last two weeks. For a job that comes up less often, ask those who did it the last time they needed to.
 - The result starts to be useful at around 40 answers. With fewer, count them and read the reasons, and don't compare with 40%.
 - Ask the same person only once.
-- It's about the whole product, so a product line has one. With several product outcomes, put it under the one being worked on first.
+- It's about the whole product, so a product line has one. With several product outcomes, put it under the North Star.
 
 **CSAT.** Ask "How satisfied were you with <the task>?" right after people finish it, from 1 to 5. The score is the share who answer 4 or 5. People who gave up never see the question, so look at activation next to it.
 
@@ -105,8 +112,7 @@ For an opportunity, the first four count the same things for its task, such as p
 
 Revenue isn't in this list. It's a business outcome.
 
-- **They're optional.** With no opportunities yet, there may be none yet. Propose them anyway when you can say which behaviour an opportunity holds back or where the numbers show people stopping.
-- **Suggest only what matters now.** Find the place where people stop. Bringing in more people doesn't help while the ones who arrive never get the job done.
+- **Saving them is optional.** Show the whole tree, so the builder sees what moves what, and recommend the one or two that matter now. With no data, see "How much to propose" in `funnel-and-metric-tree.md`.
 - **Define each one so that somebody could calculate it:** who counts, doing what, over how long.
 - **Small numbers:** below about 20 people, use counts and leave percentages out. Suggest talking to the people who stopped.
 - **No way to measure it yet:** say so. Watching or asking a handful of people counts as measuring.
@@ -123,6 +129,8 @@ The builder decides. Give a recommendation with one reason:
 
 A product outcome of this kind doesn't have to pass question 1, since nobody's goal in life is to be acquired. It passes when it's a step towards a product outcome that does, or drives a business outcome by itself. Questions 2 and 3 still apply.
 
+**Use this only when both are true:** somebody will work on it as a goal of its own, and the product line also has a product outcome that passes all three questions. "10,000 accounts" can't be the only one, or the North Star.
+
 It's one or the other. Don't save the same number as both.
 
 ## Metric and target
@@ -134,4 +142,4 @@ It's one or the other. Don't save the same number as both.
 ## Sources
 
 - Sean Ellis's question, who to ask and the 40%: Rahul Vohra, [How Superhuman built an engine to find product-market fit](https://review.firstround.com/how-superhuman-built-an-engine-to-find-product-market-fit/)
-- Counting 4 and 5 as satisfied: SurveyMonkey, [How to calculate CSAT](https://www.surveymonkey.com/learn/how-to-calculate-csat/)
+- Counting 4 and 5 as satisfied: SurveyMonkey, [How to calculate CSAT](https://www.surveymonkey.com/learn/customer-feedback/how-to-calculate-csat/)

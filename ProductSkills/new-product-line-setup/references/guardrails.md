@@ -42,6 +42,8 @@ Then show the one most likely to go wrong here: the metric, why it fits this pro
 
 Check it with one question: **would the team change what they're doing if this got worse?** If they wouldn't, it isn't a guardrail.
 
+The game the product plays is a good hint. `north-star-and-games.md` has one to consider for each.
+
 An input metric says where people get stuck, and the team tries to raise it. Nobody tries to raise a guardrail. It only has to stay on the right side of its limit.
 
 ## The limit

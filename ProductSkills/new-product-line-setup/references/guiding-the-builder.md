@@ -13,8 +13,11 @@ Say it in your own words, in a sentence, when you get there.
 | Job | What they'd hire your product to do, in one particular moment | "When something happens in my day, I want to share it with a friend right away, so we stay part of each other's lives" |
 | Today | How they manage it now, with or without you | They call when they find the time, and forget half of it |
 | Product outcome | What people do in the product when it's working for them | People send messages to friends |
+| North Star | The one product outcome that says best if people get what they came for | The same one. It's the main job |
+| Funnel | The stages people go through, from finding the product to telling others about it | They open the app, get a first reply, come back, invite someone |
+| Aha moment | The first time they get what they came for | The first reply from a friend |
 | Guardrail | What must not get worse while you push for that | People who block or report someone |
-| Input metric | A number that moves before the product outcome does, and shows where people get stuck | New people who send a first message |
+| Input metric | A number that moves before the product outcome does, and shows where people get stuck | New people who get a first reply |
 | Opportunity | A problem with one task in the job | "I can't get the files on my phone to my friends" |
 
 Give the proper name once, after the plain words, so the builder recognises it in the app: "That's what the app calls a product outcome."
@@ -40,6 +43,8 @@ Give the proper name once, after the plain words, so the builder recognises it i
 | Today | "What did they do right before that? And right after?" |
 | How they know | "Who did you last see doing this, or hear it from?" |
 | Product outcome | "Imagine it works, and you're watching someone use it. What do you see them doing?" |
+| Which game it plays | "When it works really well, what do people leave with: time well spent, something they wanted to get, or a piece of work finished?" |
+| Aha moment | "When did somebody last say 'oh, this is good'? What had they just done?" |
 | Guardrail | "Imagine the number doubles and you still regret it. What happened?" |
 | Opportunity | "Where do people give up, or ask someone for help?" |
 | Metric | "How would you notice, next month, that it's getting better?" |
@@ -80,6 +85,8 @@ Rules:
 | A goal that mentions the product | It assumes people care about the product. They care about their own lives | "If your product disappeared tomorrow, what would they still be trying to do?" |
 | Starting with the product outcome or a feature, before the business and the users are clear | Nobody can tell if it's the right one yet, and it's hard to let go of later | "Let's keep that. First, what does the business need from this?" |
 | Launching something as the business outcome | You can launch on time and the business is no better off | "What does the business get when it's launched?" |
+| "We want attention, sales and productivity" | Each one is won differently, and what helps one can hurt another | "What does your main user come for?" |
+| Setting up counted as the aha moment: "they imported their data" | They haven't got anything out of it yet, so the team improves the wrong step | "What's the first thing it did for them?" |
 | Two directions at once: "grow and cut costs" | They pull the work in different directions, and nobody can choose between ideas | "If you could only have one this year, which one?" |
 | What the company wants as the product outcome: sign-ups, time in the app, satisfaction | It can go up while people get nothing out of it, and then the business outcome doesn't follow | "What do they get out of it? What would we see them do?" |
 | A product outcome about one feature | The outcome should survive if the feature is replaced. This belongs to the solution's story map | "What does using it help them do?" |

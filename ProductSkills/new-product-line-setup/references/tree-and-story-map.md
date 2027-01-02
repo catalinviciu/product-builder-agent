@@ -36,7 +36,7 @@ Jeff separates what people get, the outcome, from what the company gets, the imp
 
 - Starting from features and inventing an outcome that justifies them
 - Treating built as the same as used
-- Opportunities written before anyone looked at how people do it today
+- Opportunities written without mapping today first, or a long list of them when the whole map is assumed
 - A story map or a release plan at this point
 
 ## Sources
@@ -44,4 +44,4 @@ Jeff separates what people get, the outcome, from what the company gets, the imp
 - Jeff Patton, *User Story Mapping*, his story mapping skills, and [Opportunity Canvas](https://jpattonassociates.com/opportunity-canvas/)
 - Teresa Torres, *Continuous Discovery Habits*, and [Opportunity Solution Trees](https://www.producttalk.org/2023/12/opportunity-solution-trees/)
 - Clayton Christensen, *Competing Against Luck*, for the idea that people hire a product to do a job
-- The growth strategies are Igor Ansoff's. Acquisition, activation, retention and referral come from Dave McClure's AARRR
+- The growth strategies are Igor Ansoff's. Acquisition, activation, retention and referral come from Dave McClure's AARRR, and the three games from Amplitude

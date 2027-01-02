@@ -65,16 +65,16 @@ Without any source, the fourth line becomes: `**Assumption:** nobody has watched
 
 ## From pains to opportunities
 
-Each hot spot can become a draft opportunity. Problems people have before they reach the product count too. If they don't know it exists, that's a problem for acquisition.
+Each hot spot can become a draft opportunity. Problems people have before they reach the product count too. Say where in the funnel each one holds people back, as in `funnel-and-metric-tree.md`. If people don't know the product exists, that's acquisition.
 
-- Write it as the person would say it: "I wait on hold while three kids need breakfast."
+- Use "I" in the title only when somebody said it: "I wait on hold while three kids need breakfast." Otherwise describe it: "Parents wait on hold while getting children ready."
 - `Trigger` is the step and the moment. `Current Workaround` is what they do about it today.
-- `Competition View` is how other products and ways of coping deal with it, from a web search. Give the source.
+- `Competition View` is how other products and ways of coping deal with it, from a web search, with the source. Write "Not looked up yet" when you couldn't search or found nothing. Never fill it in from memory.
 - `Desired end state` is their world without the problem: "The visit is settled before the kids have finished breakfast."
 - `Customer Evidence` is who said or did what, when, and how many people. Write "None yet" when there's none.
-- `Key Metric` is what people do when this task works for them, and how that moves the product outcome: "Parents who book on their first try. More of them means more visits booked the same day."
+- `Key Metric` is what people do when this task works for them, with its exact name in the metric tree, where it is in the funnel, and how it moves the product outcome: "Parents who book on their first try. Activation. More of them means more visits booked the same day."
 - `Input Metrics` lists what moves that key metric, one line each, such as parents who book without calling twice, or CSAT right after booking. See "The same shape at two levels" in `product-outcomes.md`.
 - Leave the solution out. "There's no online booking" is a solution in disguise. The pain is waiting on hold.
-- A pain that's only assumed can become an opportunity. Mark the assumption in its description.
+- A pain that's only assumed can become an opportunity, marked in its description. When the whole map is assumed, propose one or two at most, and say that asking people comes first. Five guesses in a row look like research.
 
 Bad: "Parents need a booking app with reminders." That names a solution, and it hides which step hurts.
