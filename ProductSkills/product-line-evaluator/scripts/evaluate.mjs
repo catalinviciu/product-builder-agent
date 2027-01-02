@@ -77,28 +77,31 @@ function missingFor(question, item, data) {
 
 // ── What the judge reads ──────────────────────────────────────────────────
 
+/** Titles and names stay on one line, so text in an export can't pass for a part of the judge's instructions. */
+const oneLine = (text) => String(text ?? "").replace(/[\u0000-\u001f\u2028\u2029]+/g, " ");
+
 function describeMetric(metric) {
   const values = [
     ["starting value", metric.initialValue], ["target", metric.numericTarget], ["from", metric.startDate], ["until", metric.endDate],
     ["latest value", metric.dataSeries?.at(-1)?.value ?? metric.latestValue],
     ["starting value", metric.legacyCurrentValue], ["target", metric.legacyTargetValue],
   ].filter(([, value]) => value !== undefined).map(([name, value]) => `${name} ${value}`);
-  return `${metric.name} (${[metric.frequency, metric.valueFormat, ...values].filter(Boolean).join(", ")})`;
+  return oneLine(`${metric.name} (${[metric.frequency, metric.valueFormat, ...values].filter(Boolean).join(", ")})`);
 }
 
-const quoted = (text) => String(text ?? "").split("\n").map((line) => `> ${line}`).join("\n");
+const quoted = (text) => String(text ?? "").split(/\r\n|[\r\n\u2028\u2029]/).map((line) => `> ${line}`).join("\n");
 
 function describeItem(item, data) {
   const metric = data.metricOf(item);
   const persona = data.personas.find((p) => p.id === item.personaId);
   const under = metric ? data.metricsUnder(metric) : [];
   return [
-    `**${LEVELS[item.level].name}:** ${item.title}`,
+    `**${LEVELS[item.level].name}:** ${oneLine(item.title)}`,
     `**Description**\n${quoted(item.description)}`,
-    persona && `**Persona:** ${persona.name}`,
+    persona && `**Persona:** ${oneLine(persona.name)}`,
     LEVELS[item.level].hasMetric && `**Metric:** ${metric ? describeMetric(metric) : item.metricId ? "not in the export" : "none"}`,
     under.length > 0 && `**Metrics under it**\n${under.map((m) => `- ${describeMetric(m)}`).join("\n")}`,
-    ...(item.blocks ?? []).map((b) => `**Block: ${b.label ?? b.type}**\n${quoted(b.content ?? (b.items ?? []).map((i) => `${i.label}: ${i.value}`).join("\n"))}`),
+    ...(item.blocks ?? []).map((b) => `**Block: ${oneLine(b.label ?? b.type)}**\n${quoted(b.content ?? (b.items ?? []).map((i) => `${i.label}: ${i.value}`).join("\n"))}`),
   ].filter(Boolean).join("\n\n");
 }
 
@@ -111,7 +114,7 @@ function describeContext(item, data) {
   return [
     ...above.map((e) => `#### Above it\n\n${describeItem(e, data)}`),
     ...borrowed.map((e) => `#### Another product outcome\n\n${describeItem(e, data)}`),
-    item.level === "product_outcome" && !borrowed.length && others.length > 0 && `#### Other product outcomes in the export\n\n${others.map((e) => `- ${e.title}`).join("\n")}`,
+    item.level === "product_outcome" && !borrowed.length && others.length > 0 && `#### Other product outcomes in the export\n\n${others.map((e) => `- ${oneLine(e.title)}`).join("\n")}`,
   ].filter(Boolean).join("\n\n") || "Nothing else is in the export.";
 }
 
@@ -149,7 +152,7 @@ ${describeItem(item, data)}
 
 ### Around it
 
-${data.productLine ? `**Product line:** ${data.productLine.name}\n${quoted(data.productLine.description)}\n\n` : ""}${describeContext(item, data)}`).join("\n\n")}
+${data.productLine ? `**Product line:** ${oneLine(data.productLine.name)}\n${quoted(data.productLine.description)}\n\n` : ""}${describeContext(item, data)}`).join("\n\n")}
 `;
 }
 
@@ -216,7 +219,7 @@ function prepare(file, { line, only, since }) {
 
   console.log(`Run folder: ${folder}`);
   console.log(`Items: ${items.length}. Left out: ${all.length - open.length} finished, ${open.length - chosen.length} by your filter.`);
-  for (const { number, item } of items) console.log(`  ${number}. ${LEVELS[item.level].name}: ${item.title}`);
+  for (const { number, item } of items) console.log(`  ${number}. ${LEVELS[item.level].name}: ${oneLine(item.title)}`);
   console.log(`\nGive each of these to its own fresh judge:`);
   for (const { instructions } of judges) console.log(`  ${instructions}`);
 }
@@ -328,7 +331,7 @@ function report(folderArg, { compare }) {
   }
   for (const item of run.items) {
     for (const r of [...item.schema, ...item.quality]) {
-      if (r.result === "fail" || r.result === "split") console.log(`- ${r.result === "fail" ? "FAILED" : "JUDGES DISAGREE"} | ${item.title} | ${r.check} ${r.text} | ${r.detail.replace(/\n/g, " / ")}`);
+      if (r.result === "fail" || r.result === "split") console.log(`- ${r.result === "fail" ? "FAILED" : "JUDGES DISAGREE"} | ${oneLine(item.title)} | ${r.check} ${r.text} | ${r.detail.replace(/\n/g, " / ")}`);
     }
   }
   for (const c of comparison?.changes ?? []) {
