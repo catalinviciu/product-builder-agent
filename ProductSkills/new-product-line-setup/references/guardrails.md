@@ -50,7 +50,7 @@ Then show the one most likely to go wrong here: the metric, why it fits this pro
 |:--|:--|
 | Times people connect, with people who block or report someone as the guardrail | Good. Pushing people to message too much causes exactly this |
 | Visits booked online, with visits clinic staff had to fix by hand | Good. It protects the people who pay for a mistake |
-| Messages that get a reply, with replies received | Bad. Both go up together, so it warns about nothing |
+| Times people connect, with messages received | Bad. Both go up together, so it warns about nothing |
 | Visits booked online, with company revenue | Bad. Too far away. By the time it moves, nobody knows why |
 | Quality doesn't suffer | Bad. Nobody can count it |
 
@@ -79,7 +79,7 @@ Save it in the `Guardrail` block:
 **Metric:** people who block or report someone, per 1,000 who sent a message, each week
 **Protects:** people from messages they don't want
 **Limit:** stays under 5
-**Keeps the number honest:** only messages that get a reply count
+**Keeps the number honest:** messages reported as spam don't count
 **If we cross it:** we stop the last change and look at who was blocked and why
 **Assumption:** 5 is a guess. Measure the normal level in January
 ```

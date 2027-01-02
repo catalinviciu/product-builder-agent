@@ -8,12 +8,11 @@ An invented example, for a messaging app:
 
 ```
 Business outcome     Monthly revenue
-  North Star         Times people connect with friends (messages that get a reply)
+  North Star         Times people connect with friends (messages sent to friends)
     Acquisition: new people who open the app
-    Activation: new people who get a first reply
+    Activation: new people who send a friend their first message
       Activation step 1: new people who finish signing up
       Activation step 2: new people who find a friend here
-      Activation step 3: new people who send a first message
     Retention: people who connect with a friend this week and last week
       People who share a file from their phone        <- key metric of an opportunity
         CSAT: sharing a file
@@ -97,7 +96,7 @@ An empty metric is honest. Never fill in a value because the tree looks unfinish
 - A metric can sit under any other metric, as deep as you need. The `Signals` tab of an outcome shows only the metrics directly under it. The whole tree is in the Metric Tree view.
 - Business and product outcomes are attached to their metrics, so they show in the metric tree.
 - **An opportunity can't be attached to a metric.** Connect them by name: save the key metric in the tree, and write its exact name in the opportunity's `Key Metric` block.
-- Start the four funnel metrics with their stage, such as "Activation: new people who get a first reply", and the steps with "Activation step 1: ", so the tree can be read without opening anything. Other metrics keep a plain name. Copy the saved name into the `Key Metric` block letter by letter.
+- Start the four funnel metrics with their stage, such as "Activation: new people who send a friend their first message", and the steps with "Activation step 1: ", so the tree can be read without opening anything. Other metrics keep a plain name. Copy the saved name into the `Key Metric` block letter by letter.
 
 ## Typical numbers
 
