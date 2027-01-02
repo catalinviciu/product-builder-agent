@@ -13,9 +13,9 @@ export const LEVELS = {
   },
   product_outcome: {
     name: "Product outcome", prefix: "PO", hasMetric: true, metricType: "product",
-    parents: ["business_outcome", "product_outcome"],
-    mandatory: ["User's Goal", "Job They Hire the Product For", "How People Do It Today", "Strategic Alignment", "Guardrail"],
-    optional: ["Assumptions to Test", "Constraints", "Trade-offs"],
+    parents: ["business_outcome"],
+    mandatory: ["User's Goal", "Job They Hire the Product For", "Strategic Alignment", "Guardrail"],
+    optional: ["How People Do It Today", "Assumptions to Test", "Constraints", "Trade-offs"],
   },
   opportunity: {
     name: "Opportunity", prefix: "OP",
@@ -75,11 +75,6 @@ function metric(item, data) {
 
 function mandatoryBlocks(item, data) {
   const missing = LEVELS[item.level].mandatory.filter((label) => !filled(data.block(item, label)?.content));
-  // Today's map can wait until somebody works on the outcome, as long as another outcome has one
-  const today = "How People Do It Today";
-  if (missing.includes(today) && data.items.some((e) => e !== item && e.level === "product_outcome" && filled(data.block(e, today)?.content))) {
-    missing.splice(missing.indexOf(today), 1);
-  }
   return missing.length ? fail(`Missing or empty: ${list(missing)}.`) : pass;
 }
 

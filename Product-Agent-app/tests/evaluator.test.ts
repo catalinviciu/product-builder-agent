@@ -91,6 +91,7 @@ test('each broken rule fails its own check and nothing else', () => {
     ['bo BO-S7', (pl) => { pl.entities.bo.blocks[0].content = '**Direction:** Increase revenue'; }],
     ['bo BO-S8', (pl) => { pl.entities.bo.blocks.pop(); }],
     ['bo BO-S10', (pl) => { pl.entities.bo.blocks.push(block("User's Goal", 'Healthy children')); }],
+    ['po PO-S2', (pl) => { pl.entities.upper = item('upper', 'product_outcome', 'Upper', '', [], { status: 'archived', parentId: 'bo' }); pl.entities.po.parentId = 'upper'; }],
     ['po PO-S3', (pl) => { pl.entities.po.blocks[0].content = ''; }],
     ['po PO-S5', (pl) => { pl.entities.po.title = 'x'.repeat(121); }],
     ['po PO-S6', (pl) => { pl.metrics[1].metricType = 'business'; }],
@@ -124,7 +125,9 @@ test('each goal has one job and one product outcome, and each outcome its own gu
     'po2 PO-S12 fail: It has 2 jobs.\nThe same goal is on "Parents book a visit the day their child gets sick".',
   ]);
 
+  // Side by side, each with its own goal and job. Neither has to be the main one.
   pl.entities.po2.blocks[0].content = 'Sleep well';
+  pl.entities.po2.blocks.splice(2, 1); // Today's map can wait until somebody works on the outcome
   pl.entities.po2.blocks[1].content = 'When a fever starts, I want to ask a nurse, so I can sleep.';
   pl.metrics.push(...[1, 2].map((n) => metric(`m-2-${n}`, `Guardrail: number ${n}`, 'product', 'm-2')));
   assert.deepEqual(problems(prepare(pl).items), []);

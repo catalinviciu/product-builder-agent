@@ -28,13 +28,11 @@ The AI judge answers each question below with yes or no. Change the wording, add
 
 - **Yes:** it's the whole job, or the closest thing to it that can be counted, such as messages sent to friends for connecting with friends. It would still make sense if any single feature were replaced.
 - **No:** it's one task in the job ("People share files"), one feature ("People use the export button"), a feeling or a score, or something only the company wants, such as accounts or time in the app. Time counts only when it's what people came for, such as listening to music.
-- **Exception, also yes:** it's a step towards another product outcome, or a driver with its own team, and another product outcome in the export counts the whole job. Say in the reason that you used this exception. The only product outcome can't use it.
 
 ### PO2. Would users choose to do more of it because of what they get out of it?
 
 - **Yes:** people would want it even if the company gained nothing, and doing it is their own choice.
 - **No:** only the company gets something from it, or the number can grow without anybody choosing it.
-- **Exception, also yes:** the same one as in PO1. Say so in the reason.
 
 ### PO3. Does it make sense that the business outcome follows from it?
 
@@ -54,6 +52,8 @@ Needs: guardrail
 
 - **Yes:** the goal, the job and the outcome are about the same thing: when people do what the outcome says, the job is done and they're closer to the goal. Smaller jobs inside it are opportunities, so they aren't written as jobs here.
 - **No:** it has several jobs, the job is only a part of what the goal needs while another outcome has the next part, another product outcome has the same goal in other words, or the goal or the job is missing.
+- Several product outcomes side by side are fine, each with its own goal and job. None of them has to be the main one.
+- Two goals are different when somebody could reach one and still not have the other, or when they belong to different people. Being related, or about the same part of life, doesn't make them the same.
 
 ## Opportunity
 
