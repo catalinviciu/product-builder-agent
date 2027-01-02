@@ -10,7 +10,7 @@ Define it for one product line. What another product earns or costs belongs to t
 
 You can't tell which result matters without knowing the company's situation. Find out:
 
-- **How it earns money,** and who pays. Subscriptions, a share of each sale, advertising and licences each need a different North Star later.
+- **How it earns money,** and who pays. Subscriptions, a share of each sale, advertising and licences each need a different product outcome later.
 - **What matters most now.** Listen for the goal that comes up in every meeting, a worry, or a deadline such as a funding round or a contract renewal.
 - **Where it stands:** growing, flat or losing customers, and what the numbers show.
 - **Why this product.** Who asked for it, and what they hope it does for the company.

@@ -23,14 +23,14 @@ Look at everything that isn't done, dropped or archived. Read finished work for 
 | Check | When it fails |
 |:--|:--|
 | You can follow every metric up to a business outcome | A metric stands alone, so nobody knows what it moves |
-| One product outcome works as the North Star | Nobody has said which one, or the top one is a stage such as sign-ups |
+| At least one product outcome counts people getting a job done | They're all stages, such as sign-ups |
 | The funnel has no big hole | There are metrics for getting people in, and none for whether they get the job done |
 | Activation counts people getting what they came for | It counts a setup step |
 | Each open opportunity has a place in the funnel | You can't say which metric would go up if it were solved |
 
 **Each business outcome:** a business result, one direction, and a growth strategy when it's to increase revenue. See `business-outcomes.md`.
 
-**Each product outcome:** the three questions in `product-outcomes.md`, a goal and a job behind it, a metric that counts what the title says, and a guardrail. An outcome that's a step towards another one, or a driver with its own team, only needs questions 2 and 3, and only when the product line has another outcome that passes all three.
+**Each product outcome:** the three questions in `product-outcomes.md`, a goal and a job behind it, a metric that counts what the title says, and a guardrail of its own. Propose one for every outcome that's still being worked on and has none. An outcome that's a step towards another one, or a driver with its own team, only needs questions 2 and 3, and only when the product line has another outcome that passes all three.
 
 **Each opportunity:** a problem that names no solution, with somebody who has it.
 
@@ -44,7 +44,7 @@ Look at everything that isn't done, dropped or archived. Read finished work for 
 |:--|:--|:--|
 | Fix first | It would send the work in the wrong direction | The product outcome is "10,000 accounts" |
 | Worth fixing | Right idea, badly written or in the wrong place | An opportunity under the wrong outcome |
-| Missing | Nothing's wrong, a field from the output schema is empty | No job or no guardrail written down |
+| Missing | Nothing's wrong, a field from the output schema is empty | No job written down, or an outcome without its own guardrail |
 | Fine | Leave it alone, and say so | |
 
 **Work that was stopped halfway is fine.** A business outcome with no product outcome yet, or with a `Where We Stopped` block and the user's goal, job and today's map on it, is waiting to be continued. Don't report it as a problem.

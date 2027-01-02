@@ -8,7 +8,7 @@ An invented example, for a messaging app:
 
 ```
 Business outcome     Monthly revenue
-  North Star         Times people connect with friends (messages sent to friends)
+  Product outcome    Times people connect with friends (messages sent to friends)
     Acquisition: new people who open the app
     Activation: new people who send a friend their first message
       Activation step 1: new people who finish signing up
@@ -25,7 +25,7 @@ Revenue is the last stage in the original list of five. Here it's the business o
 
 **Read it from the bottom up to check it.** For every line except guardrails, finish this sentence: "When this gets better, the one above gets better, because...". If you can't, it's in the wrong place. For a cost, better means lower. Until numbers show it, each link is an assumption.
 
-A guardrail sits there to be watched. It doesn't have to move the metric above it.
+Every product outcome has its own guardrail, including one that's a step towards another. It sits there to be watched. It doesn't have to move the metric above it.
 
 **One funnel for each job.** A product outcome for a different job has its own funnel under its own metric. Draft the one for the outcome being worked on first. An opportunity's key metric always goes under the metric of the product outcome the opportunity sits under, so the two trees agree.
 

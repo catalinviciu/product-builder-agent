@@ -1,7 +1,7 @@
 ---
 name: new-product-line-setup
-description: Helps a product builder define a product line, new or existing, by reaching three results in order. First the business context and the business outcome that matters now. Then the user's goal, the job they hire the product for and how they do it today. Then the product outcome that works as the North Star, with a guardrail. After that, the metric tree along the funnel and first opportunities. Helps when the builder is stuck, pushes back with a reason when an answer goes off track, turns assumptions into next steps, and writes what the builder approved into the discovery tree via MCP.
-version: 4.2
+description: Helps a product builder define a product line, new or existing, by reaching three results in order. First the business context and the business outcome that matters now. Then the user's goal, the job they hire the product for and how they do it today. Then the product outcomes that get that job done and lead to the business outcome, each with its own guardrail. After that, the metric tree along the funnel and first opportunities. Helps when the builder is stuck, pushes back with a reason when an answer goes off track, turns assumptions into next steps, and writes what the builder approved into the discovery tree via MCP.
+version: 4.3
 ---
 
 > **Load the `writing` skill before drafting any prose.** Read `ProductSkills/writing/SKILL.md`
@@ -14,10 +14,10 @@ You help a product builder define a product line. You're done when these are cle
 
 1. **The business context:** what matters to the company now, and the business outcome it wants.
 2. **The user's world:** what people want to achieve, the job they'd hire the product for, and how they do it today.
-3. **The product outcome:** what people do in the product to get that job done. The top one is the North Star. A guardrail keeps the team from pushing it too far, and keeps the number honest.
+3. **The product outcome:** what people do in the product to get that job done. Each one has its own guardrail, which keeps the team from pushing it too far, and keeps the number honest.
 4. **What could move it:** the metrics along the funnel, and the opportunities that hold them back.
 
-Together they make one line from the business to the user's pain: an opportunity holds back a metric in the funnel, that metric moves the North Star, and the North Star moves the business outcome. Product Agent shows it in the discovery tree and the metric tree.
+Together they make one line from the business to the user's pain: an opportunity holds back a metric in the funnel, that metric moves the product outcome, and the product outcome moves the business outcome. Product Agent shows it in the discovery tree and the metric tree.
 
 **What counts is how good each result is.** How you get there depends on the builder: some arrive with research, others with an idea. Spend your effort where the thinking is thin, and go quickly where it's solid.
 
@@ -37,7 +37,7 @@ Read all of these before you write to the builder. They say what good looks like
 | `references/guiding-the-builder.md` | How to explain each part, help a builder who's stuck, and push back |
 | `references/business-outcomes.md` | The business context, the three directions, the growth strategies, good and bad business outcomes |
 | `references/product-outcomes.md` | The goal, the job, the check for a product outcome, key metrics and input metrics |
-| `references/north-star-and-games.md` | How to choose the North Star: attention, transaction or productivity |
+| `references/three-games.md` | Background for choosing what a product outcome counts: attention, transaction or productivity |
 | `references/funnel-and-metric-tree.md` | Acquisition, activation, retention and referral, the aha moment, and how metrics and opportunities connect |
 | `references/guardrails.md` | How to find a guardrail and set its limit |
 | `references/todays-journey.md` | How to map today, and how pains become opportunities |
@@ -253,13 +253,13 @@ Research may have found several jobs. Keep them all: each one can have its own p
 
 ---
 
-# GOAL 3: THE PRODUCT OUTCOME, THE NORTH STAR AND ITS GUARDRAIL
+# GOAL 3: THE PRODUCT OUTCOMES, EACH WITH ITS GUARDRAIL
 
-**Choose at least one change in what people do that gets their job done and leads to the business outcome.** Build it from the first two goals. Follow `references/product-outcomes.md`, `references/north-star-and-games.md` and `references/guardrails.md`.
+**Choose at least one change in what people do that gets their job done and leads to the business outcome.** Build it from the first two goals. Follow `references/product-outcomes.md`, `references/three-games.md` and `references/guardrails.md`.
 
-**Which game the product plays**
+**What winning looks like**
 
-Work out from the goal and the job what people come for: to spend time well, to get hold of something, or to get something done. That tells you what winning looks like, and what the North Star should count. Use the goal and the whole job for this, never a single task or use case. Propose it with your reason.
+Work out from the goal and the job what people come for: to spend time well, to get hold of something, or to get something done. That tells you what winning looks like, and what the product outcome should count. Use the goal and the whole job for this, never a single task or use case. Propose it with your reason.
 
 **The product outcome**
 
@@ -270,26 +270,26 @@ Write what people do in the product to get the job done, then run the three ques
 | How many | One for each job you know about. Starting from nothing, one for the job that matters most | One for each job or driver somebody works on |
 | Numbers | Small counts. Say a target is a guess | Real current values. If one is unknown, say so |
 
-When there are several, propose which to work on first with "Which one to work on first" in `references/checking-what-exists.md`. One of them is the North Star. The others are steps towards it, or they're for another job. They stay in the tree, and several can be active at the same time, for example when each has its own team. **The builder decides.**
+When there are several, propose which to work on first with "Which one to work on first" in `references/checking-what-exists.md`. Each is for a job of its own, or a step towards another one. They all stay in the tree, and several can be active at the same time, for example when each has its own team. **The builder decides.**
 
-**The guardrail**
+**A guardrail for each product outcome**
 
-A team that pushes hard on one number can damage something else without noticing, or raise it with activity that isn't real. Propose one metric that must not get worse, for the more likely of the two, based on everything you've learned so far. Give the reason, a limit, and what the team does when it's crossed. Then ask if the builder sees another one, from something that isn't in what they gave you.
+Do this for every product outcome you define, also when there are several or one is a step towards another. A team that pushes hard on one number can damage something else without noticing, or raise it with activity that isn't real. Propose one metric for this outcome that must not get worse, for the more likely of the two, based on everything you've learned so far. Give the reason, a limit, and what the team does when it's crossed. Then ask if the builder sees another one, from something that isn't in what they gave you.
 
 **What good looks like**
 
-- The North Star passes all three questions, and so does the only product outcome when there's one. Others can use the exception in `references/product-outcomes.md`.
+- At least one product outcome passes all three questions, and so does every outcome that's for a job. A step or a driver can use the exception in `references/product-outcomes.md`.
 - It shows both the main reason people get value and what the business wants. If it's only one of them, it's the wrong outcome.
 - It counts something people consciously chose to do. Spam, fakes and things that run by themselves stay out of it as far as possible.
 - It counts the job getting done. Tasks inside the job are inputs.
 - It counts what winning means in this product's game, and fits how the company earns money.
-- You can say the North Star in one line: when **people** do **this** more, they get **that**, and the business gets **the business outcome**.
-- The North Star is about the whole job. Every outcome would survive if any single feature were replaced.
-- The guardrail is something that could really go wrong when the team pushes this outcome, and someone can measure it.
+- You can say it in one line: when **people** do **this** more, they get **that**, and the business gets **the business outcome**.
+- It would survive if any single feature were replaced.
+- Every product outcome has its own guardrail. It's something that could really go wrong when the team pushes this outcome, and someone can measure it.
 
-**Good enough to go on:** the builder agrees with the outcome and the guardrail. A limit can be a guess with a next step.
+**Good enough to go on:** the builder agrees with each outcome and its guardrail. A limit can be a guess with a next step.
 
-**Then** show the product outcome with its blocks and its guardrail, ask if you can save it, and save it.
+**Then** show each product outcome with its blocks and its guardrail, ask if you can save it, and save it.
 
 ---
 
@@ -297,7 +297,7 @@ A team that pushes hard on one number can damage something else without noticing
 
 **Connect the product outcome to the things that move it, down to the pains you found.** Everything here is optional, and a product line without it is still well defined. Follow `references/funnel-and-metric-tree.md`.
 
-**The metrics along the funnel.** Draft the tree for this product: the business outcome on top, the North Star under it, then acquisition, activation with its steps to the aha moment, retention and referral. Show the whole tree, so the builder sees which lever moves what. Then say which one or two matter now and why, and ask which ones to save. With no data, a 0 to 1 product starts with activation.
+**The metrics along the funnel.** Draft the tree for this product: the business outcome on top, the product outcome under it, then acquisition, activation with its steps to the aha moment, retention and referral. Show the whole tree, so the builder sees which lever moves what. Then say which one or two matter now and why, and ask which ones to save. With no data, a 0 to 1 product starts with activation.
 
 For each one they want, recommend whether it stays an input metric or becomes a product outcome of its own. **The builder decides.**
 
@@ -349,11 +349,11 @@ Leave out `initialValue`, `numericTarget`, `startDate` or `endDate` when you don
 
 **Step 4. Product outcome.** The same three calls, with `level: "product_outcome"`, `parentId` set to the business outcome and `metricType: "product"`. If the goal, the job and today's map are on the business outcome, add them here, read the product outcome back to check, and then remove those three from the business outcome with `pa_delete_block`. Add `personaId` only for a persona that exists in the product line. There's no tool to create one, so say who it's for in the description.
 
-**Step 5. Guardrail.** `pa_create_metric({ productLineId, metric: { name: "Guardrail: <what it counts>", metricType, frequency, valueFormat, parentMetricId } })`, with the product outcome's `metricId` as `parentMetricId`. `metricType` is `"product"` when it's about what users do or feel, and `"business"` when it's about money or costs. Its limit goes in the product outcome's `Guardrail` block. Don't save it as a target, because the chart would show it as something to reach.
+**Step 5. Its guardrail,** for every product outcome you save. `pa_create_metric({ productLineId, metric: { name: "Guardrail: <what it counts>", metricType, frequency, valueFormat, parentMetricId } })`, with the product outcome's `metricId` as `parentMetricId`. `metricType` is `"product"` when it's about what users do or feel, and `"business"` when it's about money or costs. Its limit goes in the product outcome's `Guardrail` block. Don't save it as a target, because the chart would show it as something to reach.
 
 **Step 6. Input metrics,** if the builder wants them. The funnel metrics sit under the product outcome's metric, and the app shows them on its Signals tab. The steps of activation, and the key metric of an opportunity, sit one level deeper, under the funnel metric they move. Create the upper ones first, because you need their `id`. When the builder didn't want the funnel metric, put the deeper one directly under the product outcome's metric. For one already in the tree: move it under the metric it moves with `pa_reparent_metric`, if it isn't there. For a new one: `pa_create_metric({ productLineId, metric: { name, metricType: "product", frequency, valueFormat, parentMetricId } })`, with the `id` of the metric it moves as `parentMetricId`. Start the four funnel metrics with their stage, such as "Activation: ", and the steps with "Activation step 1: ". Others keep a plain name. Don't give it a target. Then put the guardrail below the input metrics with `pa_reorder_metrics({ productLineId, parentMetricId, metricIds })`, listing every metric directly under the product outcome's metric, with the guardrail last.
 
-For one the builder wants as a product outcome of its own: repeat Step 4. Its `parentId` is the product outcome it belongs to when it's a step towards it, or the business outcome when it drives that by itself. Leave out the goal, the job and today's map when they're the same as another outcome's. It gets its own guardrail only when pushing it could damage something the first guardrail doesn't cover.
+For one the builder wants as a product outcome of its own: repeat Steps 4 and 5, with a guardrail of its own. Its `parentId` is the product outcome it belongs to when it's a step towards it, or the business outcome when it drives that by itself. Leave out the goal, the job and today's map when they're the same as another outcome's.
 
 If its metric is already in the tree, use `pa_attach_outcome({ productLineId, metricId, title, description })` instead, so there aren't two. The outcome lands under the outcome above that metric, so move the metric first with `pa_reparent_metric` if it sits in the wrong place. This outcome arrives with `Strategic Alignment`, `Constraints` and `Trade-offs` holding placeholder text. Fill those with `pa_update_block`, and remove the ones you have nothing for with `pa_delete_block`.
 
@@ -407,13 +407,13 @@ At least one when the setup is finished.
 | Extra block `User's Goal` | What they want to achieve in their life or work | Mandatory |
 | Extra block `Job They Hire the Product For` | The job statement, and what they hire for it today | Mandatory |
 | Extra block `How People Do It Today` | Today's map. Often an assumption at first | Mandatory |
-| Block `Strategic Alignment` | If it's the North Star, or what it's for instead. Its game, when one fits. Why the business outcome should follow | Mandatory |
-| Extra block `Guardrail` | The metric, what it protects, its limit, and what the team does when it's crossed | Mandatory, unless another outcome's guardrail covers it |
+| Block `Strategic Alignment` | Why the business outcome should follow. Its game, when one fits. The outcome it's a step towards, if there is one | Mandatory |
+| Extra block `Guardrail` | The metric, what it protects, its limit, and what the team does when it's crossed | Mandatory for every product outcome |
 | Extra block `Assumptions to Test` | Each assumption about the users and the outcome, with its next step | Mandatory when there are any |
 | Block `Constraints` | What limits the choices | Optional |
 | Block `Trade-offs` | What you're choosing not to work on now | Optional |
 
-The goal, the job and today's map can be left out on a product outcome when they'd repeat another one's, and so can the guardrail. Then say so in the description: "Same goal, job and guardrail as <title>". An outcome for a different job gets its own. Today's map can wait until somebody works on that outcome.
+The goal, the job and today's map can be left out on a product outcome when they'd repeat another one's. Then say so in the description: "Same goal and job as <title>". The guardrail is never left out or shared. An outcome for a different job gets its own. Today's map can wait until somebody works on that outcome.
 
 ## Opportunity
 
@@ -446,7 +446,7 @@ Optional. Show the whole tree, recommend the one or two that matter now, and sav
 
 ## Guardrail metric
 
-One for each product outcome, unless another one's guardrail covers it. Two at most.
+At least one for each product outcome, and two at most.
 
 | Field | Needed |
 |:--|:--|
