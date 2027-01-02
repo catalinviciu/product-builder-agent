@@ -4,6 +4,26 @@ A business outcome is a result for the business, measured in money or something 
 
 Define it for one product line. What another product earns or costs belongs to that product's line.
 
+## Start with the business context
+
+You can't tell which result matters without knowing the company's situation. Find out:
+
+- **How it earns money,** and who pays.
+- **What matters most now.** Listen for the goal that comes up in every meeting, a worry, or a deadline such as a funding round or a contract renewal.
+- **Where it stands:** growing, flat or losing customers, and what the numbers show.
+- **Why this product.** Who asked for it, and what they hope it does for the company.
+- **What happens if nobody does anything.**
+
+Read what's there first: the product line's description, existing business outcomes, a strategy document, the company's website.
+
+Then put it together in two or three sentences and check it with the builder: "So the company is growing, but each new clinic costs a lot to support, and the board wants that fixed before the next funding round. What have I got wrong?"
+
+- **The builder doesn't know the company's goals:** that's common. Write the most likely one as an assumption. The next step is one question to the person who owns the goal.
+- **The builder is the company:** ask what has to be true in a year for them to keep going.
+- **Several things matter:** ask which one they'd choose if they could only have one this year.
+
+Save it under `Strategic Alignment`, after the direction. What makes it urgent goes in `Why Now`.
+
 ## Direction
 
 Every business outcome has one direction:
@@ -18,7 +38,7 @@ How to tell them apart:
 
 - Ask what happens to the business if nobody does anything. If revenue stays flat and that's the problem, it's increase. If revenue falls, it's protect. If revenue is fine and little of it is left after costs, it's reduce.
 - A product that has no revenue can't protect any.
-- When the direction is to protect revenue, ask why customers leave. If nobody knows, mark it as the first assumption to check.
+- When the direction is to protect revenue, ask why customers leave. If nobody knows, mark it as an assumption and make finding out the first next step.
 - An internal tool usually reduces costs. Colleagues are its users, and they still need a product outcome of their own.
 
 **Two kinds of retention.** Customers who renew is a business outcome, because it's money kept. People who come back and use the product is an input metric under the product outcome. The second usually moves first.
@@ -45,7 +65,7 @@ The matrix is only for growth. There's no framework here yet for protecting reve
 |:--|:--|:--|
 | Market penetration | You can learn both from current customers | Retention, or acquisition when you're winning people from competitors |
 | Product development | Same customers. Check that the new thing serves the same job | Activation: customers who don't start using the new thing |
-| Market development | Map today again for the new customers. Their job and habits may differ | Acquisition and activation |
+| Market development | Learn both again for the new customers. Their job and habits may differ | Acquisition and activation |
 | Diversification | Mostly guesses. Treat it as 0 to 1 and label them | Activation: whether anyone gets the job done at all |
 
 The last column is where to look first. What people really do overrules it.

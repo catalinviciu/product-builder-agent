@@ -20,13 +20,13 @@ Look at everything that isn't done, dropped or archived. Read finished work for 
 
 **Each business outcome:** a business result, one direction, and a growth strategy when it's to increase revenue. See `business-outcomes.md`.
 
-**Each product outcome:** the three questions in `product-outcomes.md`, a goal and a job behind it, and a metric that counts what the title says. An outcome that's a step towards another one, or a driver with its own team, only needs questions 2 and 3.
+**Each product outcome:** the three questions in `product-outcomes.md`, a goal and a job behind it, a metric that counts what the title says, and a guardrail. An outcome that's a step towards another one, or a driver with its own team, only needs questions 2 and 3.
 
 **Each opportunity:** a problem that names no solution, with somebody who has it.
 
 **Solutions and below:** use only the outline. A solution in `commit` with no assumptions under it is worth a mention. Leave the rest to the skills for those levels.
 
-**Facts and guesses:** a claim without a source gets marked as an assumption. Look for the source in the builder's research before you call it a guess.
+**Evidence:** look for what supports each claim in the builder's research, notes and metrics. Add the source when you find it. When you don't, mark the claim as an assumption, with a next step to test it.
 
 ## How to sort what you find
 
@@ -34,7 +34,7 @@ Look at everything that isn't done, dropped or archived. Read finished work for 
 |:--|:--|:--|
 | Fix first | It would send the work in the wrong direction | The product outcome is "10,000 accounts" |
 | Worth fixing | Right idea, badly written or in the wrong place | An opportunity under the wrong outcome |
-| Missing | Nothing's wrong, a field from the output schema is empty | No job written down |
+| Missing | Nothing's wrong, a field from the output schema is empty | No job or no guardrail written down |
 | Fine | Leave it alone, and say so | |
 
 Something missing isn't a mistake, so don't present it as one. Offer to fill it in, starting with the outcome they'll work on first.

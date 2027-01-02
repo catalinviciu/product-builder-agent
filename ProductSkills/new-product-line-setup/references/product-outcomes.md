@@ -4,12 +4,32 @@
 
 | Part | Question | Example: a messaging app |
 |:--|:--|:--|
+| Business outcome | Which business result matters now? | Increase revenue |
 | User's goal | What do people want to achieve in their lives? | Stay close to friends who live far away |
 | Job | What do they hire the product to do? | "When something happens in my day, I want to share it with a friend right away, so we stay part of each other's lives" |
-| Business outcome | Which business result matters now? | Increase revenue |
 | Product outcome | What do people do in the product to get the job done? | People send messages to friends |
-| Opportunity | Which problem stands in the way? | "I didn't know this app existed" |
-| Input metric | Which behaviour does that problem hold back? | Acquisition: people who open the app for the first time |
+| Opportunity | Which task in that job goes wrong for them? | "I have files on my phone that I want to share with my friends, and I can't" |
+
+## The same shape at two levels
+
+A product outcome and an opportunity are built the same way. Each has a key metric that shows people succeeding, and input metrics that move it. The difference is how closely you look: the product outcome is about the whole job, and the opportunity is about one task in it, where a pain, a need or a desire stops people.
+
+| | Product outcome | Opportunity |
+|:--|:--|:--|
+| Looks at | The job: share what happens in my day | A task in the job: share the files on my phone |
+| Key metric | Messages people send to friends | People who share a file from their phone |
+| Input metrics | Acquisition, activation, retention, referral, and the Sean Ellis score | Acquisition, activation, retention and referral for that task, and CSAT |
+| Where it's saved | The outcome's own metric, with its input metrics on the Signals tab | The opportunity's `Key Metric` and `Input Metrics` blocks |
+
+More people sharing files means more messages sent, so the opportunity moves the product outcome. If you can't say that sentence, the opportunity sits under the wrong outcome.
+
+The key metric of an opportunity counts the task getting done, whichever solution does it. "People who share a file from their phone" is good. "People who tap the attach button" belongs to one solution.
+
+```markdown
+**Key metric:** people who share a file from their phone, each week
+**Moves the product outcome:** each shared file is a message, and people who can't share one switch to email
+**Assumption:** we don't know how many people try and give up. Ask ten people about the last file they sent
+```
 
 ## The user's goal
 
@@ -54,7 +74,7 @@ A product outcome has to pass all three:
 | People spend more time in the app | No | Yes | Perhaps | Fails. That's what the company wants |
 | People feel more connected | Yes | No | Perhaps | Fails. Find what they do when they feel it |
 | People use the new export button | No | Yes | No | Fails. That's one feature, so it belongs with its solution |
-| Higher satisfaction score | No | Yes | Perhaps | Fails. It's happiness, an input metric |
+| A higher satisfaction score | No | Yes | Perhaps | Fails. It says how people feel about it. Write what they do |
 
 When one fails, ask: "That's what we want. What do they get out of it?" Then write what they do to get it.
 
@@ -62,18 +82,31 @@ When one fails, ask: "That's what we want. What do they get out of it?" Then wri
 
 An input metric is something that drives the product outcome and that the team can influence. Builders also call them product outcome levers. The app lists them on the outcome's Signals tab and in the metric tree. Every product line can have these kinds:
 
-| Stage | What it counts | Example |
+| Input metric | What it counts for the whole job | Example |
 |:--|:--|:--|
 | Acquisition | People who find the product and try it | New people who open the app each week |
 | Activation | New people who get the job done for the first time | New people who send a first message |
 | Retention | People who come back to do it again | People who sent messages this month and last month |
 | Referral | People who bring in someone else | People whose invite was accepted |
-| Happiness | How people say it went | Answers to one question after they finish |
+| Sean Ellis score | People who'd be very disappointed if they could no longer use the product | 30% say "very disappointed" |
+
+For an opportunity, the first four count the same things for its task, such as people whose first shared file arrived. The last one is **CSAT:** how satisfied people were with that task.
+
+**The Sean Ellis score.** Ask "How would you feel if you could no longer use <product>?" with three answers: very disappointed, somewhat disappointed, not disappointed. The score is the share who say very disappointed. Sean Ellis compared nearly a hundred startups, and the ones that grew well almost always had more than 40%.
+
+- Ask people who know the product: he suggests those who used it at least twice in the last two weeks. For a job that comes up less often, ask those who did it the last time they needed to.
+- The result starts to be useful at around 40 answers. With fewer, count them and read the reasons, and don't compare with 40%.
+- Ask the same person only once.
+- It's about the whole product, so a product line has one. With several product outcomes, put it under the one being worked on first.
+
+**CSAT.** Ask "How satisfied were you with <the task>?" right after people finish it, from 1 to 5. The score is the share who answer 4 or 5. People who gave up never see the question, so look at activation next to it.
+
+**Open feedback isn't an input metric.** Every product should let people say what bothers them at any moment, so the builder finds pains. What comes in goes to `Customer Evidence` on an opportunity.
 
 Revenue isn't in this list. It's a business outcome.
 
 - **They're optional.** With no opportunities yet, there may be none yet. Propose them anyway when you can say which behaviour an opportunity holds back or where the numbers show people stopping.
-- **Suggest only what matters now.** Find the stage where people stop. Bringing in more people doesn't help while the ones who arrive never get the job done.
+- **Suggest only what matters now.** Find the place where people stop. Bringing in more people doesn't help while the ones who arrive never get the job done.
 - **Define each one so that somebody could calculate it:** who counts, doing what, over how long.
 - **Small numbers:** below about 20 people, use counts and leave percentages out. Suggest talking to the people who stopped.
 - **No way to measure it yet:** say so. Watching or asking a handful of people counts as measuring.
@@ -94,6 +127,11 @@ It's one or the other. Don't save the same number as both.
 
 ## Metric and target
 
-- Count people who got the job done, over a period that fits how often they have the job. Somebody books a doctor a few times a year, so a weekly count per person would say nothing.
+- Count people who got the job done, over a period that fits how often they have the job. Count how often they did it, such as messages sent, when doing it more means they get more out of it. Somebody books a doctor a few times a year, so a weekly count per person would say nothing.
 - For 0 to 1, a small count is a good target: "5 clinics book their visits with it by 31 March". Call it a guess.
 - For a mature product, start from the real current value.
+
+## Sources
+
+- Sean Ellis's question, who to ask and the 40%: Rahul Vohra, [How Superhuman built an engine to find product-market fit](https://review.firstround.com/how-superhuman-built-an-engine-to-find-product-market-fit/)
+- Counting 4 and 5 as satisfied: SurveyMonkey, [How to calculate CSAT](https://www.surveymonkey.com/learn/how-to-calculate-csat/)
