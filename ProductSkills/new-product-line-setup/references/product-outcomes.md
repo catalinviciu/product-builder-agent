@@ -10,6 +10,23 @@
 | Product outcome | What do people do in the product to get the job done? | People connect with their friends |
 | Opportunity | Which task in that job goes wrong for them? | "I have files on my phone that I want to share with my friends, and I can't" |
 
+## One goal, one job, one product outcome
+
+**Each goal has one job and one product outcome, with one or two guardrails.** That's a set. A product line can have several sets, side by side under the business outcome. That's normal, in a new product too, and the same people can have more than one goal.
+
+**Never pull the sets together** under one top goal or one top product outcome, with the others below it. A product outcome never sits under another product outcome. If you need a vague word or an "and" to cover two goals, they're two.
+
+**When the research shows several jobs,** don't list them under one goal. Look at the moment when people do each one, and ask: **when they've done it, have they got what they wanted, or was it a step in something else they were doing?**
+
+| Answer | Then it is | Messaging app |
+|:--|:--|:--|
+| They've got what they wanted | A set of its own: its goal, its job, its product outcome, its guardrail | Tell all the parents that training is cancelled. The coach is done when everyone knows |
+| It was a step in another job | A smaller job inside that one. Where something stops people in it, it's an opportunity under that job's product outcome. Where nothing does, it's a step in today's map | Get a photo off the phone while chatting with a friend |
+
+Call it a smaller job only when something people said or did shows that. When you can't tell, keep it as a set of its own, mark that as an assumption, and ask the builder.
+
+**An opportunity is the same thing one level down:** a smaller goal, with a smaller job, a key metric that shows it's done and input metrics that move it. Its key metric does for the opportunity what the product outcome does for the whole job. **Never save a product outcome for an opportunity.** Its `Key Metric` and `Input Metrics` blocks are enough.
+
 ## Keep the levels apart
 
 | | Messaging app | What it's for |
@@ -69,7 +86,7 @@ Then add what they hire for it today: another product, a spreadsheet, a colleagu
 | Keep my children healthy | When I open the app, I want to tap a doctor's name, so I can book | Bad. It describes a screen |
 | Keep my children healthy | I want healthcare to be easier | Bad. No situation, so nobody can tell when the job is done |
 
-Find it by asking about the last time it happened: what was going on, what they tried first, and what "done" looked like. A product can be hired for several jobs. When you already know several, keep them, because each can have its own product outcome. When you're starting from nothing, take the one that comes up most for the people it's mainly for.
+Find it by asking about the last time it happened: what was going on, what they tried first, and what "done" looked like. When you hear several, sort them with "One goal, one job, one product outcome" above. When you're starting from nothing, take the goal that comes up most for the people it's mainly for.
 
 ## Choose what it counts
 
@@ -119,7 +136,7 @@ An opportunity holds back one place in that funnel. Its key metric sits there, a
 - Ask people who know the product: he suggests those who used it at least twice in the last two weeks. For a job that comes up less often, ask those who did it the last time they needed to.
 - The result starts to be useful at around 40 answers. With fewer, count them and read the reasons, and don't compare with 40%.
 - Ask the same person only once.
-- It's about the whole product, so a product line has one. With several product outcomes, put it under the one for the main job.
+- It's about the whole product, so a product line has one. With several product outcomes, put it under the one you work on first.
 
 **CSAT.** Ask "How satisfied were you with <the task>?" right after people finish it, from 1 to 5. The score is the share who answer 4 or 5. People who gave up never see the question, so look at activation next to it.
 
@@ -131,22 +148,13 @@ Revenue isn't in this list. It's a business outcome.
 - **Define each one so that somebody could calculate it:** who counts, doing what, over how long.
 - **Small numbers:** below about 20 people, use counts and leave percentages out. Suggest talking to the people who stopped.
 - **No way to measure it yet:** say so. Watching or asking a handful of people counts as measuring.
-- **No target.** A target belongs to an outcome. If the builder wants one, that's a sign it should be a product outcome of its own.
+- **No target.** A target belongs to an outcome. If the builder wants one, ask what they want to reach with it, and put that in the opportunity it belongs to.
 
-## Input metric or product outcome of its own
+## Stages and drivers stay input metrics
 
-The builder decides. Give a recommendation with one reason:
+Activation or retention belongs to the same goal and job as the product outcome above it, so it stays an input metric. A team can work on it through the opportunities that hold it back.
 
-| Recommend | When |
-|:--|:--|
-| Input metric | You want to watch it, and the work still goes to the product outcome above it. This is the default, and nearly always right for 0 to 1 |
-| Product outcome of its own | Someone will work on it as a goal, with a target and its own opportunities. Common in mature products, such as a team that only works on activation |
-
-A product outcome of this kind doesn't have to pass question 1, since nobody's goal in life is to be acquired. It passes when it's a step towards a product outcome that does, or drives a business outcome by itself. Questions 2 and 3 still apply.
-
-**Use this only when both are true:** somebody will work on it as a goal of its own, and the product line also has a product outcome that passes all three questions. "10,000 accounts" can't be the only one.
-
-It's one or the other. Don't save the same number as both.
+A product outcome made from a stage would share its goal and job with another one. If the builder wants a target for a stage, say so, and suggest writing the target in the `Input Metrics` or `Key Metric` block of the opportunity it's about.
 
 ## Metric and target
 
