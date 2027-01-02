@@ -84,6 +84,7 @@ Go through the title, the description, the metric's values and every block. Look
 
 - **Yes:** each claim either names its evidence or is marked. Evidence is a source somebody could look up: who or what, and how many or when. A mark is `Assumption:`, `(assumed)`, or plain words such as "this is a guess" or "not known yet".
 - **No:** at least one claim has neither. Name the clearest one or two in the reason, in their own words.
+- Evidence or a mark counts for the same claim everywhere in the item. The title and the description don't have to repeat a source that's in a block, such as `Customer Evidence`.
 - One mark covers the whole block it's in when it says so, such as "everything here is assumed".
 - A line under `Known from:` counts as evidence only when it names a source. "The team knows this" isn't one.
-- These need no mark: what the company wants or has decided, the direction, what the metric counts, and what the team will do. Entries in `Assumptions to Test` are already marked.
+- These need no mark: the `Desired end state`, what the company wants or has decided, the direction, what the metric counts, and what the team will do. Entries in `Assumptions to Test` are already marked.
