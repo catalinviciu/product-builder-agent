@@ -37,6 +37,9 @@ mcp-server/dist/
 # Skill helper scripts install their own dependencies
 ProductSkills/*/scripts/node_modules/
 
+# Real product data that the evaluator reads and writes
+ProductSkills/product-line-evaluator/private/
+
 
 .env
 
